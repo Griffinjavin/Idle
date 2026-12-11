@@ -12,6 +12,10 @@ export function createFieldRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const floatingPopups = [];
 
+  let lastW = 0;
+  let lastH = 0;
+  let lastDpr = 0;
+
   function spawnPopup(text, color = '#e5b84b') {
     floatingPopups.push({
       text,
@@ -24,13 +28,20 @@ export function createFieldRenderer(canvas) {
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
-      canvas.width = Math.floor(rect.width * dpr);
-      canvas.height = Math.floor(rect.height * dpr);
+
+    if (w !== lastW || h !== lastH || dpr !== lastDpr) {
+      lastW = w;
+      lastH = h;
+      lastDpr = dpr;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
     }
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w: rect.width, h: rect.height };
+    return { w, h };
   }
 
   function draw(state) {

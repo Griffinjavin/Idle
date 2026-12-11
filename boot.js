@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v18';
+const SAVE_KEY = 'idlemmo_save_v19';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v18',
   'idlemmo_save_v17',
   'idlemmo_save_v16',
   'idlemmo_save_v15',
@@ -113,6 +114,96 @@ const TIER_NAMES = [
   'Aetherite'
 ];
 
+const FOOD_HEAL_VALUES = {
+  'Grilled Trout': 15,
+  'Trail Stew': 35,
+  'Wyvern Roast': 85
+};
+
+const PRODUCTION_RECIPES = [
+  {
+    id: 'smelt_copper',
+    skill: 'Smithing',
+    title: 'Smelt Copper Bar',
+    outItem: 'Copper Bar',
+    outQty: 1,
+    xp: 28,
+    costText: '2 Copper Ore',
+    canCraft: (bag) => (bag['Copper Ore'] || 0) >= 2,
+    consume: (bag) => {
+      bag['Copper Ore'] -= 2;
+    }
+  },
+  {
+    id: 'smelt_iron',
+    skill: 'Smithing',
+    title: 'Smelt Iron Bar',
+    outItem: 'Iron Bar',
+    outQty: 1,
+    xp: 44,
+    costText: '2 Iron Ore',
+    canCraft: (bag) => (bag['Iron Ore'] || 0) >= 2,
+    consume: (bag) => {
+      bag['Iron Ore'] -= 2;
+    }
+  },
+  {
+    id: 'cook_trout',
+    skill: 'Cooking',
+    title: 'Cook Grilled Trout (+15 HP)',
+    outItem: 'Grilled Trout',
+    outQty: 1,
+    xp: 26,
+    costText: '1 Creek Trout',
+    canCraft: (bag) => (bag['Creek Trout'] || 0) >= 1,
+    consume: (bag) => {
+      bag['Creek Trout'] -= 1;
+    }
+  },
+  {
+    id: 'cook_stew',
+    skill: 'Cooking',
+    title: 'Cook Trail Stew (+35 HP)',
+    outItem: 'Trail Stew',
+    outQty: 1,
+    xp: 48,
+    costText: '1 Lake Bass + 1 Oak Logs',
+    canCraft: (bag) => (bag['Lake Bass'] || 0) >= 1 && (bag['Oak Logs'] || 0) >= 1,
+    consume: (bag) => {
+      bag['Lake Bass'] -= 1;
+      bag['Oak Logs'] -= 1;
+    }
+  },
+  {
+    id: 'craft_focus',
+    skill: 'Crafting',
+    title: 'Craft Runic Focus (+1 Off-Hand)',
+    outItem: 'Runic Focus',
+    outQty: 1,
+    xp: 40,
+    costText: '3 Rune Essence + 2 Oak Logs',
+    canCraft: (bag) => (bag['Rune Essence'] || 0) >= 3 && (bag['Oak Logs'] || 0) >= 2,
+    consume: (bag) => {
+      bag['Rune Essence'] -= 3;
+      bag['Oak Logs'] -= 2;
+    }
+  },
+  {
+    id: 'craft_ring',
+    skill: 'Crafting',
+    title: 'Craft Essence Ring (+1 Ring)',
+    outItem: 'Essence Ring',
+    outQty: 1,
+    xp: 42,
+    costText: '3 Rune Essence + 2 Copper Ore',
+    canCraft: (bag) => (bag['Rune Essence'] || 0) >= 3 && (bag['Copper Ore'] || 0) >= 2,
+    consume: (bag) => {
+      bag['Rune Essence'] -= 3;
+      bag['Copper Ore'] -= 2;
+    }
+  }
+];
+
 const SKILL_UNLOCKS = {
   Mining: [
     { lv: 1, name: 'Rune Essence Rock & Copper Vein (Sunveil Quarry)' },
@@ -128,6 +219,12 @@ const SKILL_UNLOCKS = {
     { lv: 55, name: 'Yew & Mahogany (T4–T5 Hatchet)' },
     { lv: 80, name: 'Magic & Elderwood (T6–T7 Hatchet)' },
     { lv: 105, name: 'Spirit & Sunveil Ancient Trees (T8 Hatchet)' }
+  ],
+  Fishing: [
+    { lv: 1, name: 'Creek Trout, Minnows & Lake Bass (Sunveil Creek)' },
+    { lv: 30, name: 'Deep Lake Pike & Perch' },
+    { lv: 70, name: 'Coastal Swordfish & Stingray' },
+    { lv: 110, name: 'Abyssal Leviathan' }
   ],
   Combat: [
     { lv: 1, name: 'Tier 1 Gear • Melee / Range / Magic Styles' },
@@ -156,7 +253,7 @@ const SKILL_UNLOCKS = {
     { lv: 100, name: 'Elder Dragons & World Bounty Targets' }
   ],
   Smithing: [
-    { lv: 1, name: 'T1 Copper Bars, Blades & Pickaxes' },
+    { lv: 1, name: 'Copper & Iron Bars • T1–T8 Gear Upgrades' },
     { lv: 20, name: 'T2 Iron Plate & Hatchets' },
     { lv: 50, name: 'T3–T4 Alloy Weapons & Armor' },
     { lv: 95, name: 'T7–T8 Masterwork Forging' }
@@ -168,19 +265,12 @@ const SKILL_UNLOCKS = {
     { lv: 100, name: 'T8 Ancient Greatbows' }
   ],
   Cooking: [
-    { lv: 1, name: 'Campfire Grilled Trout (+12 HP)' },
-    { lv: 30, name: 'Hearty Trail Stew (+35 HP)' },
-    { lv: 70, name: 'Spiced Wyvern Roast (+85 HP)' },
+    { lv: 1, name: 'Grilled Trout (+15 HP) & Trail Stew (+35 HP)' },
+    { lv: 70, name: 'Wyvern Roast (+85 HP)' },
     { lv: 110, name: 'Sunveil Feast (+160 HP)' }
   ],
-  Fishing: [
-    { lv: 1, name: 'Creek Trout & River Minnows' },
-    { lv: 30, name: 'Deep Lake Bass & Pike' },
-    { lv: 70, name: 'Coastal Swordfish & Stingray' },
-    { lv: 110, name: 'Abyssal Leviathan' }
-  ],
   Crafting: [
-    { lv: 1, name: 'Rune Essence Rings & Off-Hand Focus' },
+    { lv: 1, name: 'Runic Focus, Essence Rings & Runic Blades' },
     { lv: 30, name: 'Runic Talismans & T2 Studded Hide' },
     { lv: 70, name: 'Arcane Robes & Gem Amulets' },
     { lv: 110, name: 'T8 Astral Vestments' }
@@ -221,6 +311,16 @@ const ZONES = [
         turf: '#2c333f',
         path: '#4a453e',
         accent: '#60a5fa'
+      },
+      {
+        id: 'sunveil_creek',
+        name: 'Sunveil Creek',
+        safe: false,
+        action: 'Fishing',
+        ground: '#132736',
+        turf: '#1b364a',
+        path: '#4b4437',
+        accent: '#22d3ee'
       }
     ]
   },
@@ -260,6 +360,7 @@ function createDefaultSkills() {
   return [
     { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Woodcutting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Fishing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Combat', lv: 1, xp: 0, totalXp: 0, maxLv: 250 },
     { name: 'Range', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Magic', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
@@ -267,7 +368,6 @@ function createDefaultSkills() {
     { name: 'Smithing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Fletching', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Cooking', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Fishing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Crafting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 }
   ];
 }
@@ -283,10 +383,15 @@ const NODE_DEFS = [
   { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', x: 690, y: 565 },
   { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', x: 550, y: 695 },
 
-  // Whisper Woods trees (Pine, Oak, Willow)
+  // Whisper Woods trees
   { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', x: 525, y: 555 },
   { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', x: 685, y: 565 },
-  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', x: 665, y: 690 }
+  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', x: 665, y: 690 },
+
+  // Sunveil Creek fishing spots
+  { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', label: 'Trout Riffle', item: 'Creek Trout', xp: 28, respawnTime: 4, color: '#22d3ee', x: 525, y: 555 },
+  { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', label: 'Bass Pool', item: 'Lake Bass', xp: 38, respawnTime: 5, color: '#38bdf8', x: 685, y: 565 },
+  { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', label: 'Shallow Trout Bend', item: 'Creek Trout', xp: 28, respawnTime: 4, color: '#67e8f9', x: 665, y: 690 }
 ];
 
 function createDefaultPersonalNodeStates() {
@@ -308,7 +413,9 @@ const state = {
   combatStyle: 'Melee',
   combatLv: 1,
   combatXp: 0,
-  totalSkillLv: 11,
+  totalSkillLv: 12,
+  hp: 100,
+  maxHp: 100,
   gold: 100,
   zoom: 1,
   gear: {
@@ -330,7 +437,9 @@ const state = {
     'Rune Essence': 4,
     'Pine Logs': 4,
     'Oak Logs': 6,
-    'Copper Ore': 3
+    'Copper Ore': 4,
+    'Creek Trout': 3,
+    'Grilled Trout': 2
   },
   skills: createDefaultSkills(),
   nodeStates: createDefaultPersonalNodeStates(),
@@ -340,6 +449,7 @@ const state = {
     name: 'Ridge Stalker',
     hp: 40,
     maxHp: 40,
+    atk: 6,
     respawnSec: 0
   },
   sceneryTrees: [
@@ -356,6 +466,13 @@ const state = {
   popups: []
 };
 
+function recalculateMaxHp() {
+  const { defenseBonus } = getGearStats();
+  const nextMax = 100 + (state.combatLv - 1) * 8 + defenseBonus * 2;
+  state.maxHp = nextMax;
+  if (state.hp > state.maxHp) state.hp = state.maxHp;
+}
+
 function getPersonalNode(nodeId) {
   if (!state.nodeStates[nodeId]) {
     state.nodeStates[nodeId] = {
@@ -367,7 +484,7 @@ function getPersonalNode(nodeId) {
 }
 
 function getNodesWithPersonalState(areaId, action) {
-  const kind = action === 'Woodcutting' ? 'tree' : 'rock';
+  const kind = action === 'Woodcutting' ? 'tree' : action === 'Fishing' ? 'fish' : 'rock';
   const filtered = NODE_DEFS.filter((n) => n.areaId === areaId && n.kind === kind);
   const pool = filtered.length > 0 ? filtered : NODE_DEFS.filter((n) => n.kind === kind);
   return pool.map((def) => {
@@ -428,6 +545,8 @@ function saveProgress() {
       combatLv: state.combatLv,
       combatXp: state.combatXp,
       totalSkillLv: state.totalSkillLv,
+      hp: state.hp,
+      maxHp: state.maxHp,
       gold: state.gold,
       gear: state.gear,
       bag: state.bag,
@@ -471,6 +590,10 @@ function loadProgress() {
       state.nodeStates = { ...createDefaultPersonalNodeStates(), ...saved.nodeStates };
     }
     state.totalSkillLv = state.skills.reduce((sum, s) => sum + s.lv, 0);
+    recalculateMaxHp();
+    if (typeof saved.hp === 'number') {
+      state.hp = Math.max(1, Math.min(state.maxHp, saved.hp));
+    }
   } catch {
     // ignore corrupt save
   }
@@ -534,6 +657,22 @@ function addChat(tag, text) {
 
 function addItemToBag(itemName, qty = 1) {
   state.bag[itemName] = (state.bag[itemName] || 0) + qty;
+}
+
+function tryAutoEatFood() {
+  if (state.hp > state.maxHp * 0.6) return false;
+  for (const [foodName, healAmt] of Object.entries(FOOD_HEAL_VALUES)) {
+    if ((state.bag[foodName] || 0) > 0 && state.hp < state.maxHp) {
+      state.bag[foodName] -= 1;
+      const before = state.hp;
+      state.hp = Math.min(state.maxHp, state.hp + healAmt);
+      const actual = state.hp - before;
+      spawnPopup(`+${actual} HP (${foodName})`, '#4ade80');
+      addChat('Near', `Ate ${foodName} for +${actual} HP.`);
+      return true;
+    }
+  }
+  return false;
 }
 
 function getTierLabel(tier) {
@@ -636,13 +775,28 @@ function upgradeGear(slot) {
   }
 
   state.gear[slot] += 1;
+  recalculateMaxHp();
   awardSkillXp(recipe.skill, 45 * currentTier);
   addChat('World', `Upgraded ${recipe.label} to ${getTierLabel(state.gear[slot])}!`);
   saveProgress();
   syncHud();
 }
 
-// Pick closest ready node for this player, gently avoiding crowded nodes when alternatives exist
+function runProductionRecipe(recipeId) {
+  const rec = PRODUCTION_RECIPES.find((r) => r.id === recipeId);
+  if (!rec) return;
+  if (!rec.canCraft(state.bag)) {
+    addChat('World', `Need ${rec.costText} for ${rec.title}.`);
+    return;
+  }
+  rec.consume(state.bag);
+  addItemToBag(rec.outItem, rec.outQty);
+  awardSkillXp(rec.skill, rec.xp);
+  addChat('World', `Created ${rec.outQty}x ${rec.outItem} (+${rec.xp} ${rec.skill} XP).`);
+  saveProgress();
+  syncHud();
+}
+
 function pickClosestAvailableNode(areaId, action, excludeId = null) {
   const pool = getNodesWithPersonalState(areaId, action);
   const ready = pool.filter((n) => n.id !== excludeId && n.charges > 0 && n.respawnSec <= 0);
@@ -710,7 +864,6 @@ function openSkillInspector(skillName) {
   modalBackdrop.classList.remove('hidden');
 }
 
-// Cached Skills UI references so XP ticks update in-place without resetting scrollTop
 const skillCardCache = new Map();
 let skillsContainerEl = null;
 let skillsSummaryEl = null;
@@ -841,7 +994,7 @@ function renderDrawerContent() {
 
     drawerBody.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span class="sub-text">Combat Lv <strong>${state.combatLv}/250</strong> (${state.combatStyle})</span>
+        <span class="sub-text">HP <strong>${state.hp}/${state.maxHp}</strong> • Combat Lv <strong>${state.combatLv}/250</strong> (${state.combatStyle})</span>
         <span class="sub-text">Gold: <strong style="color:#e5b84b;">${state.gold}g</strong></span>
       </div>
       <div class="sub-text" style="margin-bottom:8px;">Zone: <strong>${zone.name}</strong> — ${area.name}</div>
@@ -856,7 +1009,23 @@ function renderDrawerContent() {
         ${renderPaperdollSlot('Hatchet', `${getTierLabel(state.gear.hatchetTier)} Hatchet`, `${axeYield}x Log Yield`)}
       </div>
 
-      <div style="font-weight:700;font-size:12px;color:#e5b84b;">Smithing & Runic Forge (T1–T8)</div>
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:8px;">Smithing, Cooking & Crafting</div>
+      ${PRODUCTION_RECIPES.map((rec) => {
+        const ok = rec.canCraft(state.bag);
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;margin-top:6px;">
+            <div>
+              <div style="font-weight:700;font-size:12px;color:#f8fafc;">${rec.title} <span style="color:#94a3b8;font-size:10px;">(${rec.skill})</span></div>
+              <div style="font-size:11px;color:#94a3b8;">${rec.costText} • +${rec.xp} XP</div>
+            </div>
+            <button data-craft="${rec.id}" type="button" ${ok ? '' : 'disabled'} style="padding:6px 10px;border:none;border-radius:7px;background:${ok ? '#e5b84b' : '#334155'};color:#0f172a;font-weight:700;font-size:11px;">
+              Make
+            </button>
+          </div>
+        `;
+      }).join('')}
+
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:10px;">Smithing & Runic Forge (T1–T8)</div>
       ${renderForgeCard('Runic Blade', 'weaponTier', state.gear.weaponTier)}
       ${renderForgeCard('Plate Armor', 'armorTier', state.gear.armorTier)}
       ${renderForgeCard('Arcane Focus', 'offhandTier', state.gear.offhandTier)}
@@ -868,10 +1037,39 @@ function renderDrawerContent() {
     drawerBody.querySelectorAll('[data-upgrade]').forEach((btn) => {
       btn.addEventListener('click', () => upgradeGear(btn.dataset.upgrade));
     });
+    drawerBody.querySelectorAll('[data-craft]').forEach((btn) => {
+      btn.addEventListener('click', () => runProductionRecipe(btn.dataset.craft));
+    });
   } else if (state.activeTab === 'bag') {
-    drawerBody.innerHTML = Object.entries(state.bag)
-      .map(([item, qty]) => `<div class="sub-text">• <strong>${item}</strong>: ${qty}</div>`)
-      .join('');
+    const entries = Object.entries(state.bag).filter(([, qty]) => qty > 0);
+    drawerBody.innerHTML =
+      entries.length === 0
+        ? '<div class="sub-text">Your bag is empty.</div>'
+        : entries
+            .map(([item, qty]) => {
+              const healVal = FOOD_HEAL_VALUES[item];
+              const eatBtn = healVal
+                ? `<button data-eat="${item}" type="button" style="margin-left:8px;padding:3px 8px;border:none;border-radius:6px;background:#38b26f;color:#071926;font-weight:700;font-size:11px;">Eat (+${healVal} HP)</button>`
+                : '';
+              return `<div class="sub-text" style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;"><span>• <strong>${item}</strong>: ${qty}</span>${eatBtn}</div>`;
+            })
+            .join('');
+
+    drawerBody.querySelectorAll('[data-eat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const food = btn.dataset.eat;
+        if ((state.bag[food] || 0) <= 0) return;
+        if (state.hp >= state.maxHp) {
+          addChat('Near', 'Already at full HP.');
+          return;
+        }
+        state.bag[food] -= 1;
+        state.hp = Math.min(state.maxHp, state.hp + FOOD_HEAL_VALUES[food]);
+        saveProgress();
+        spawnPopup(`+${FOOD_HEAL_VALUES[food]} HP`, '#4ade80');
+        syncHud();
+      });
+    });
   } else if (state.activeTab === 'market') {
     drawerBody.innerHTML = `
       <p class="sub-text">Gold Balance: <strong>${state.gold}g</strong></p>
@@ -880,6 +1078,8 @@ function renderDrawerContent() {
         <button data-sell="Pine Logs" data-price="10" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#4ade80;color:#071926;font-weight:700;font-size:12px;">Sell Pine Logs (+10g)</button>
         <button data-sell="Oak Logs" data-price="15" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#e5b84b;color:#111;font-weight:700;font-size:12px;">Sell Oak Logs (+15g)</button>
         <button data-sell="Willow Logs" data-price="22" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38b26f;color:#071926;font-weight:700;font-size:12px;">Sell Willow Logs (+22g)</button>
+        <button data-sell="Creek Trout" data-price="14" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#22d3ee;color:#071926;font-weight:700;font-size:12px;">Sell Creek Trout (+14g)</button>
+        <button data-sell="Lake Bass" data-price="22" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38bdf8;color:#071926;font-weight:700;font-size:12px;">Sell Lake Bass (+22g)</button>
         <button data-sell="Copper Ore" data-price="18" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:12px;">Sell Copper Ore (+18g)</button>
         <button data-sell="Iron Ore" data-price="28" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#94a3b8;color:#0f172a;font-weight:700;font-size:12px;">Sell Iron Ore (+28g)</button>
       </div>
@@ -913,6 +1113,7 @@ function renderDrawerContent() {
       state.areaId = 'sunveil_town';
       state.running = false;
       state.actionName = null;
+      state.hp = state.maxHp;
       resetPlayerToSpawn();
       saveProgress();
       drawer?.classList.add('hidden');
@@ -937,11 +1138,11 @@ function syncHud() {
     if (state.running && state.actionName) {
       if (isCombat) {
         if (state.mob.respawnSec > 0) {
-          activeStatus.textContent = `Respawn ${state.mob.respawnSec}s`;
+          activeStatus.textContent = `Respawn ${state.mob.respawnSec}s • HP ${state.hp}/${state.maxHp}`;
         } else if (!isNextToMob(state.mob)) {
           activeStatus.textContent = 'Walking to target...';
         } else {
-          activeStatus.textContent = `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP)`;
+          activeStatus.textContent = `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP) • You ${state.hp}/${state.maxHp}`;
         }
       } else {
         const pool = getNodesWithPersonalState(area.id, state.actionName);
@@ -957,9 +1158,9 @@ function syncHud() {
     } else if (state.player.moving) {
       activeStatus.textContent = 'Walking...';
     } else if (area.safe) {
-      activeStatus.textContent = 'Idle (Safe)';
+      activeStatus.textContent = `Idle (Safe) • HP ${state.hp}/${state.maxHp}`;
     } else {
-      activeStatus.textContent = 'Idle';
+      activeStatus.textContent = `Idle • HP ${state.hp}/${state.maxHp}`;
     }
   }
 
@@ -979,7 +1180,7 @@ function syncHud() {
   const pct = Math.min(100, Math.round((state.combatXp / needed) * 100));
   if (xpFill) xpFill.style.width = `${pct}%`;
   if (xpText) {
-    xpText.textContent = `Combat Lv ${state.combatLv} • Total Skill Lv ${state.totalSkillLv}`;
+    xpText.textContent = `Combat Lv ${state.combatLv} • HP ${state.hp}/${state.maxHp} • Skill Lv ${state.totalSkillLv}`;
   }
 
   if (state.activeTab && drawer && !drawer.classList.contains('hidden')) {
@@ -1096,6 +1297,52 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.restore();
 }
 
+function drawFishSpot25D(ctx, x, y, timeSec, node = null, isTarget = false) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
+  const inReach = node && isNextToNode(node);
+
+  if (isTarget && !depleted) {
+    ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#0ea5e9';
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 17, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (depleted) {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${node.respawnSec}s`, 0, -10);
+    ctx.restore();
+    return;
+  }
+
+  const ripple = 9 + Math.sin(timeSec * 5) * 3;
+  ctx.strokeStyle = '#bae6fd';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 4, ripple, ripple * 0.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (node) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${node.charges}`, 0, -14);
+  }
+
+  ctx.restore();
+}
+
 function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.save();
   ctx.translate(mob.x, mob.y + bobOffset);
@@ -1178,7 +1425,6 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving) {
   ctx.fillRect(-6, 3 + stride * 0.4, 4.5, 8);
   ctx.fillRect(1.5, 3 - stride * 0.4, 4.5, 8);
 
-  // Armor tier tint on chestplate
   ctx.fillStyle = state.gear.armorTier >= 6 ? '#0284c7' : state.gear.armorTier >= 3 ? '#475569' : '#2563eb';
   ctx.beginPath();
   ctx.roundRect(-8, -9, 16, 14, 4);
@@ -1238,11 +1484,44 @@ function screenToWorld(clientX, clientY) {
 }
 
 canvas?.addEventListener('pointerup', (e) => {
+  const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+  const { area } = getCurrentArea();
   const now = performance.now();
   const isDoubleTap = now - lastTapMs < 350;
   lastTapMs = now;
+
+  // Single tap on a nearby node or mob selects it as target and walks next to it
+  if (!area.safe) {
+    if (area.action === 'Woodcutting' || area.action === 'Mining' || area.action === 'Fishing') {
+      const pool = getNodesWithPersonalState(area.id, area.action);
+      const tapped = pool.find((n) => Math.hypot(n.x - wx, n.y - wy) <= 34);
+      if (tapped) {
+        state.targetNodeId = tapped.id;
+        state.running = true;
+        state.actionName = area.action;
+        if (!isNextToNode(tapped)) {
+          walkNextTo(tapped, STAND_NEXT_STOP_DIST);
+        }
+        syncHud();
+        return;
+      }
+    }
+
+    if (
+      state.mob.respawnSec <= 0 &&
+      Math.hypot(state.mob.x - wx, state.mob.y - wy) <= 34
+    ) {
+      state.running = true;
+      state.actionName = area.action === 'Combat' ? 'Combat' : 'Bounty Hunt';
+      if (!isNextToMob(state.mob)) {
+        walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
+      }
+      syncHud();
+      return;
+    }
+  }
+
   if (isDoubleTap) {
-    const { wx, wy } = screenToWorld(e.clientX, e.clientY);
     walkTo(wx, wy);
     syncHud();
     lastTapMs = 0;
@@ -1310,8 +1589,10 @@ function drawField(nowMs = performance.now()) {
     ctx.stroke();
   }
 
-  for (const t of state.sceneryTrees) {
-    drawTree25D(ctx, t.x, t.y, t.s);
+  if (area.id !== 'sunveil_creek') {
+    for (const t of state.sceneryTrees) {
+      drawTree25D(ctx, t.x, t.y, t.s);
+    }
   }
 
   let activelySwinging = false;
@@ -1335,6 +1616,7 @@ function drawField(nowMs = performance.now()) {
   } else {
     const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
     const isWood = area.action === 'Woodcutting';
+    const isFish = area.action === 'Fishing';
 
     if (isWood) {
       const trees = getNodesWithPersonalState(area.id, 'Woodcutting');
@@ -1344,6 +1626,15 @@ function drawField(nowMs = performance.now()) {
           activelySwinging = true;
         }
         drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
+      });
+    } else if (isFish) {
+      const spots = getNodesWithPersonalState(area.id, 'Fishing');
+      spots.forEach((f) => {
+        const isTarget = state.running && state.targetNodeId === f.id;
+        if (isTarget && f.charges > 0 && f.respawnSec <= 0 && isNextToNode(f)) {
+          activelySwinging = true;
+        }
+        drawFishSpot25D(ctx, f.x, f.y, timeSec, f, isTarget);
       });
     } else if (!isCombat) {
       const rocks = getNodesWithPersonalState(area.id, 'Mining');
@@ -1358,8 +1649,10 @@ function drawField(nowMs = performance.now()) {
       activelySwinging = true;
     }
 
-    const mobBob = Math.sin(timeSec * 4) * 2.5;
-    drawMob25D(ctx, state.mob, mobBob, state.running && isCombat);
+    if (isCombat || state.actionName === 'Bounty Hunt') {
+      const mobBob = Math.sin(timeSec * 4) * 2.5;
+      drawMob25D(ctx, state.mob, mobBob, state.running);
+    }
   }
 
   drawPlayer25D(ctx, state.player.x, state.player.y, timeSec, activelySwinging, state.player.moving);
@@ -1410,7 +1703,11 @@ primaryBtn?.addEventListener('click', () => {
   } else {
     state.running = true;
     state.actionName = area.action || 'Gathering';
-    if (state.actionName === 'Mining' || state.actionName === 'Woodcutting') {
+    if (
+      state.actionName === 'Mining' ||
+      state.actionName === 'Woodcutting' ||
+      state.actionName === 'Fishing'
+    ) {
       const nextNode = pickClosestAvailableNode(area.id, state.actionName);
       if (nextNode) {
         const pNode = getPersonalNode(nextNode.id);
@@ -1474,7 +1771,7 @@ mapBtn?.addEventListener('click', () => {
       state.actionName = null;
       resetPlayerToSpawn();
       const { area } = getCurrentArea();
-      if (area.action === 'Mining' || area.action === 'Woodcutting') {
+      if (area.action === 'Mining' || area.action === 'Woodcutting' || area.action === 'Fishing') {
         pickClosestAvailableNode(area.id, area.action);
       }
       saveProgress();
@@ -1529,7 +1826,6 @@ function awardSkillXp(skillName, baseAmount) {
 }
 
 setInterval(() => {
-  // Tick per-player personal node respawn timers
   for (const def of NODE_DEFS) {
     const pNode = getPersonalNode(def.id);
     if (pNode.respawnSec > 0) {
@@ -1545,11 +1841,16 @@ setInterval(() => {
     if (state.mob.respawnSec <= 0) {
       state.mob.hp = state.mob.maxHp;
     }
+  } else if (!state.running && state.hp < state.maxHp) {
+    state.hp = Math.min(state.maxHp, state.hp + 4);
   }
 
   if (state.running) {
     const { area } = getCurrentArea();
-    const isGathering = state.actionName === 'Mining' || state.actionName === 'Woodcutting';
+    const isGathering =
+      state.actionName === 'Mining' ||
+      state.actionName === 'Woodcutting' ||
+      state.actionName === 'Fishing';
 
     if (isGathering) {
       const pool = getNodesWithPersonalState(area.id, state.actionName);
@@ -1563,7 +1864,8 @@ setInterval(() => {
           walkNextTo(node, STAND_NEXT_STOP_DIST);
         } else {
           const pNode = getPersonalNode(node.id);
-          const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
+          const toolTier =
+            state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
           const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
           const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
 
@@ -1588,7 +1890,7 @@ setInterval(() => {
       if (!isNextToMob(state.mob)) {
         walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
       } else {
-        const { hitBonus } = getGearStats();
+        const { hitBonus, defenseBonus } = getGearStats();
         const baseDmg = 6 + hitBonus + Math.floor(state.combatLv * 0.8);
         let dmg = baseDmg;
         let empoweredMagic = false;
@@ -1622,7 +1924,23 @@ setInterval(() => {
 
         spawnPopup(`-${dmg} (${state.combatStyle})`, '#f87171', state.mob.x, state.mob.y - 34);
 
-        if (state.mob.hp <= 0) {
+        // Enemy counter-attack when still alive, followed by auto-eat check
+        if (state.mob.hp > 0) {
+          const mobHit = Math.max(1, (state.mob.atk || 6) - Math.floor(defenseBonus * 0.4));
+          state.hp = Math.max(0, state.hp - mobHit);
+          spawnPopup(`-${mobHit} HP`, '#ef4444');
+          tryAutoEatFood();
+
+          if (state.hp <= 0) {
+            state.running = false;
+            state.actionName = null;
+            state.zoneId = 'sunveil_crossing';
+            state.areaId = 'sunveil_town';
+            state.hp = state.maxHp;
+            resetPlayerToSpawn();
+            addChat('World', 'Knocked out! Recovered back in Sunveil Town.');
+          }
+        } else {
           const goldDrop = 8 + weaponTier * 4;
           const dropItem = Math.random() < 0.6 ? 'Rune Essence' : 'Copper Ore';
           const dropQty = 1 + Math.floor(weaponTier / 3);
@@ -1636,6 +1954,8 @@ setInterval(() => {
         if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
           state.combatXp -= state.combatLv * 100;
           state.combatLv += 1;
+          recalculateMaxHp();
+          state.hp = state.maxHp;
           addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
         }
       }
@@ -1674,5 +1994,6 @@ function loop(nowMs) {
   requestAnimationFrame(loop);
 }
 
+recalculateMaxHp();
 syncHud();
 requestAnimationFrame(loop);

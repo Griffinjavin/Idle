@@ -80,18 +80,25 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v16';
-const PREV_SAVE_KEYS = ['idlemmo_save_v15', 'idlemmo_save_v14', 'idlemmo_save_v13', 'idlemmo_save_v12'];
+const SAVE_KEY = 'idlemmo_save_v17';
+const PREV_SAVE_KEYS = [
+  'idlemmo_save_v16',
+  'idlemmo_save_v15',
+  'idlemmo_save_v14',
+  'idlemmo_save_v13',
+  'idlemmo_save_v12'
+];
 const WORLD_SIZE = 1200;
-const PLAYER_SPEED = 165;
+const PLAYER_SPEED = 175;
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
 
-// Invisible interaction radius around the player
-const GATHER_RADIUS = 120;
-const MELEE_RADIUS = 120;
-const RANGED_MAGIC_RADIUS = 235;
+// Strict "next to you" invisible radius around the player
+const NEXT_TO_GATHER_DIST = 64;
+const NEXT_TO_MELEE_DIST = 64;
+const NEXT_TO_RANGED_MAGIC_DIST = 190;
+const STAND_NEXT_STOP_DIST = 28;
 
 const TIER_NAMES = [
   'Copper',
@@ -338,15 +345,26 @@ function distToPlayer(entity) {
   return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
 }
 
-function getCombatRadius() {
-  return state.combatStyle === 'Melee' ? MELEE_RADIUS : RANGED_MAGIC_RADIUS;
+function isNextToNode(node) {
+  return distToPlayer(node) <= NEXT_TO_GATHER_DIST;
 }
 
-function walkNextTo(entity, stopDist = 42) {
+function getCombatRadius() {
+  return state.combatStyle === 'Melee' ? NEXT_TO_MELEE_DIST : NEXT_TO_RANGED_MAGIC_DIST;
+}
+
+function isNextToMob(mob) {
+  return distToPlayer(mob) <= getCombatRadius();
+}
+
+function walkNextTo(entity, stopDist = STAND_NEXT_STOP_DIST) {
   const dx = entity.x - state.player.x;
   const dy = entity.y - state.player.y;
   const dist = Math.hypot(dx, dy);
-  if (dist <= stopDist) return;
+  if (dist <= stopDist) {
+    state.player.moving = false;
+    return;
+  }
   const ratio = (dist - stopDist) / dist;
   walkTo(state.player.x + dx * ratio, state.player.y + dy * ratio);
 }
@@ -588,11 +606,11 @@ function getAreaNodePool(areaId, action) {
   return state.nodes.filter((n) => n.kind === kind);
 }
 
-// Pick closest ready node inside invisible player radius first; otherwise closest ready node in area
-function pickClosestAvailableNode(areaId, action) {
+// Pick closest ready node in the area and assign it as targetNodeId
+function pickClosestAvailableNode(areaId, action, excludeId = null) {
   const pool = getAreaNodePool(areaId, action);
   const ready = pool
-    .filter((n) => n.charges > 0 && n.respawnSec <= 0)
+    .filter((n) => n.id !== excludeId && n.charges > 0 && n.respawnSec <= 0)
     .sort((a, b) => distToPlayer(a) - distToPlayer(b));
 
   if (ready.length > 0) {
@@ -600,10 +618,12 @@ function pickClosestAvailableNode(areaId, action) {
     return ready[0];
   }
 
-  const closestAny = [...pool].sort((a, b) => distToPlayer(a) - distToPlayer(b));
-  if (closestAny[0]) {
-    state.targetNodeId = closestAny[0].id;
-    return closestAny[0];
+  const fallback = pool
+    .filter((n) => n.id !== excludeId)
+    .sort((a, b) => distToPlayer(a) - distToPlayer(b));
+  if (fallback[0]) {
+    state.targetNodeId = fallback[0].id;
+    return fallback[0];
   }
   return null;
 }
@@ -882,16 +902,17 @@ function syncHud() {
       if (isCombat) {
         if (state.mob.respawnSec > 0) {
           activeStatus.textContent = `Respawn ${state.mob.respawnSec}s`;
-        } else if (distToPlayer(state.mob) > getCombatRadius()) {
+        } else if (!isNextToMob(state.mob)) {
           activeStatus.textContent = 'Walking to target...';
         } else {
           activeStatus.textContent = `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP)`;
         }
-      } else if (target && distToPlayer(target) > GATHER_RADIUS) {
-        activeStatus.textContent = 'Walking to node...';
+      } else if (!target || target.charges <= 0 || target.respawnSec > 0) {
+        activeStatus.textContent = 'Finding next node...';
+      } else if (!isNextToNode(target)) {
+        activeStatus.textContent = 'Walking next to node...';
       } else {
-        const chargeInfo = target && target.charges > 0 ? ` (${target.charges} left)` : '';
-        activeStatus.textContent = `${state.actionName}${chargeInfo}`;
+        activeStatus.textContent = `${state.actionName} (${target.charges} left)`;
       }
     } else if (state.player.moving) {
       activeStatus.textContent = 'Walking...';
@@ -932,7 +953,7 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   ctx.scale(scale, scale);
 
   const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
-  const inReach = node && distToPlayer(node) <= GATHER_RADIUS;
+  const inReach = node && isNextToNode(node);
 
   if (isTarget && !depleted) {
     ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
@@ -984,7 +1005,7 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.translate(x, y);
 
   const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
-  const inReach = node && distToPlayer(node) <= GATHER_RADIUS;
+  const inReach = node && isNextToNode(node);
 
   if (isTarget && !depleted) {
     ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
@@ -1054,7 +1075,7 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   }
 
   if (isTarget) {
-    const inReach = distToPlayer(mob) <= getCombatRadius();
+    const inReach = isNextToMob(mob);
     ctx.strokeStyle = inReach ? '#ef4444' : '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1279,7 +1300,7 @@ function drawField(nowMs = performance.now()) {
       const trees = getAreaNodePool(area.id, 'Woodcutting');
       trees.forEach((t) => {
         const isTarget = state.running && state.targetNodeId === t.id;
-        if (isTarget && t.charges > 0 && distToPlayer(t) <= GATHER_RADIUS) {
+        if (isTarget && t.charges > 0 && t.respawnSec <= 0 && isNextToNode(t)) {
           activelySwinging = true;
         }
         drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
@@ -1288,12 +1309,12 @@ function drawField(nowMs = performance.now()) {
       const rocks = getAreaNodePool(area.id, 'Mining');
       rocks.forEach((r) => {
         const isTarget = state.running && state.targetNodeId === r.id;
-        if (isTarget && r.charges > 0 && distToPlayer(r) <= GATHER_RADIUS) {
+        if (isTarget && r.charges > 0 && r.respawnSec <= 0 && isNextToNode(r)) {
           activelySwinging = true;
         }
         drawRock25D(ctx, r.x, r.y, r, isTarget);
       });
-    } else if (state.running && state.mob.respawnSec <= 0 && distToPlayer(state.mob) <= getCombatRadius()) {
+    } else if (state.running && state.mob.respawnSec <= 0 && isNextToMob(state.mob)) {
       activelySwinging = true;
     }
 
@@ -1355,11 +1376,11 @@ primaryBtn?.addEventListener('click', () => {
         nextNode.charges = rollDepletionCharges();
         nextNode.respawnSec = 0;
       }
-      if (nextNode && distToPlayer(nextNode) > GATHER_RADIUS) {
-        walkNextTo(nextNode, 42);
+      if (nextNode && !isNextToNode(nextNode)) {
+        walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
       }
-    } else if (state.actionName === 'Combat' && distToPlayer(state.mob) > getCombatRadius()) {
-      walkNextTo(state.mob, getCombatRadius() - 25);
+    } else if (state.actionName === 'Combat' && !isNextToMob(state.mob)) {
+      walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
     }
     addChat('Near', `Started ${state.actionName} in ${area.name}.`);
   }
@@ -1371,8 +1392,8 @@ bountyBtn?.addEventListener('click', () => {
   state.areaId = 'ridge_outpost';
   state.running = true;
   state.actionName = 'Bounty Hunt';
-  if (distToPlayer(state.mob) > getCombatRadius()) {
-    walkNextTo(state.mob, getCombatRadius() - 25);
+  if (!isNextToMob(state.mob)) {
+    walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
   }
   saveProgress();
   addChat('Near', 'Slayer Bounty active in Ridge Slayers!');
@@ -1489,15 +1510,13 @@ setInterval(() => {
     if (isGathering) {
       let node = state.nodes.find((n) => n.id === state.targetNodeId && n.areaId === area.id);
       if (!node || node.charges <= 0 || node.respawnSec > 0) {
-        node = pickClosestAvailableNode(area.id, state.actionName);
+        node = pickClosestAvailableNode(area.id, state.actionName, node?.id || null);
       }
 
       if (node && node.charges > 0 && node.respawnSec <= 0) {
-        // Invisible radius check: only gather if node is within GATHER_RADIUS of the player
-        if (distToPlayer(node) > GATHER_RADIUS) {
-          if (!state.player.moving) {
-            walkNextTo(node, 42);
-          }
+        // Strictly only harvest when right next to the node inside the invisible radius
+        if (!isNextToNode(node)) {
+          walkNextTo(node, STAND_NEXT_STOP_DIST);
         } else {
           const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
           const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
@@ -1508,12 +1527,14 @@ setInterval(() => {
           spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
           awardSkillXp(state.actionName, xpGain);
 
+          // If this node just depleted, pick the next available tree/rock and walk right next to it
           if (node.charges <= 0) {
+            const depletedId = node.id;
             node.respawnSec = node.respawnTime || 5;
-            addChat('Near', `${node.label} depleted! Switching target...`);
-            const nextNode = pickClosestAvailableNode(area.id, state.actionName);
-            if (nextNode && distToPlayer(nextNode) > GATHER_RADIUS) {
-              walkNextTo(nextNode, 42);
+            addChat('Near', `${node.label} depleted! Moving to next...`);
+            const nextNode = pickClosestAvailableNode(area.id, state.actionName, depletedId);
+            if (nextNode && nextNode.charges > 0 && nextNode.respawnSec <= 0) {
+              walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
             }
           }
         }
@@ -1521,12 +1542,9 @@ setInterval(() => {
         spawnPopup('Waiting for respawn...', '#94a3b8');
       }
     } else if (state.mob.respawnSec <= 0) {
-      // Invisible radius check: only combat if mob is within active combat style radius
-      const combatRadius = getCombatRadius();
-      if (distToPlayer(state.mob) > combatRadius) {
-        if (!state.player.moving) {
-          walkNextTo(state.mob, combatRadius - 25);
-        }
+      // Strictly only attack when inside active combat radius
+      if (!isNextToMob(state.mob)) {
+        walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
       } else {
         const { hitBonus } = getGearStats();
         const baseDmg = 6 + hitBonus + Math.floor(state.combatLv * 0.8);

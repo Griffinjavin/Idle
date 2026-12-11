@@ -30,15 +30,36 @@ if (canvas) {
   canvas.style.touchAction = 'none';
 }
 
-const centerCamBtn = document.createElement('button');
-centerCamBtn.type = 'button';
-centerCamBtn.textContent = 'Center';
-centerCamBtn.style.cssText =
-  'position:absolute;top:106px;right:8px;z-index:16;padding:6px 10px;border-radius:8px;border:1px solid #2c3b4e;background:rgba(16,21,28,0.88);color:#e5b84b;font-weight:700;font-size:12px;';
-worldStage?.appendChild(centerCamBtn);
+// Zoom Out (-) and Zoom In (+) controls on top-right of the field (no camera pan)
+const zoomBar = document.createElement('div');
+zoomBar.style.cssText =
+  'position:absolute;top:106px;right:8px;z-index:16;display:flex;align-items:center;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px 6px;';
+
+const zoomOutBtn = document.createElement('button');
+zoomOutBtn.type = 'button';
+zoomOutBtn.textContent = '−';
+zoomOutBtn.style.cssText =
+  'width:24px;height:24px;border-radius:6px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:14px;line-height:1;';
+
+const zoomLabel = document.createElement('span');
+zoomLabel.textContent = '100%';
+zoomLabel.style.cssText =
+  'min-width:38px;text-align:center;color:#e5b84b;font-weight:700;font-size:11px;';
+
+const zoomInBtn = document.createElement('button');
+zoomInBtn.type = 'button';
+zoomInBtn.textContent = '+';
+zoomInBtn.style.cssText =
+  'width:24px;height:24px;border-radius:6px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:14px;line-height:1;';
+
+zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
+worldStage?.appendChild(zoomBar);
 
 const WORLD_SIZE = 1200;
-const PLAYER_SPEED = 165;
+const PLAYER_SPEED = 165; // world units/sec, independent of zoom
+const MIN_ZOOM = 0.65;
+const MAX_ZOOM = 1.65;
+const ZOOM_STEP = 0.15;
 
 const ZONES = [
   {
@@ -118,17 +139,13 @@ const state = {
   combatXp: 0,
   totalSkillLv: 9,
   gold: 100,
+  zoom: 1,
   player: {
     x: 600,
     y: 600,
     targetX: 600,
     targetY: 600,
     moving: false
-  },
-  camera: {
-    x: 600,
-    y: 600,
-    manualPan: false
   },
   bag: {
     'Rune Essence': 4,
@@ -171,6 +188,23 @@ const state = {
   activeTab: null,
   popups: []
 };
+
+function setZoom(nextZoom) {
+  state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom.toFixed(2))));
+  zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+}
+
+zoomOutBtn.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
+zoomInBtn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
+
+canvas?.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    setZoom(state.zoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+  },
+  { passive: false }
+);
 
 function spawnPopup(text, color = '#e5b84b', wx = state.player.x, wy = state.player.y - 38) {
   state.popups.push({
@@ -222,7 +256,6 @@ function walkTo(wx, wy) {
   state.player.targetX = Math.max(120, Math.min(WORLD_SIZE - 120, wx));
   state.player.targetY = Math.max(120, Math.min(WORLD_SIZE - 120, wy));
   state.player.moving = true;
-  state.camera.manualPan = false;
 }
 
 function resetPlayerToSpawn() {
@@ -231,9 +264,6 @@ function resetPlayerToSpawn() {
   state.player.targetX = 600;
   state.player.targetY = 600;
   state.player.moving = false;
-  state.camera.x = 600;
-  state.camera.y = 600;
-  state.camera.manualPan = false;
 }
 
 function renderDrawerContent() {
@@ -249,7 +279,7 @@ function renderDrawerContent() {
       <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}</strong> • Gold: <strong>${state.gold}g</strong></p>
       <p class="sub-text">Location: <strong>${zone.name}</strong> — ${area.name} (${Math.round(state.player.x)}, ${Math.round(state.player.y)})</p>
       <p class="sub-text">${nodeLine}</p>
-      <p class="sub-text">Double-tap to move • Drag to pan camera.</p>
+      <p class="sub-text">Double-tap to move • Use + / − to zoom.</p>
     `;
   } else if (state.activeTab === 'bag') {
     drawerBody.innerHTML = Object.entries(state.bag)
@@ -553,12 +583,6 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking, isMoving) {
   ctx.restore();
 }
 
-let pointerDown = false;
-let pointerMoved = false;
-let startScreenX = 0;
-let startScreenY = 0;
-let startCamX = 0;
-let startCamY = 0;
 let lastTapMs = 0;
 
 function screenToWorld(clientX, clientY) {
@@ -566,53 +590,21 @@ function screenToWorld(clientX, clientY) {
   const sx = clientX - rect.left;
   const sy = clientY - rect.top;
   return {
-    wx: state.camera.x + (sx - rect.width * 0.5),
-    wy: state.camera.y + (sy - rect.height * 0.5)
+    wx: state.player.x + (sx - rect.width * 0.5) / state.zoom,
+    wy: state.player.y + (sy - rect.height * 0.5) / state.zoom
   };
 }
 
-canvas?.addEventListener('pointerdown', (e) => {
-  pointerDown = true;
-  pointerMoved = false;
-  startScreenX = e.clientX;
-  startScreenY = e.clientY;
-  startCamX = state.camera.x;
-  startCamY = state.camera.y;
-  canvas.setPointerCapture?.(e.pointerId);
-});
-
-canvas?.addEventListener('pointermove', (e) => {
-  if (!pointerDown) return;
-  const dx = e.clientX - startScreenX;
-  const dy = e.clientY - startScreenY;
-  if (Math.hypot(dx, dy) > 8) {
-    pointerMoved = true;
-    state.camera.manualPan = true;
-    state.camera.x = Math.max(150, Math.min(WORLD_SIZE - 150, startCamX - dx));
-    state.camera.y = Math.max(150, Math.min(WORLD_SIZE - 150, startCamY - dy));
-  }
-});
-
 canvas?.addEventListener('pointerup', (e) => {
-  if (!pointerDown) return;
-  pointerDown = false;
-  if (!pointerMoved) {
-    const now = performance.now();
-    const isDoubleTap = now - lastTapMs < 350;
-    lastTapMs = now;
-    if (isDoubleTap) {
-      const { wx, wy } = screenToWorld(e.clientX, e.clientY);
-      walkTo(wx, wy);
-      syncHud();
-      lastTapMs = 0;
-    }
+  const now = performance.now();
+  const isDoubleTap = now - lastTapMs < 350;
+  lastTapMs = now;
+  if (isDoubleTap) {
+    const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+    walkTo(wx, wy);
+    syncHud();
+    lastTapMs = 0;
   }
-});
-
-centerCamBtn.addEventListener('click', () => {
-  state.camera.manualPan = false;
-  state.camera.x = state.player.x;
-  state.camera.y = state.player.y;
 });
 
 let lastW = 0;
@@ -643,7 +635,9 @@ function drawField(nowMs = performance.now()) {
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
-  ctx.translate(w * 0.5 - state.camera.x, h * 0.5 - state.camera.y);
+  ctx.translate(w * 0.5, h * 0.5);
+  ctx.scale(state.zoom, state.zoom);
+  ctx.translate(-state.player.x, -state.player.y);
 
   ctx.strokeStyle = 'rgba(229, 184, 75, 0.25)';
   ctx.lineWidth = 3;
@@ -919,11 +913,6 @@ function loop(nowMs) {
       state.player.x += (dx / dist) * step;
       state.player.y += (dy / dist) * step;
     }
-  }
-
-  if (!state.camera.manualPan) {
-    state.camera.x += (state.player.x - state.camera.x) * Math.min(1, dt * 8);
-    state.camera.y += (state.player.y - state.camera.y) * Math.min(1, dt * 8);
   }
 
   drawField(nowMs);

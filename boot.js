@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v27';
+const SAVE_KEY = 'idlemmo_save_v28';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v27',
   'idlemmo_save_v26',
   'idlemmo_save_v25',
   'idlemmo_save_v24',
@@ -123,6 +124,18 @@ const TIER_NAMES = [
   'Runic',
   'Dragonic',
   'Aetherite'
+];
+
+const MARKET_ITEMS = [
+  { item: 'Rune Essence', price: 12, bg: '#0c4a6e', fg: '#7dd3fc' },
+  { item: 'Pine Logs', price: 10, bg: '#14532d', fg: '#86efac' },
+  { item: 'Oak Logs', price: 15, bg: '#e5b84b', fg: '#111827' },
+  { item: 'Willow Logs', price: 22, bg: '#38b26f', fg: '#071926' },
+  { item: 'Creek Trout', price: 14, bg: '#22d3ee', fg: '#071926' },
+  { item: 'Lake Bass', price: 22, bg: '#38bdf8', fg: '#071926' },
+  { item: 'Copper Ore', price: 18, bg: '#d97706', fg: '#ffffff' },
+  { item: 'Iron Ore', price: 28, bg: '#94a3b8', fg: '#0f172a' },
+  { item: 'Titan Core', price: 95, bg: '#e879f9', fg: '#0f172a' }
 ];
 
 const ITEM_ICONS = {
@@ -176,9 +189,9 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 28,
     costText: '2 Copper Ore',
-    canCraft: (bag) => (bag['Copper Ore'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Copper Ore'] -= 2;
+    canCraft: (bag, count = 1) => (bag['Copper Ore'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Copper Ore'] -= 2 * count;
     }
   },
   {
@@ -189,9 +202,9 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 44,
     costText: '2 Iron Ore',
-    canCraft: (bag) => (bag['Iron Ore'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Iron Ore'] -= 2;
+    canCraft: (bag, count = 1) => (bag['Iron Ore'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Iron Ore'] -= 2 * count;
     }
   },
   {
@@ -202,10 +215,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 68,
     costText: '2 Iron Ore + 1 Rune Essence',
-    canCraft: (bag) => (bag['Iron Ore'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 1,
-    consume: (bag) => {
-      bag['Iron Ore'] -= 2;
-      bag['Rune Essence'] -= 1;
+    canCraft: (bag, count = 1) =>
+      (bag['Iron Ore'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 1 * count,
+    consume: (bag, count = 1) => {
+      bag['Iron Ore'] -= 2 * count;
+      bag['Rune Essence'] -= 1 * count;
     }
   },
   {
@@ -216,10 +230,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 95,
     costText: '2 Steel Bar + 2 Rune Essence',
-    canCraft: (bag) => (bag['Steel Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Steel Bar'] -= 2;
-      bag['Rune Essence'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Steel Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Steel Bar'] -= 2 * count;
+      bag['Rune Essence'] -= 2 * count;
     }
   },
   {
@@ -230,10 +245,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 130,
     costText: '2 Mithril Bar + 3 Rune Essence',
-    canCraft: (bag) => (bag['Mithril Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 3,
-    consume: (bag) => {
-      bag['Mithril Bar'] -= 2;
-      bag['Rune Essence'] -= 3;
+    canCraft: (bag, count = 1) =>
+      (bag['Mithril Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 3 * count,
+    consume: (bag, count = 1) => {
+      bag['Mithril Bar'] -= 2 * count;
+      bag['Rune Essence'] -= 3 * count;
     }
   },
   {
@@ -244,10 +260,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 175,
     costText: '2 Adamant Bar + 4 Rune Essence',
-    canCraft: (bag) => (bag['Adamant Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 4,
-    consume: (bag) => {
-      bag['Adamant Bar'] -= 2;
-      bag['Rune Essence'] -= 4;
+    canCraft: (bag, count = 1) =>
+      (bag['Adamant Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 4 * count,
+    consume: (bag, count = 1) => {
+      bag['Adamant Bar'] -= 2 * count;
+      bag['Rune Essence'] -= 4 * count;
     }
   },
   {
@@ -258,10 +275,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 230,
     costText: '2 Runic Bar + 5 Rune Essence',
-    canCraft: (bag) => (bag['Runic Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 5,
-    consume: (bag) => {
-      bag['Runic Bar'] -= 2;
-      bag['Rune Essence'] -= 5;
+    canCraft: (bag, count = 1) =>
+      (bag['Runic Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 5 * count,
+    consume: (bag, count = 1) => {
+      bag['Runic Bar'] -= 2 * count;
+      bag['Rune Essence'] -= 5 * count;
     }
   },
   {
@@ -272,10 +290,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 300,
     costText: '2 Dragonic Bar + 6 Rune Essence',
-    canCraft: (bag) => (bag['Dragonic Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 6,
-    consume: (bag) => {
-      bag['Dragonic Bar'] -= 2;
-      bag['Rune Essence'] -= 6;
+    canCraft: (bag, count = 1) =>
+      (bag['Dragonic Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 6 * count,
+    consume: (bag, count = 1) => {
+      bag['Dragonic Bar'] -= 2 * count;
+      bag['Rune Essence'] -= 6 * count;
     }
   },
   {
@@ -286,14 +305,15 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 75,
     costText: '2 Iron Bar + 2 Copper Ore',
-    canCraft: (bag) => (bag['Iron Bar'] || 0) >= 2 && (bag['Copper Ore'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Iron Bar'] -= 2;
-      bag['Copper Ore'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Iron Bar'] || 0) >= 2 * count && (bag['Copper Ore'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Iron Bar'] -= 2 * count;
+      bag['Copper Ore'] -= 2 * count;
     },
-    onCraft: () => {
+    onCraft: (count = 1) => {
       if (state.gear.armorTier < 8) {
-        state.gear.armorTier += 1;
+        state.gear.armorTier = Math.min(8, state.gear.armorTier + count);
         recalculateMaxHp();
       }
     }
@@ -306,13 +326,16 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 75,
     costText: '2 Oak Logs + 2 Willow Logs',
-    canCraft: (bag) => (bag['Oak Logs'] || 0) >= 2 && (bag['Willow Logs'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Oak Logs'] -= 2;
-      bag['Willow Logs'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Oak Logs'] || 0) >= 2 * count && (bag['Willow Logs'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Oak Logs'] -= 2 * count;
+      bag['Willow Logs'] -= 2 * count;
     },
-    onCraft: () => {
-      if (state.gear.weaponTier < 8) state.gear.weaponTier += 1;
+    onCraft: (count = 1) => {
+      if (state.gear.weaponTier < 8) {
+        state.gear.weaponTier = Math.min(8, state.gear.weaponTier + count);
+      }
     }
   },
   {
@@ -323,13 +346,16 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 75,
     costText: '4 Rune Essence + 2 Willow Logs',
-    canCraft: (bag) => (bag['Rune Essence'] || 0) >= 4 && (bag['Willow Logs'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Rune Essence'] -= 4;
-      bag['Willow Logs'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Rune Essence'] || 0) >= 4 * count && (bag['Willow Logs'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Rune Essence'] -= 4 * count;
+      bag['Willow Logs'] -= 2 * count;
     },
-    onCraft: () => {
-      if (state.gear.offhandTier < 8) state.gear.offhandTier += 1;
+    onCraft: (count = 1) => {
+      if (state.gear.offhandTier < 8) {
+        state.gear.offhandTier = Math.min(8, state.gear.offhandTier + count);
+      }
     }
   },
   {
@@ -340,9 +366,9 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 32,
     costText: '2 Oak Logs',
-    canCraft: (bag) => (bag['Oak Logs'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Oak Logs'] -= 2;
+    canCraft: (bag, count = 1) => (bag['Oak Logs'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Oak Logs'] -= 2 * count;
     }
   },
   {
@@ -353,10 +379,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 56,
     costText: '2 Willow Logs + 1 Oak Logs',
-    canCraft: (bag) => (bag['Willow Logs'] || 0) >= 2 && (bag['Oak Logs'] || 0) >= 1,
-    consume: (bag) => {
-      bag['Willow Logs'] -= 2;
-      bag['Oak Logs'] -= 1;
+    canCraft: (bag, count = 1) =>
+      (bag['Willow Logs'] || 0) >= 2 * count && (bag['Oak Logs'] || 0) >= 1 * count,
+    consume: (bag, count = 1) => {
+      bag['Willow Logs'] -= 2 * count;
+      bag['Oak Logs'] -= 1 * count;
     }
   },
   {
@@ -367,10 +394,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 120,
     costText: '2 Willow Logs + 2 Mithril Bar',
-    canCraft: (bag) => (bag['Willow Logs'] || 0) >= 2 && (bag['Mithril Bar'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Willow Logs'] -= 2;
-      bag['Mithril Bar'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Willow Logs'] || 0) >= 2 * count && (bag['Mithril Bar'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Willow Logs'] -= 2 * count;
+      bag['Mithril Bar'] -= 2 * count;
     }
   },
   {
@@ -381,10 +409,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 220,
     costText: '2 Dragonic Bar + 2 Aetherite Bar',
-    canCraft: (bag) => (bag['Dragonic Bar'] || 0) >= 2 && (bag['Aetherite Bar'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Dragonic Bar'] -= 2;
-      bag['Aetherite Bar'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Dragonic Bar'] || 0) >= 2 * count && (bag['Aetherite Bar'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Dragonic Bar'] -= 2 * count;
+      bag['Aetherite Bar'] -= 2 * count;
     }
   },
   {
@@ -395,9 +424,9 @@ const PRODUCTION_RECIPES = [
     outQty: 10,
     xp: 24,
     costText: '1 Pine Logs',
-    canCraft: (bag) => (bag['Pine Logs'] || 0) >= 1,
-    consume: (bag) => {
-      bag['Pine Logs'] -= 1;
+    canCraft: (bag, count = 1) => (bag['Pine Logs'] || 0) >= 1 * count,
+    consume: (bag, count = 1) => {
+      bag['Pine Logs'] -= 1 * count;
     }
   },
   {
@@ -408,10 +437,11 @@ const PRODUCTION_RECIPES = [
     outQty: 15,
     xp: 90,
     costText: '1 Runic Bar + 2 Rune Essence',
-    canCraft: (bag) => (bag['Runic Bar'] || 0) >= 1 && (bag['Rune Essence'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Runic Bar'] -= 1;
-      bag['Rune Essence'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Runic Bar'] || 0) >= 1 * count && (bag['Rune Essence'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Runic Bar'] -= 1 * count;
+      bag['Rune Essence'] -= 2 * count;
     }
   },
   {
@@ -422,9 +452,9 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 26,
     costText: '1 Creek Trout',
-    canCraft: (bag) => (bag['Creek Trout'] || 0) >= 1,
-    consume: (bag) => {
-      bag['Creek Trout'] -= 1;
+    canCraft: (bag, count = 1) => (bag['Creek Trout'] || 0) >= 1 * count,
+    consume: (bag, count = 1) => {
+      bag['Creek Trout'] -= 1 * count;
     }
   },
   {
@@ -435,10 +465,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 48,
     costText: '1 Lake Bass + 1 Oak Logs',
-    canCraft: (bag) => (bag['Lake Bass'] || 0) >= 1 && (bag['Oak Logs'] || 0) >= 1,
-    consume: (bag) => {
-      bag['Lake Bass'] -= 1;
-      bag['Oak Logs'] -= 1;
+    canCraft: (bag, count = 1) =>
+      (bag['Lake Bass'] || 0) >= 1 * count && (bag['Oak Logs'] || 0) >= 1 * count,
+    consume: (bag, count = 1) => {
+      bag['Lake Bass'] -= 1 * count;
+      bag['Oak Logs'] -= 1 * count;
     }
   },
   {
@@ -449,10 +480,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 85,
     costText: '2 Lake Bass + 2 Willow Logs',
-    canCraft: (bag) => (bag['Lake Bass'] || 0) >= 2 && (bag['Willow Logs'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Lake Bass'] -= 2;
-      bag['Willow Logs'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Lake Bass'] || 0) >= 2 * count && (bag['Willow Logs'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Lake Bass'] -= 2 * count;
+      bag['Willow Logs'] -= 2 * count;
     }
   },
   {
@@ -463,10 +495,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 40,
     costText: '3 Rune Essence + 2 Oak Logs',
-    canCraft: (bag) => (bag['Rune Essence'] || 0) >= 3 && (bag['Oak Logs'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Rune Essence'] -= 3;
-      bag['Oak Logs'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Rune Essence'] || 0) >= 3 * count && (bag['Oak Logs'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Rune Essence'] -= 3 * count;
+      bag['Oak Logs'] -= 2 * count;
     }
   },
   {
@@ -477,10 +510,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 165,
     costText: '2 Runic Bar + 4 Rune Essence',
-    canCraft: (bag) => (bag['Runic Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 4,
-    consume: (bag) => {
-      bag['Runic Bar'] -= 2;
-      bag['Rune Essence'] -= 4;
+    canCraft: (bag, count = 1) =>
+      (bag['Runic Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 4 * count,
+    consume: (bag, count = 1) => {
+      bag['Runic Bar'] -= 2 * count;
+      bag['Rune Essence'] -= 4 * count;
     }
   },
   {
@@ -491,10 +525,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 42,
     costText: '3 Rune Essence + 2 Copper Ore',
-    canCraft: (bag) => (bag['Rune Essence'] || 0) >= 3 && (bag['Copper Ore'] || 0) >= 2,
-    consume: (bag) => {
-      bag['Rune Essence'] -= 3;
-      bag['Copper Ore'] -= 2;
+    canCraft: (bag, count = 1) =>
+      (bag['Rune Essence'] || 0) >= 3 * count && (bag['Copper Ore'] || 0) >= 2 * count,
+    consume: (bag, count = 1) => {
+      bag['Rune Essence'] -= 3 * count;
+      bag['Copper Ore'] -= 2 * count;
     }
   },
   {
@@ -505,10 +540,11 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 210,
     costText: '2 Dragonic Bar + 4 Rune Essence',
-    canCraft: (bag) => (bag['Dragonic Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 4,
-    consume: (bag) => {
-      bag['Dragonic Bar'] -= 2;
-      bag['Rune Essence'] -= 4;
+    canCraft: (bag, count = 1) =>
+      (bag['Dragonic Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 4 * count,
+    consume: (bag, count = 1) => {
+      bag['Dragonic Bar'] -= 2 * count;
+      bag['Rune Essence'] -= 4 * count;
     }
   }
 ];
@@ -516,6 +552,7 @@ const PRODUCTION_RECIPES = [
 const AREA_MOBS = {
   whisper_woods: {
     name: 'Woodland Stalker',
+    archetype: 'stalker',
     tier: 1,
     isBoss: false,
     hp: 36,
@@ -526,6 +563,7 @@ const AREA_MOBS = {
   },
   sunveil_quarry: {
     name: 'Quarry Golem',
+    archetype: 'golem',
     tier: 2,
     isBoss: false,
     hp: 55,
@@ -536,6 +574,7 @@ const AREA_MOBS = {
   },
   sunveil_creek: {
     name: 'Creek Serpent',
+    archetype: 'serpent',
     tier: 2,
     isBoss: false,
     hp: 48,
@@ -546,6 +585,7 @@ const AREA_MOBS = {
   },
   iron_crag: {
     name: 'Crag Titan (Boss)',
+    archetype: 'golem',
     tier: 5,
     isBoss: true,
     hp: 190,
@@ -556,6 +596,7 @@ const AREA_MOBS = {
   },
   ridge_outpost: {
     name: 'Elder Wyvern',
+    archetype: 'wyvern',
     tier: 6,
     isBoss: false,
     hp: 140,
@@ -566,6 +607,7 @@ const AREA_MOBS = {
   },
   titan_sanctum: {
     name: 'Sunveil Wyvern Lord (Boss)',
+    archetype: 'wyvern',
     tier: 8,
     isBoss: true,
     hp: 280,
@@ -774,7 +816,6 @@ function getNodeSwingMs(node, actionName) {
       : actionName === 'Woodcutting'
         ? state.gear.hatchetTier
         : 1;
-  // Tool tier trims up to ~25% of swing time while keeping a deliberate RS pace
   const speedFactor = Math.max(0.75, 1 - (toolTier - 1) * 0.035);
   return Math.round(base * speedFactor);
 }
@@ -868,6 +909,7 @@ const state = {
     x: 615,
     y: 495,
     name: 'Elder Wyvern',
+    archetype: 'wyvern',
     tier: 6,
     isBoss: false,
     hp: 140,
@@ -937,6 +979,7 @@ function syncMobForArea(areaId) {
     x: 615,
     y: 495,
     name: tpl.name,
+    archetype: tpl.archetype || 'stalker',
     tier: tpl.tier,
     isBoss: Boolean(tpl.isBoss),
     hp: tpl.maxHp,
@@ -1072,7 +1115,10 @@ function applyOfflineProgress(saved) {
     if (!sampleNode) return;
     const swingSec = Math.max(2.5, getNodeSwingMs(sampleNode, saved.actionName) / 1000);
     const swings = Math.floor(elapsedSec / swingSec);
-    const landedSwings = Math.max(1, Math.round(swings * getNodeCatchChance(sampleNode, saved.actionName)));
+    const landedSwings = Math.max(
+      1,
+      Math.round(swings * getNodeCatchChance(sampleNode, saved.actionName))
+    );
     const toolTier =
       saved.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
     const yieldPerCatch =
@@ -1390,20 +1436,23 @@ function upgradeGear(slot) {
   syncHud();
 }
 
-function runProductionRecipe(recipeId) {
+function runProductionRecipe(recipeId, count = 1) {
   const rec = PRODUCTION_RECIPES.find((r) => r.id === recipeId);
   if (!rec) return;
-  if (!rec.canCraft(state.bag)) {
-    addChat('World', `Need ${rec.costText} for ${rec.title}.`);
+  const qtyBatches = Math.max(1, count);
+  if (!rec.canCraft(state.bag, qtyBatches)) {
+    addChat('World', `Need ${qtyBatches}x (${rec.costText}) for ${rec.title}.`);
     return;
   }
-  rec.consume(state.bag);
-  addItemToBag(rec.outItem, rec.outQty);
+  rec.consume(state.bag, qtyBatches);
+  const totalOut = rec.outQty * qtyBatches;
+  const totalXp = rec.xp * qtyBatches;
+  addItemToBag(rec.outItem, totalOut);
   if (typeof rec.onCraft === 'function') {
-    rec.onCraft();
+    rec.onCraft(qtyBatches);
   }
-  awardSkillXp(rec.skill, rec.xp);
-  addChat('World', `Created ${rec.outQty}x ${rec.outItem} (+${rec.xp} ${rec.skill} XP).`);
+  awardSkillXp(rec.skill, totalXp);
+  addChat('World', `Created ${totalOut}x ${rec.outItem} (+${totalXp} ${rec.skill} XP).`);
   saveProgress();
   syncHud();
 }
@@ -1736,16 +1785,22 @@ function renderDrawerContent() {
 
       <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:8px;">Smithing, Fletching, Cooking & Crafting (T1–T8)</div>
       ${PRODUCTION_RECIPES.map((rec) => {
-        const ok = rec.canCraft(state.bag);
+        const ok1 = rec.canCraft(state.bag, 1);
+        const ok5 = rec.canCraft(state.bag, 5);
         return `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;margin-top:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;margin-top:6px;">
             <div>
               <div style="font-weight:700;font-size:12px;color:#f8fafc;">${rec.title} <span style="color:#94a3b8;font-size:10px;">(${rec.skill})</span></div>
               <div style="font-size:11px;color:#94a3b8;">${rec.costText} • +${rec.xp} XP</div>
             </div>
-            <button data-craft="${rec.id}" type="button" ${ok ? '' : 'disabled'} style="padding:6px 10px;border:none;border-radius:7px;background:${ok ? '#e5b84b' : '#334155'};color:#0f172a;font-weight:700;font-size:11px;">
-              Make
-            </button>
+            <div style="display:flex;gap:4px;">
+              <button data-craft="${rec.id}" data-count="1" type="button" ${ok1 ? '' : 'disabled'} style="padding:6px 9px;border:none;border-radius:7px;background:${ok1 ? '#e5b84b' : '#334155'};color:#0f172a;font-weight:700;font-size:11px;">
+                Make
+              </button>
+              <button data-craft="${rec.id}" data-count="5" type="button" ${ok5 ? '' : 'disabled'} style="padding:6px 8px;border:none;border-radius:7px;background:${ok5 ? '#38b26f' : '#263244'};color:${ok5 ? '#071926' : '#64748b'};font-weight:700;font-size:11px;">
+                x5
+              </button>
+            </div>
           </div>
         `;
       }).join('')}
@@ -1763,7 +1818,9 @@ function renderDrawerContent() {
       btn.addEventListener('click', () => upgradeGear(btn.dataset.upgrade));
     });
     drawerBody.querySelectorAll('[data-craft]').forEach((btn) => {
-      btn.addEventListener('click', () => runProductionRecipe(btn.dataset.craft));
+      btn.addEventListener('click', () =>
+        runProductionRecipe(btn.dataset.craft, Number(btn.dataset.count) || 1)
+      );
     });
   } else if (state.activeTab === 'bag') {
     const entries = Object.entries(state.bag).filter(([, qty]) => qty > 0);
@@ -1826,31 +1883,41 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'market') {
     drawerBody.innerHTML = `
       <p class="sub-text">Gold Balance: <strong>${state.gold}g</strong></p>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-        <button data-sell="Rune Essence" data-price="12" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38bdf8;color:#071926;font-weight:700;font-size:12px;">Sell Rune Essence (+12g)</button>
-        <button data-sell="Pine Logs" data-price="10" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#4ade80;color:#071926;font-weight:700;font-size:12px;">Sell Pine Logs (+10g)</button>
-        <button data-sell="Oak Logs" data-price="15" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#e5b84b;color:#111;font-weight:700;font-size:12px;">Sell Oak Logs (+15g)</button>
-        <button data-sell="Willow Logs" data-price="22" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38b26f;color:#071926;font-weight:700;font-size:12px;">Sell Willow Logs (+22g)</button>
-        <button data-sell="Creek Trout" data-price="14" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#22d3ee;color:#071926;font-weight:700;font-size:12px;">Sell Creek Trout (+14g)</button>
-        <button data-sell="Lake Bass" data-price="22" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38bdf8;color:#071926;font-weight:700;font-size:12px;">Sell Lake Bass (+22g)</button>
-        <button data-sell="Copper Ore" data-price="18" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:12px;">Sell Copper Ore (+18g)</button>
-        <button data-sell="Iron Ore" data-price="28" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#94a3b8;color:#0f172a;font-weight:700;font-size:12px;">Sell Iron Ore (+28g)</button>
-        <button data-sell="Titan Core" data-price="95" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#e879f9;color:#0f172a;font-weight:700;font-size:12px;">Sell Titan Core (+95g)</button>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+        ${MARKET_ITEMS.map((m) => {
+          const owned = state.bag[m.item] || 0;
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;">
+              <div>
+                <div style="font-weight:700;font-size:12px;color:#f8fafc;">${m.item} <span style="color:#94a3b8;font-size:11px;">(In Bag: ${owned})</span></div>
+                <div style="font-size:11px;color:#e5b84b;">${m.price}g each</div>
+              </div>
+              <div style="display:flex;gap:5px;">
+                <button data-sell="${m.item}" data-price="${m.price}" data-all="0" type="button" ${owned > 0 ? '' : 'disabled'} style="padding:6px 9px;border:none;border-radius:7px;background:${owned > 0 ? m.bg : '#334155'};color:${owned > 0 ? m.fg : '#64748b'};font-weight:700;font-size:11px;">Sell 1</button>
+                <button data-sell="${m.item}" data-price="${m.price}" data-all="1" type="button" ${owned > 0 ? '' : 'disabled'} style="padding:6px 9px;border:none;border-radius:7px;background:${owned > 0 ? '#e5b84b' : '#263244'};color:${owned > 0 ? '#0f172a' : '#64748b'};font-weight:700;font-size:11px;">Sell All</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
       </div>
     `;
     drawerBody.querySelectorAll('[data-sell]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const item = btn.dataset.sell;
         const price = Number(btn.dataset.price);
-        if ((state.bag[item] || 0) > 0) {
-          state.bag[item] -= 1;
-          state.gold += price;
-          saveProgress();
-          addChat('World', `Sold 1x ${item} for ${price}g.`);
-          renderDrawerContent();
-        } else {
+        const sellAll = btn.dataset.all === '1';
+        const owned = state.bag[item] || 0;
+        if (owned <= 0) {
           addChat('World', `No ${item} left to sell.`);
+          return;
         }
+        const qtySold = sellAll ? owned : 1;
+        const totalGold = qtySold * price;
+        state.bag[item] -= qtySold;
+        state.gold += totalGold;
+        saveProgress();
+        addChat('World', `Sold ${qtySold}x ${item} for +${totalGold}g.`);
+        renderDrawerContent();
       });
     });
   } else if (state.activeTab === 'menu') {
@@ -1955,6 +2022,31 @@ function syncHud() {
   if (state.activeTab && drawer && !drawer.classList.contains('hidden')) {
     renderDrawerContent();
   }
+}
+
+function drawGatherProgressRing25D(ctx, x, y, node, actionName) {
+  if (!state.running || !node || state.targetNodeId !== node.id || !isNextToNode(node)) return;
+  const swingMs = Math.max(1, getNodeSwingMs(node, actionName));
+  const ratio = Math.max(0, Math.min(1, state.gatherProgressMs / swingMs));
+
+  ctx.save();
+  ctx.translate(x, y + 5);
+  ctx.scale(1, 0.52);
+
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (ratio > 0) {
+    ctx.strokeStyle = actionName === 'Fishing' ? '#22d3ee' : '#facc15';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
@@ -2168,7 +2260,7 @@ function drawGroundDrops25D(ctx, areaId) {
 function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.save();
   ctx.translate(mob.x, mob.y + bobOffset);
-  const scale = mob.isBoss ? 1.3 : 1.0;
+  const scale = mob.isBoss ? 1.32 : mob.tier >= 5 ? 1.12 : 1.0;
   ctx.scale(scale, scale);
 
   if (mob.respawnSec > 0) {
@@ -2190,45 +2282,101 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
     ctx.strokeStyle = inReach ? (mob.isBoss ? '#e879f9' : '#ef4444') : '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, 8, 22, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 8, 23, 10.5, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.beginPath();
-  ctx.ellipse(0, 9 - bobOffset, 15, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 9 - bobOffset, 16, 6.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  const arch = mob.archetype || 'stalker';
   const bodyFill = mob.isBoss
     ? '#581c87'
-    : mob.tier >= 5
-      ? '#7f1d1d'
-      : mob.tier >= 3
-        ? '#991b1b'
-        : mob.tier === 2
-          ? '#581c87'
+    : arch === 'golem'
+      ? '#475569'
+      : arch === 'wyvern'
+        ? '#7f1d1d'
+        : arch === 'serpent'
+          ? '#155e75'
           : '#3f3f46';
-  ctx.fillStyle = bodyFill;
-  ctx.beginPath();
-  ctx.ellipse(0, -2, 13 + Math.min(5, (mob.tier - 1) * 0.8), 11, 0, 0, Math.PI * 2);
-  ctx.fill();
 
-  ctx.fillStyle = mob.isBoss ? '#f0abfc' : '#fca5a5';
-  ctx.beginPath();
-  ctx.moveTo(-8, -10);
-  ctx.lineTo(-12, -19);
-  ctx.lineTo(-3, -12);
-  ctx.fill();
+  if (arch === 'wyvern') {
+    // Swept wings + draconic torso
+    ctx.fillStyle = mob.isBoss ? '#7e22ce' : '#991b1b';
+    ctx.beginPath();
+    ctx.moveTo(-9, -6);
+    ctx.lineTo(-22, -16);
+    ctx.lineTo(-14, 1);
+    ctx.closePath();
+    ctx.fill();
 
-  ctx.beginPath();
-  ctx.moveTo(8, -10);
-  ctx.lineTo(12, -19);
-  ctx.lineTo(3, -12);
-  ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(9, -6);
+    ctx.lineTo(22, -16);
+    ctx.lineTo(14, 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 12, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = mob.isBoss ? '#f0abfc' : '#fca5a5';
+    ctx.beginPath();
+    ctx.moveTo(-6, -11);
+    ctx.lineTo(-9, -19);
+    ctx.lineTo(-2, -12);
+    ctx.moveTo(6, -11);
+    ctx.lineTo(9, -19);
+    ctx.lineTo(2, -12);
+    ctx.fill();
+  } else if (arch === 'golem') {
+    // Broad blocky stone/crystal titan frame
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.roundRect(-14, -14, 28, 20, 5);
+    ctx.fill();
+    ctx.strokeStyle = mob.isBoss ? '#e879f9' : '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = mob.isBoss ? '#f0abfc' : '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(0, -4, 4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (arch === 'serpent') {
+    // Coiled river serpent body
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 15, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -7, 10, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Woodland stalker silhouette
+    ctx.fillStyle = bodyFill;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 13, 10.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fca5a5';
+    ctx.beginPath();
+    ctx.moveTo(-7, -10);
+    ctx.lineTo(-11, -17);
+    ctx.lineTo(-3, -11);
+    ctx.moveTo(7, -10);
+    ctx.lineTo(11, -17);
+    ctx.lineTo(3, -11);
+    ctx.fill();
+  }
 
   ctx.fillStyle = '#fde047';
-  ctx.fillRect(-5, -5, 3, 3);
-  ctx.fillRect(2, -5, 3, 3);
+  ctx.fillRect(-5, -6, 3, 3);
+  ctx.fillRect(2, -6, 3, 3);
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 9px system-ui, sans-serif';
@@ -2543,6 +2691,7 @@ function drawField(nowMs = performance.now()) {
         if (state.running && state.targetNodeId === t.id && isNextToNode(t)) {
           activelySwinging = true;
         }
+        drawGatherProgressRing25D(ctx, t.x, t.y, t, 'Woodcutting');
         drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
       });
     } else if (isFish) {
@@ -2552,6 +2701,7 @@ function drawField(nowMs = performance.now()) {
         if (isTarget && isNextToNode(f)) {
           activelySwinging = true;
         }
+        drawGatherProgressRing25D(ctx, f.x, f.y, f, 'Fishing');
         drawFishSpot25D(ctx, f.x, f.y, timeSec, f, isTarget);
       });
     } else if (!isCombat) {
@@ -2564,6 +2714,7 @@ function drawField(nowMs = performance.now()) {
         if (state.running && state.targetNodeId === r.id && isNextToNode(r)) {
           activelySwinging = true;
         }
+        drawGatherProgressRing25D(ctx, r.x, r.y, r, 'Mining');
         drawRock25D(ctx, r.x, r.y, r, isTarget);
       });
     } else if (state.running && state.mob.respawnSec <= 0 && isNextToMob(state.mob)) {

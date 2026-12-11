@@ -80,13 +80,18 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v14';
-const PREV_SAVE_KEYS = ['idlemmo_save_v13', 'idlemmo_save_v12'];
+const SAVE_KEY = 'idlemmo_save_v16';
+const PREV_SAVE_KEYS = ['idlemmo_save_v15', 'idlemmo_save_v14', 'idlemmo_save_v13', 'idlemmo_save_v12'];
 const WORLD_SIZE = 1200;
 const PLAYER_SPEED = 165;
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
+
+// Invisible interaction radius around the player
+const GATHER_RADIUS = 120;
+const MELEE_RADIUS = 120;
+const RANGED_MAGIC_RADIUS = 235;
 
 const TIER_NAMES = [
   'Copper',
@@ -109,7 +114,7 @@ const SKILL_UNLOCKS = {
     { lv: 105, name: 'Dragonic & Aetherite Veins (T8 Pickaxe)' }
   ],
   Woodcutting: [
-    { lv: 1, name: 'Oak & Willow Groves (Whisper Woods)' },
+    { lv: 1, name: 'Pine, Oak & Willow Groves (Whisper Woods)' },
     { lv: 25, name: 'Maple & Teak Timber (T2–T3 Hatchet)' },
     { lv: 55, name: 'Yew & Mahogany (T4–T5 Hatchet)' },
     { lv: 80, name: 'Magic & Elderwood (T6–T7 Hatchet)' },
@@ -142,7 +147,7 @@ const SKILL_UNLOCKS = {
     { lv: 100, name: 'Elder Dragons & World Bounty Targets' }
   ],
   Smithing: [
-    { lv: 1, name: 'T1 Copper Blades, Armor & Pickaxes' },
+    { lv: 1, name: 'T1 Copper Bars, Blades & Pickaxes' },
     { lv: 20, name: 'T2 Iron Plate & Hatchets' },
     { lv: 50, name: 'T3–T4 Alloy Weapons & Armor' },
     { lv: 95, name: 'T7–T8 Masterwork Forging' }
@@ -286,6 +291,7 @@ const state = {
   },
   bag: {
     'Rune Essence': 4,
+    'Pine Logs': 4,
     'Oak Logs': 6,
     'Copper Ore': 3
   },
@@ -301,10 +307,10 @@ const state = {
     { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', charges: rollDepletionCharges(), respawnSec: 0, x: 690, y: 565 },
     { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', charges: rollDepletionCharges(), respawnSec: 0, x: 550, y: 695 },
 
-    // Whisper Woods trees
+    // Whisper Woods trees (Pine, Oak, Willow)
     { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
     { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
-    { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Elder Oak', item: 'Oak Logs', xp: 32, respawnTime: 4, color: '#38b26f', charges: rollDepletionCharges(), respawnSec: 0, x: 665, y: 690 }
+    { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', charges: rollDepletionCharges(), respawnSec: 0, x: 665, y: 690 }
   ],
   mob: {
     x: 615,
@@ -327,6 +333,23 @@ const state = {
   projectiles: [],
   popups: []
 };
+
+function distToPlayer(entity) {
+  return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
+}
+
+function getCombatRadius() {
+  return state.combatStyle === 'Melee' ? MELEE_RADIUS : RANGED_MAGIC_RADIUS;
+}
+
+function walkNextTo(entity, stopDist = 42) {
+  const dx = entity.x - state.player.x;
+  const dy = entity.y - state.player.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= stopDist) return;
+  const ratio = (dist - stopDist) / dist;
+  walkTo(state.player.x + dx * ratio, state.player.y + dy * ratio);
+}
 
 function updateCombatStyleButtons() {
   for (const name of COMBAT_STYLES) {
@@ -565,16 +588,22 @@ function getAreaNodePool(areaId, action) {
   return state.nodes.filter((n) => n.kind === kind);
 }
 
-function pickNextAvailableNode(areaId, action) {
+// Pick closest ready node inside invisible player radius first; otherwise closest ready node in area
+function pickClosestAvailableNode(areaId, action) {
   const pool = getAreaNodePool(areaId, action);
-  const ready = pool.find((n) => n.charges > 0 && n.respawnSec <= 0);
-  if (ready) {
-    state.targetNodeId = ready.id;
-    return ready;
+  const ready = pool
+    .filter((n) => n.charges > 0 && n.respawnSec <= 0)
+    .sort((a, b) => distToPlayer(a) - distToPlayer(b));
+
+  if (ready.length > 0) {
+    state.targetNodeId = ready[0].id;
+    return ready[0];
   }
-  if (pool[0]) {
-    state.targetNodeId = pool[0].id;
-    return pool[0];
+
+  const closestAny = [...pool].sort((a, b) => distToPlayer(a) - distToPlayer(b));
+  if (closestAny[0]) {
+    state.targetNodeId = closestAny[0].id;
+    return closestAny[0];
   }
   return null;
 }
@@ -791,8 +820,10 @@ function renderDrawerContent() {
       <p class="sub-text">Gold Balance: <strong>${state.gold}g</strong></p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
         <button data-sell="Rune Essence" data-price="12" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38bdf8;color:#071926;font-weight:700;font-size:12px;">Sell Rune Essence (+12g)</button>
+        <button data-sell="Pine Logs" data-price="10" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#4ade80;color:#071926;font-weight:700;font-size:12px;">Sell Pine Logs (+10g)</button>
         <button data-sell="Oak Logs" data-price="15" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#e5b84b;color:#111;font-weight:700;font-size:12px;">Sell Oak Logs (+15g)</button>
         <button data-sell="Willow Logs" data-price="22" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38b26f;color:#071926;font-weight:700;font-size:12px;">Sell Willow Logs (+22g)</button>
+        <button data-sell="Copper Ore" data-price="18" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:12px;">Sell Copper Ore (+18g)</button>
         <button data-sell="Iron Ore" data-price="28" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#94a3b8;color:#0f172a;font-weight:700;font-size:12px;">Sell Iron Ore (+28g)</button>
       </div>
     `;
@@ -849,10 +880,15 @@ function syncHud() {
     const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
     if (state.running && state.actionName) {
       if (isCombat) {
-        activeStatus.textContent =
-          state.mob.respawnSec > 0
-            ? `Respawn ${state.mob.respawnSec}s`
-            : `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP)`;
+        if (state.mob.respawnSec > 0) {
+          activeStatus.textContent = `Respawn ${state.mob.respawnSec}s`;
+        } else if (distToPlayer(state.mob) > getCombatRadius()) {
+          activeStatus.textContent = 'Walking to target...';
+        } else {
+          activeStatus.textContent = `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP)`;
+        }
+      } else if (target && distToPlayer(target) > GATHER_RADIUS) {
+        activeStatus.textContent = 'Walking to node...';
       } else {
         const chargeInfo = target && target.charges > 0 ? ` (${target.charges} left)` : '';
         activeStatus.textContent = `${state.actionName}${chargeInfo}`;
@@ -896,9 +932,10 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   ctx.scale(scale, scale);
 
   const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
+  const inReach = node && distToPlayer(node) <= GATHER_RADIUS;
 
   if (isTarget && !depleted) {
-    ctx.strokeStyle = '#facc15';
+    ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(0, 6, 20, 9, 0, 0, Math.PI * 2);
@@ -947,9 +984,10 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.translate(x, y);
 
   const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
+  const inReach = node && distToPlayer(node) <= GATHER_RADIUS;
 
   if (isTarget && !depleted) {
-    ctx.strokeStyle = '#facc15';
+    ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(0, 4, 20, 10, 0, 0, Math.PI * 2);
@@ -1016,7 +1054,8 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   }
 
   if (isTarget) {
-    ctx.strokeStyle = '#ef4444';
+    const inReach = distToPlayer(mob) <= getCombatRadius();
+    ctx.strokeStyle = inReach ? '#ef4444' : '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(0, 8, 20, 9, 0, 0, Math.PI * 2);
@@ -1060,11 +1099,11 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.restore();
 }
 
-function drawPlayer25D(ctx, x, y, timeSec, isWorking, isMoving) {
-  const animSpeed = isMoving ? 14 : isWorking ? 10 : 2.5;
-  const animAmp = isMoving ? 4.5 : isWorking ? 3 : 1.2;
+function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving) {
+  const animSpeed = isMoving ? 14 : isSwinging ? 10 : 2.5;
+  const animAmp = isMoving ? 4.5 : isSwinging ? 3 : 1.2;
   const stride = Math.sin(timeSec * animSpeed) * animAmp;
-  const swing = isWorking && !isMoving ? Math.sin(timeSec * 9) * 0.65 : 0;
+  const swing = isSwinging && !isMoving ? Math.sin(timeSec * 9) * 0.65 : 0;
 
   ctx.save();
   ctx.translate(x, y);
@@ -1214,6 +1253,8 @@ function drawField(nowMs = performance.now()) {
     drawTree25D(ctx, t.x, t.y, t.s);
   }
 
+  let activelySwinging = false;
+
   if (area.safe) {
     ctx.strokeStyle = '#e5b84b';
     ctx.lineWidth = 2;
@@ -1237,20 +1278,30 @@ function drawField(nowMs = performance.now()) {
     if (isWood) {
       const trees = getAreaNodePool(area.id, 'Woodcutting');
       trees.forEach((t) => {
-        drawTree25D(ctx, t.x, t.y, 1.08, t, state.running && state.targetNodeId === t.id);
+        const isTarget = state.running && state.targetNodeId === t.id;
+        if (isTarget && t.charges > 0 && distToPlayer(t) <= GATHER_RADIUS) {
+          activelySwinging = true;
+        }
+        drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
       });
     } else if (!isCombat) {
       const rocks = getAreaNodePool(area.id, 'Mining');
       rocks.forEach((r) => {
-        drawRock25D(ctx, r.x, r.y, r, state.running && state.targetNodeId === r.id);
+        const isTarget = state.running && state.targetNodeId === r.id;
+        if (isTarget && r.charges > 0 && distToPlayer(r) <= GATHER_RADIUS) {
+          activelySwinging = true;
+        }
+        drawRock25D(ctx, r.x, r.y, r, isTarget);
       });
+    } else if (state.running && state.mob.respawnSec <= 0 && distToPlayer(state.mob) <= getCombatRadius()) {
+      activelySwinging = true;
     }
 
     const mobBob = Math.sin(timeSec * 4) * 2.5;
     drawMob25D(ctx, state.mob, mobBob, state.running && isCombat);
   }
 
-  drawPlayer25D(ctx, state.player.x, state.player.y, timeSec, state.running, state.player.moving);
+  drawPlayer25D(ctx, state.player.x, state.player.y, timeSec, activelySwinging, state.player.moving);
 
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
@@ -1299,11 +1350,16 @@ primaryBtn?.addEventListener('click', () => {
     state.running = true;
     state.actionName = area.action || 'Gathering';
     if (state.actionName === 'Mining' || state.actionName === 'Woodcutting') {
-      const nextNode = pickNextAvailableNode(area.id, state.actionName);
+      const nextNode = pickClosestAvailableNode(area.id, state.actionName);
       if (nextNode && nextNode.charges <= 0) {
         nextNode.charges = rollDepletionCharges();
         nextNode.respawnSec = 0;
       }
+      if (nextNode && distToPlayer(nextNode) > GATHER_RADIUS) {
+        walkNextTo(nextNode, 42);
+      }
+    } else if (state.actionName === 'Combat' && distToPlayer(state.mob) > getCombatRadius()) {
+      walkNextTo(state.mob, getCombatRadius() - 25);
     }
     addChat('Near', `Started ${state.actionName} in ${area.name}.`);
   }
@@ -1315,6 +1371,9 @@ bountyBtn?.addEventListener('click', () => {
   state.areaId = 'ridge_outpost';
   state.running = true;
   state.actionName = 'Bounty Hunt';
+  if (distToPlayer(state.mob) > getCombatRadius()) {
+    walkNextTo(state.mob, getCombatRadius() - 25);
+  }
   saveProgress();
   addChat('Near', 'Slayer Bounty active in Ridge Slayers!');
   syncHud();
@@ -1353,7 +1412,7 @@ mapBtn?.addEventListener('click', () => {
       resetPlayerToSpawn();
       const { area } = getCurrentArea();
       if (area.action === 'Mining' || area.action === 'Woodcutting') {
-        pickNextAvailableNode(area.id, area.action);
+        pickClosestAvailableNode(area.id, area.action);
       }
       saveProgress();
       modalBackdrop.classList.add('hidden');
@@ -1430,77 +1489,95 @@ setInterval(() => {
     if (isGathering) {
       let node = state.nodes.find((n) => n.id === state.targetNodeId && n.areaId === area.id);
       if (!node || node.charges <= 0 || node.respawnSec > 0) {
-        node = pickNextAvailableNode(area.id, state.actionName);
+        node = pickClosestAvailableNode(area.id, state.actionName);
       }
 
       if (node && node.charges > 0 && node.respawnSec <= 0) {
-        const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
-        const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
-        const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
+        // Invisible radius check: only gather if node is within GATHER_RADIUS of the player
+        if (distToPlayer(node) > GATHER_RADIUS) {
+          if (!state.player.moving) {
+            walkNextTo(node, 42);
+          }
+        } else {
+          const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
+          const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
+          const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
 
-        node.charges -= 1;
-        addItemToBag(node.item, yieldQty);
-        spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
-        awardSkillXp(state.actionName, xpGain);
+          node.charges -= 1;
+          addItemToBag(node.item, yieldQty);
+          spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
+          awardSkillXp(state.actionName, xpGain);
 
-        if (node.charges <= 0) {
-          node.respawnSec = node.respawnTime || 5;
-          addChat('Near', `${node.label} depleted! Switching target...`);
-          pickNextAvailableNode(area.id, state.actionName);
+          if (node.charges <= 0) {
+            node.respawnSec = node.respawnTime || 5;
+            addChat('Near', `${node.label} depleted! Switching target...`);
+            const nextNode = pickClosestAvailableNode(area.id, state.actionName);
+            if (nextNode && distToPlayer(nextNode) > GATHER_RADIUS) {
+              walkNextTo(nextNode, 42);
+            }
+          }
         }
       } else {
         spawnPopup('Waiting for respawn...', '#94a3b8');
       }
     } else if (state.mob.respawnSec <= 0) {
-      const { hitBonus } = getGearStats();
-      const baseDmg = 6 + hitBonus + Math.floor(state.combatLv * 0.8);
-      let dmg = baseDmg;
-      let empoweredMagic = false;
-
-      if (state.combatStyle === 'Magic') {
-        if ((state.bag['Rune Essence'] || 0) > 0) {
-          state.bag['Rune Essence'] -= 1;
-          dmg = Math.round(baseDmg * 1.5);
-          empoweredMagic = true;
+      // Invisible radius check: only combat if mob is within active combat style radius
+      const combatRadius = getCombatRadius();
+      if (distToPlayer(state.mob) > combatRadius) {
+        if (!state.player.moving) {
+          walkNextTo(state.mob, combatRadius - 25);
         }
-        spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#38bdf8');
-      } else if (state.combatStyle === 'Range') {
-        spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#4ade80');
-      }
+      } else {
+        const { hitBonus } = getGearStats();
+        const baseDmg = 6 + hitBonus + Math.floor(state.combatLv * 0.8);
+        let dmg = baseDmg;
+        let empoweredMagic = false;
 
-      state.mob.hp = Math.max(0, state.mob.hp - dmg);
-      const weaponTier = state.gear.weaponTier;
-      const combatXpGain = 22 + (weaponTier - 1) * 14 + (empoweredMagic ? 12 : 0);
-      state.combatXp += combatXpGain;
-      awardSkillXp('Combat', combatXpGain);
+        if (state.combatStyle === 'Magic') {
+          if ((state.bag['Rune Essence'] || 0) > 0) {
+            state.bag['Rune Essence'] -= 1;
+            dmg = Math.round(baseDmg * 1.5);
+            empoweredMagic = true;
+          }
+          spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#38bdf8');
+        } else if (state.combatStyle === 'Range') {
+          spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#4ade80');
+        }
 
-      if (state.combatStyle === 'Magic') {
-        awardSkillXp('Magic', empoweredMagic ? 26 : 14);
-      } else if (state.combatStyle === 'Range') {
-        awardSkillXp('Range', 20);
-      }
+        state.mob.hp = Math.max(0, state.mob.hp - dmg);
+        const weaponTier = state.gear.weaponTier;
+        const combatXpGain = 22 + (weaponTier - 1) * 14 + (empoweredMagic ? 12 : 0);
+        state.combatXp += combatXpGain;
+        awardSkillXp('Combat', combatXpGain);
 
-      if (state.actionName === 'Bounty Hunt') {
-        awardSkillXp('Slayer', 15 + (weaponTier - 1) * 8);
-      }
+        if (state.combatStyle === 'Magic') {
+          awardSkillXp('Magic', empoweredMagic ? 26 : 14);
+        } else if (state.combatStyle === 'Range') {
+          awardSkillXp('Range', 20);
+        }
 
-      spawnPopup(`-${dmg} (${state.combatStyle})`, '#f87171', state.mob.x, state.mob.y - 34);
+        if (state.actionName === 'Bounty Hunt') {
+          awardSkillXp('Slayer', 15 + (weaponTier - 1) * 8);
+        }
 
-      if (state.mob.hp <= 0) {
-        const goldDrop = 8 + weaponTier * 4;
-        const dropItem = Math.random() < 0.6 ? 'Rune Essence' : 'Copper Ore';
-        const dropQty = 1 + Math.floor(weaponTier / 3);
-        state.gold += goldDrop;
-        addItemToBag(dropItem, dropQty);
-        state.mob.respawnSec = 4;
-        spawnPopup(`+${goldDrop}g • +${dropQty} ${dropItem}`, '#e5b84b');
-        addChat('Near', `Defeated ${state.mob.name}! Loot: ${goldDrop}g & ${dropQty}x ${dropItem}.`);
-      }
+        spawnPopup(`-${dmg} (${state.combatStyle})`, '#f87171', state.mob.x, state.mob.y - 34);
 
-      if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
-        state.combatXp -= state.combatLv * 100;
-        state.combatLv += 1;
-        addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
+        if (state.mob.hp <= 0) {
+          const goldDrop = 8 + weaponTier * 4;
+          const dropItem = Math.random() < 0.6 ? 'Rune Essence' : 'Copper Ore';
+          const dropQty = 1 + Math.floor(weaponTier / 3);
+          state.gold += goldDrop;
+          addItemToBag(dropItem, dropQty);
+          state.mob.respawnSec = 4;
+          spawnPopup(`+${goldDrop}g • +${dropQty} ${dropItem}`, '#e5b84b');
+          addChat('Near', `Defeated ${state.mob.name}! Loot: ${goldDrop}g & ${dropQty}x ${dropItem}.`);
+        }
+
+        if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
+          state.combatXp -= state.combatLv * 100;
+          state.combatLv += 1;
+          addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
+        }
       }
     } else {
       spawnPopup(`Mob respawning (${state.mob.respawnSec}s)...`, '#94a3b8');

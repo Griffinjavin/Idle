@@ -80,8 +80,10 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v24';
+const SAVE_KEY = 'idlemmo_save_v26';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v25',
+  'idlemmo_save_v24',
   'idlemmo_save_v23',
   'idlemmo_save_v22',
   'idlemmo_save_v21',
@@ -102,11 +104,14 @@ const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
 const MAX_OFFLINE_SEC = 4 * 60 * 60;
 
-// Strict "next to you" invisible radius around the player
+// Gather radius & "next to you" thresholds
+const GATHER_RADIUS = 135;
+const GATHER_COOLDOWN_MS = 6500;
 const NEXT_TO_GATHER_DIST = 64;
 const NEXT_TO_MELEE_DIST = 64;
 const NEXT_TO_RANGED_MAGIC_DIST = 190;
 const STAND_NEXT_STOP_DIST = 28;
+const NODE_RESPAWN_SEC = 5;
 
 const TIER_NAMES = [
   'Copper',
@@ -737,6 +742,10 @@ function createDefaultSkills() {
   ];
 }
 
+function rollDepletionCharges() {
+  return Math.floor(Math.random() * 8) + 1;
+}
+
 const NODE_DEFS = [
   { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, color: '#38bdf8', x: 525, y: 555 },
   { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, color: '#d97706', x: 685, y: 565 },
@@ -755,6 +764,24 @@ const NODE_DEFS = [
   { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', label: 'Shallow Trout Bend', item: 'Creek Trout', xp: 28, color: '#67e8f9', x: 665, y: 690 }
 ];
 
+const nodeRuntime = new Map();
+for (const def of NODE_DEFS) {
+  nodeRuntime.set(def.id, {
+    chargesLeft: def.kind === 'fish' ? null : rollDepletionCharges(),
+    respawnSec: 0
+  });
+}
+
+function getNodeState(node) {
+  if (!nodeRuntime.has(node.id)) {
+    nodeRuntime.set(node.id, {
+      chargesLeft: node.kind === 'fish' ? null : rollDepletionCharges(),
+      respawnSec: 0
+    });
+  }
+  return nodeRuntime.get(node.id);
+}
+
 const state = {
   characterChosen: false,
   characterBody: 'Male',
@@ -771,6 +798,7 @@ const state = {
   maxHp: 100,
   gold: 100,
   zoom: 1,
+  gatherProgressMs: 0,
   slayerTask: {
     index: 0,
     areaId: 'ridge_outpost',
@@ -907,10 +935,27 @@ function distToPlayer(entity) {
   return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
 }
 
-// Player must be next to any gathering node (including fishing spots) to gather
+function isInGatherRadius(node) {
+  if (!node) return false;
+  return distToPlayer(node) <= GATHER_RADIUS;
+}
+
 function isNextToNode(node) {
   if (!node) return false;
   return distToPlayer(node) <= NEXT_TO_GATHER_DIST;
+}
+
+function getInRadiusNodePool(areaId, action) {
+  const pool = getNodesForAreaAction(areaId, action);
+  const cap = action === 'Mining' || action === 'Woodcutting' ? 2 : pool.length;
+  const inRadius = pool
+    .filter((n) => {
+      const st = getNodeState(n);
+      if (n.kind !== 'fish' && st.respawnSec > 0) return false;
+      return isInGatherRadius(n);
+    })
+    .sort((a, b) => distToPlayer(a) - distToPlayer(b));
+  return inRadius.slice(0, cap);
 }
 
 function getCombatRadius() {
@@ -995,7 +1040,7 @@ function applyOfflineProgress(saved) {
     const pool = getNodesForAreaAction(area.id, saved.actionName);
     const sampleNode = pool.find((n) => n.id === saved.targetNodeId) || pool[0];
     if (!sampleNode) return;
-    const cycles = Math.floor(elapsedSec / 2);
+    const cycles = Math.floor(elapsedSec / 6.5);
     const toolTier =
       saved.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
     const yieldPerCycle =
@@ -1342,15 +1387,103 @@ function resolveActiveNode(areaId, action) {
     return chosen;
   }
 
+  const radiusPool = getInRadiusNodePool(areaId, action);
+  const activePool = radiusPool.length > 0 ? radiusPool : pool.filter((n) => getNodeState(n).respawnSec <= 0);
+  const candidates = activePool.length > 0 ? activePool : pool;
+
   if (state.lockedTarget) {
-    const locked = pool.find((n) => n.id === state.targetNodeId);
+    const locked = candidates.find((n) => n.id === state.targetNodeId);
     if (locked) return locked;
   }
-  const current = pool.find((n) => n.id === state.targetNodeId);
+
+  const current = candidates.find((n) => n.id === state.targetNodeId);
   if (current) return current;
-  const sorted = [...pool].sort((a, b) => distToPlayer(a) - distToPlayer(b));
+
+  const sorted = [...candidates].sort((a, b) => distToPlayer(a) - distToPlayer(b));
   state.targetNodeId = sorted[0].id;
   return sorted[0];
+}
+
+function completeGatherCycle(area, actionName, node) {
+  const toolTier =
+    actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
+  const yieldQty =
+    actionName === 'Fishing' ? 1 : 1 + Math.floor((toolTier - 1) / 3);
+  const xpGain =
+    actionName === 'Fishing'
+      ? node.xp || 28
+      : (node.xp || 30) + (toolTier - 1) * 12;
+
+  addGroundLoot(area.id, node.item, yieldQty, node.x, node.y);
+  spawnPopup(`+${yieldQty} ${node.item}`, actionName === 'Fishing' ? '#22d3ee' : '#38b26f');
+  awardSkillXp(actionName, xpGain);
+
+  if (actionName === 'Fishing') {
+    return;
+  }
+
+  const nState = getNodeState(node);
+  if (typeof nState.chargesLeft !== 'number') {
+    nState.chargesLeft = rollDepletionCharges();
+  }
+  nState.chargesLeft -= 1;
+
+  if (nState.chargesLeft <= 0) {
+    nState.chargesLeft = 0;
+    nState.respawnSec = NODE_RESPAWN_SEC;
+    addChat('Near', `${node.label} depleted! Respawns in ${NODE_RESPAWN_SEC}s.`);
+
+    const nextPool = getInRadiusNodePool(area.id, actionName);
+    const fallbackPool = getNodesForAreaAction(area.id, actionName).filter(
+      (n) => n.id !== node.id && getNodeState(n).respawnSec <= 0
+    );
+    const nextNode = nextPool.find((n) => n.id !== node.id) || fallbackPool[0];
+    if (nextNode) {
+      state.targetNodeId = nextNode.id;
+      state.lockedTarget = false;
+    }
+  }
+}
+
+function stepMap1Gather(dtMs) {
+  const { area } = getCurrentArea();
+  const isGathering =
+    state.actionName === 'Mining' ||
+    state.actionName === 'Woodcutting' ||
+    state.actionName === 'Fishing';
+  if (!state.running || !isGathering || area.safe) {
+    state.gatherProgressMs = 0;
+    return;
+  }
+
+  const node = resolveActiveNode(area.id, state.actionName);
+  if (!node) {
+    state.gatherProgressMs = 0;
+    return;
+  }
+
+  const nState = getNodeState(node);
+  if (state.actionName !== 'Fishing' && nState.respawnSec > 0) {
+    state.gatherProgressMs = 0;
+    return;
+  }
+
+  const inRange =
+    state.actionName === 'Fishing'
+      ? isNextToNode(node)
+      : isInGatherRadius(node) && isNextToNode(node);
+
+  if (!inRange) {
+    state.gatherProgressMs = 0;
+    walkNextTo(node, STAND_NEXT_STOP_DIST);
+    return;
+  }
+
+  state.gatherProgressMs += dtMs;
+  if (state.gatherProgressMs >= GATHER_COOLDOWN_MS) {
+    state.gatherProgressMs -= GATHER_COOLDOWN_MS;
+    completeGatherCycle(area, state.actionName, node);
+  }
 }
 
 function walkTo(wx, wy) {
@@ -1365,6 +1498,7 @@ function resetPlayerToSpawn() {
   state.player.targetX = 600;
   state.player.targetY = 600;
   state.player.moving = false;
+  state.gatherProgressMs = 0;
 }
 
 function openSkillInspector(skillName) {
@@ -1489,12 +1623,13 @@ function renderItemBadge25D(itemName) {
   return `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:${ic.bg};color:${ic.fg};font-size:12px;font-weight:700;margin-right:8px;border:1px solid rgba(255,255,255,0.14);">${ic.glyph}</span>`;
 }
 
-function renderPaperdollSlot(slotLabel, gearName, bonusText) {
+// RuneScape-style compact equipment bar slot
+function renderRsGearSlot(slotTitle, itemText, statText) {
   return `
-    <div style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;">
-      <div style="font-size:10px;text-transform:uppercase;color:#94a3b8;font-weight:700;">${slotLabel}</div>
-      <div style="font-size:12px;font-weight:700;color:#e5b84b;margin-top:2px;">${gearName}</div>
-      <div style="font-size:10px;color:#38b26f;margin-top:1px;">${bonusText}</div>
+    <div style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #384b63;text-align:center;">
+      <div style="font-size:9px;letter-spacing:0.04em;text-transform:uppercase;color:#94a3b8;font-weight:700;">${slotTitle}</div>
+      <div style="font-size:12px;font-weight:700;color:#e5b84b;margin-top:2px;">${itemText}</div>
+      <div style="font-size:10px;color:#38b26f;margin-top:1px;">${statText}</div>
     </div>
   `;
 }
@@ -1536,19 +1671,20 @@ function renderDrawerContent() {
         <span class="sub-text">HP <strong>${state.hp}/${state.maxHp}</strong> • Combat Lv <strong>${state.combatLv}/250</strong> (${state.characterBody} • ${state.combatStyle})</span>
         <span class="sub-text">Gold: <strong style="color:#e5b84b;">${state.gold}g</strong></span>
       </div>
-      <div class="sub-text" style="margin-bottom:6px;">Zone: <strong>${zone.name}</strong> — ${area.name}</div>
-      <div style="padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;margin-bottom:8px;font-size:11px;color:#f8fafc;">
-        <strong>Slayer Task:</strong> ${state.slayerTask.kills}/${state.slayerTask.targetCount} ${state.slayerTask.label} • Reward: +${state.slayerTask.bonusXp} Slayer XP, +${state.slayerTask.bonusGold}g, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}
+      <div class="sub-text" style="margin-bottom:8px;">Zone: <strong>${zone.name}</strong> — ${area.name}</div>
+
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-bottom:6px;">Equipment Bar</div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px;">
+        ${renderRsGearSlot('Weapon', `${getTierLabel(state.gear.weaponTier)} Blade`, `+${hitBonus} Hit`)}
+        ${renderRsGearSlot('Armor', `${getTierLabel(state.gear.armorTier)} Plate`, `+${defenseBonus} Def`)}
+        ${renderRsGearSlot('Off-Hand', `${getTierLabel(state.gear.offhandTier)} Focus`, `+${(state.gear.offhandTier - 1) * 3} Style`)}
+        ${renderRsGearSlot('Ring', `${getTierLabel(state.gear.ringTier)} Ring`, `+${xpBoostPct}% XP`)}
+        ${renderRsGearSlot('Pickaxe', `${getTierLabel(state.gear.pickaxeTier)} Pick`, `${pickYield}x Ore`)}
+        ${renderRsGearSlot('Hatchet', `${getTierLabel(state.gear.hatchetTier)} Axe`, `${axeYield}x Logs`)}
       </div>
 
-      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-bottom:6px;">Equipped Gear & Paperdoll</div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;">
-        ${renderPaperdollSlot('Main-Hand', `${getTierLabel(state.gear.weaponTier)} Blade`, `+${hitBonus} Hit Power`)}
-        ${renderPaperdollSlot('Armor', `${getTierLabel(state.gear.armorTier)} Plate`, `+${defenseBonus} Defense`)}
-        ${renderPaperdollSlot('Off-Hand', `${getTierLabel(state.gear.offhandTier)} Focus`, `+${(state.gear.offhandTier - 1) * 3} Magic/Range`)}
-        ${renderPaperdollSlot('Ring', `${getTierLabel(state.gear.ringTier)} Ring`, `+${xpBoostPct}% Global XP`)}
-        ${renderPaperdollSlot('Pickaxe', `${getTierLabel(state.gear.pickaxeTier)} Pickaxe`, `${pickYield}x Ore Yield`)}
-        ${renderPaperdollSlot('Hatchet', `${getTierLabel(state.gear.hatchetTier)} Hatchet`, `${axeYield}x Log Yield`)}
+      <div style="padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;margin-bottom:10px;font-size:11px;color:#f8fafc;">
+        <strong>Slayer Task:</strong> ${state.slayerTask.kills}/${state.slayerTask.targetCount} ${state.slayerTask.label} • Reward: +${state.slayerTask.bonusXp} Slayer XP, +${state.slayerTask.bonusGold}g, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}
       </div>
 
       <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:8px;">Smithing, Fletching, Cooking & Crafting (T1–T8)</div>
@@ -1685,6 +1821,7 @@ function renderDrawerContent() {
       state.running = false;
       state.actionName = null;
       state.lockedTarget = false;
+      state.gatherProgressMs = 0;
       state.hp = state.maxHp;
       syncMobForArea(state.areaId);
       resetPlayerToSpawn();
@@ -1722,14 +1859,21 @@ function syncHud() {
           activeStatus.textContent = `${state.mob.name}${slayerTag} (${state.mob.hp}/${state.mob.maxHp})`;
         }
       } else {
-        const pool = getNodesForAreaAction(area.id, state.actionName);
-        const target = pool.find((n) => n.id === state.targetNodeId) || pool[0];
+        const target = resolveActiveNode(area.id, state.actionName);
         if (!target) {
           activeStatus.textContent = state.actionName;
-        } else if (!isNextToNode(target)) {
-          activeStatus.textContent = `Move next to ${target.label}...`;
         } else {
-          activeStatus.textContent = `${state.actionName} • ${target.label}`;
+          const nState = getNodeState(target);
+          const secLeft = Math.max(0, ((GATHER_COOLDOWN_MS - state.gatherProgressMs) / 1000)).toFixed(1);
+          if (state.actionName !== 'Fishing' && nState.respawnSec > 0) {
+            activeStatus.textContent = `${target.label} respawns ${nState.respawnSec}s`;
+          } else if (!isNextToNode(target)) {
+            activeStatus.textContent = `Move next to ${target.label}...`;
+          } else if (state.actionName === 'Fishing') {
+            activeStatus.textContent = `Fishing • ${target.label} (${secLeft}s)`;
+          } else {
+            activeStatus.textContent = `${state.actionName} • ${target.label} [${nState.chargesLeft} left • ${secLeft}s]`;
+          }
         }
       }
     } else if (state.player.moving) {
@@ -1784,6 +1928,18 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   ctx.ellipse(0, 6, 16, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  const nState = node ? getNodeState(node) : null;
+  if (nState && nState.respawnSec > 0) {
+    ctx.fillStyle = '#5c3a21';
+    ctx.fillRect(-3, 0, 6, 6);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${nState.respawnSec}s`, 0, -10);
+    ctx.restore();
+    return;
+  }
+
   ctx.fillStyle = '#5c3a21';
   ctx.fillRect(-4, -10, 8, 15);
 
@@ -1796,6 +1952,13 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   ctx.beginPath();
   ctx.arc(-3, -20, 11, 0, Math.PI * 2);
   ctx.fill();
+
+  if (nState && typeof nState.chargesLeft === 'number') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${nState.chargesLeft}`, 0, -34);
+  }
 
   ctx.restore();
 }
@@ -1818,6 +1981,20 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.ellipse(0, 6, 15, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  const nState = node ? getNodeState(node) : null;
+  if (nState && nState.respawnSec > 0) {
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 12, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${nState.respawnSec}s`, 0, -8);
+    ctx.restore();
+    return;
+  }
+
   ctx.fillStyle = '#475569';
   ctx.beginPath();
   ctx.moveTo(-13, 4);
@@ -1834,6 +2011,13 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.arc(-3, -4, 3.5, 0, Math.PI * 2);
   ctx.arc(5, -2, 2.8, 0, Math.PI * 2);
   ctx.fill();
+
+  if (nState && typeof nState.chargesLeft === 'number') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${nState.chargesLeft}`, 0, -17);
+  }
 
   ctx.restore();
 }
@@ -2163,10 +2347,21 @@ canvas?.addEventListener('pointerup', (e) => {
       const pool = getNodesForAreaAction(area.id, area.action);
       const tapped = pool.find((n) => Math.hypot(n.x - wx, n.y - wy) <= 34);
       if (tapped) {
+        if (area.action !== 'Fishing') {
+          const nState = getNodeState(tapped);
+          if (nState.respawnSec > 0) {
+            addChat('Near', `${tapped.label} is respawning in ${nState.respawnSec}s.`);
+            return;
+          }
+          if (!nState.chargesLeft || nState.chargesLeft <= 0) {
+            nState.chargesLeft = rollDepletionCharges();
+          }
+        }
         state.targetNodeId = tapped.id;
         state.lockedTarget = true;
         state.running = true;
         state.actionName = area.action;
+        state.gatherProgressMs = 0;
         if (!isNextToNode(tapped)) {
           walkNextTo(tapped, STAND_NEXT_STOP_DIST);
         }
@@ -2292,9 +2487,12 @@ function drawField(nowMs = performance.now()) {
 
     if (isWood) {
       const trees = getNodesForAreaAction(area.id, 'Woodcutting');
+      const activePool = getInRadiusNodePool(area.id, 'Woodcutting');
       trees.forEach((t) => {
-        const isTarget = state.running && state.targetNodeId === t.id;
-        if (isTarget && isNextToNode(t)) {
+        const isTarget =
+          state.running &&
+          (state.targetNodeId === t.id || activePool.some((p) => p.id === t.id));
+        if (state.running && state.targetNodeId === t.id && isNextToNode(t)) {
           activelySwinging = true;
         }
         drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
@@ -2310,9 +2508,12 @@ function drawField(nowMs = performance.now()) {
       });
     } else if (!isCombat) {
       const rocks = getNodesForAreaAction(area.id, 'Mining');
+      const activePool = getInRadiusNodePool(area.id, 'Mining');
       rocks.forEach((r) => {
-        const isTarget = state.running && state.targetNodeId === r.id;
-        if (isTarget && isNextToNode(r)) {
+        const isTarget =
+          state.running &&
+          (state.targetNodeId === r.id || activePool.some((p) => p.id === r.id));
+        if (state.running && state.targetNodeId === r.id && isNextToNode(r)) {
           activelySwinging = true;
         }
         drawRock25D(ctx, r.x, r.y, r, isTarget);
@@ -2381,9 +2582,11 @@ primaryBtn?.addEventListener('click', () => {
   if (state.running) {
     state.running = false;
     state.actionName = null;
+    state.gatherProgressMs = 0;
   } else {
     state.running = true;
     state.actionName = area.action || 'Gathering';
+    state.gatherProgressMs = 0;
     if (
       state.actionName === 'Mining' ||
       state.actionName === 'Woodcutting' ||
@@ -2408,6 +2611,7 @@ bountyBtn?.addEventListener('click', () => {
   state.zoneId = parentZone.id;
   state.areaId = targetAreaId;
   state.lockedTarget = false;
+  state.gatherProgressMs = 0;
   syncMobForArea(state.areaId);
   state.running = true;
   state.actionName = 'Bounty Hunt';
@@ -2453,6 +2657,7 @@ mapBtn?.addEventListener('click', () => {
       state.running = false;
       state.actionName = null;
       state.lockedTarget = false;
+      state.gatherProgressMs = 0;
       syncMobForArea(state.areaId);
       resetPlayerToSpawn();
       const { area } = getCurrentArea();
@@ -2519,6 +2724,18 @@ setInterval(() => {
     }
   }
 
+  for (const def of NODE_DEFS) {
+    if (def.kind === 'fish') continue;
+    const st = getNodeState(def);
+    if (st.respawnSec > 0) {
+      st.respawnSec -= 1;
+      if (st.respawnSec <= 0) {
+        st.respawnSec = 0;
+        st.chargesLeft = rollDepletionCharges();
+      }
+    }
+  }
+
   if (state.mob.respawnSec > 0) {
     state.mob.respawnSec -= 1;
     if (state.mob.respawnSec <= 0) {
@@ -2535,30 +2752,7 @@ setInterval(() => {
       state.actionName === 'Woodcutting' ||
       state.actionName === 'Fishing';
 
-    if (isGathering) {
-      const node = resolveActiveNode(area.id, state.actionName);
-      if (node) {
-        if (!isNextToNode(node)) {
-          walkNextTo(node, STAND_NEXT_STOP_DIST);
-        } else if (state.actionName === 'Fishing') {
-          // Fishing only: no depletion rolls, no respawn rolls, no auto-swap
-          const yieldQty = 1;
-          const xpGain = node.xp || 28;
-          addGroundLoot(area.id, node.item, yieldQty, node.x, node.y);
-          spawnPopup(`+${yieldQty} ${node.item}`, '#22d3ee');
-          awardSkillXp('Fishing', xpGain);
-        } else {
-          const toolTier =
-            state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
-          const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
-          const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
-
-          addGroundLoot(area.id, node.item, yieldQty, node.x, node.y);
-          spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
-          awardSkillXp(state.actionName, xpGain);
-        }
-      }
-    } else if (state.mob.respawnSec <= 0) {
+    if (!isGathering && state.mob.respawnSec <= 0) {
       if (!isNextToMob(state.mob)) {
         walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
       } else {
@@ -2655,7 +2849,7 @@ setInterval(() => {
           addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
         }
       }
-    } else {
+    } else if (!isGathering && state.mob.respawnSec > 0) {
       spawnPopup(`Mob respawning (${state.mob.respawnSec}s)...`, '#94a3b8');
     }
 
@@ -2665,9 +2859,11 @@ setInterval(() => {
 }, 1000);
 
 let lastFrameMs = performance.now();
+let lastHudTickMs = 0;
 
 function loop(nowMs) {
   const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+  const dtMs = dt * 1000;
   lastFrameMs = nowMs;
 
   if (state.player.moving) {
@@ -2684,6 +2880,13 @@ function loop(nowMs) {
       state.player.x += (dx / dist) * step;
       state.player.y += (dy / dist) * step;
     }
+  }
+
+  stepMap1Gather(dtMs);
+
+  if (nowMs - lastHudTickMs >= 200) {
+    lastHudTickMs = nowMs;
+    syncHud();
   }
 
   drawField(nowMs);

@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v20';
+const SAVE_KEY = 'idlemmo_save_v21';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v20',
   'idlemmo_save_v19',
   'idlemmo_save_v18',
   'idlemmo_save_v17',
@@ -114,6 +115,29 @@ const TIER_NAMES = [
   'Dragonic',
   'Aetherite'
 ];
+
+const ITEM_ICONS = {
+  'Rune Essence': { glyph: '✦', bg: '#0c4a6e', fg: '#7dd3fc' },
+  'Copper Ore': { glyph: '◆', bg: '#78350f', fg: '#fbbf24' },
+  'Iron Ore': { glyph: '◆', bg: '#334155', fg: '#e2e8f0' },
+  'Pine Logs': { glyph: '🪵', bg: '#14532d', fg: '#86efac' },
+  'Oak Logs': { glyph: '🪵', bg: '#3f2e18', fg: '#fcd34d' },
+  'Willow Logs': { glyph: '🪵', bg: '#365314', fg: '#bef264' },
+  'Creek Trout': { glyph: '🐟', bg: '#164e63', fg: '#67e8f9' },
+  'Lake Bass': { glyph: '🐟', bg: '#1e3a8a', fg: '#93c5fd' },
+  'Grilled Trout': { glyph: '🍖', bg: '#14532d', fg: '#4ade80' },
+  'Trail Stew': { glyph: '🍲', bg: '#7c2d12', fg: '#fdba74' },
+  'Wyvern Roast': { glyph: '🍗', bg: '#7f1d1d', fg: '#fca5a5' },
+  'Copper Bar': { glyph: '▬', bg: '#78350f', fg: '#f59e0b' },
+  'Iron Bar': { glyph: '▬', bg: '#334155', fg: '#cbd5e1' },
+  'Steel Bar': { glyph: '▬', bg: '#1e293b', fg: '#94a3b8' },
+  'Mithril Bar': { glyph: '▬', bg: '#1e3a8a', fg: '#60a5fa' },
+  'Oak Shortbow': { glyph: '🏹', bg: '#3f2e18', fg: '#fbbf24' },
+  'Willow Longbow': { glyph: '🏹', bg: '#365314', fg: '#a3e635' },
+  'Wooden Arrows': { glyph: '➶', bg: '#451a03', fg: '#fde68a' },
+  'Runic Focus': { glyph: '🔮', bg: '#312e81', fg: '#c4b5fd' },
+  'Essence Ring': { glyph: '💍', bg: '#0f766e', fg: '#5eead4' }
+};
 
 const FOOD_HEAL_VALUES = {
   'Grilled Trout': 15,
@@ -149,6 +173,74 @@ const PRODUCTION_RECIPES = [
     }
   },
   {
+    id: 'smelt_steel',
+    skill: 'Smithing',
+    title: 'Smelt Steel Bar',
+    outItem: 'Steel Bar',
+    outQty: 1,
+    xp: 68,
+    costText: '2 Iron Ore + 1 Rune Essence',
+    canCraft: (bag) => (bag['Iron Ore'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 1,
+    consume: (bag) => {
+      bag['Iron Ore'] -= 2;
+      bag['Rune Essence'] -= 1;
+    }
+  },
+  {
+    id: 'smelt_mithril',
+    skill: 'Smithing',
+    title: 'Smelt Mithril Bar',
+    outItem: 'Mithril Bar',
+    outQty: 1,
+    xp: 95,
+    costText: '2 Steel Bar + 2 Rune Essence',
+    canCraft: (bag) => (bag['Steel Bar'] || 0) >= 2 && (bag['Rune Essence'] || 0) >= 2,
+    consume: (bag) => {
+      bag['Steel Bar'] -= 2;
+      bag['Rune Essence'] -= 2;
+    }
+  },
+  {
+    id: 'fletch_oak_bow',
+    skill: 'Fletching',
+    title: 'Fletch Oak Shortbow',
+    outItem: 'Oak Shortbow',
+    outQty: 1,
+    xp: 32,
+    costText: '2 Oak Logs',
+    canCraft: (bag) => (bag['Oak Logs'] || 0) >= 2,
+    consume: (bag) => {
+      bag['Oak Logs'] -= 2;
+    }
+  },
+  {
+    id: 'fletch_willow_bow',
+    skill: 'Fletching',
+    title: 'Fletch Willow Longbow',
+    outItem: 'Willow Longbow',
+    outQty: 1,
+    xp: 56,
+    costText: '2 Willow Logs + 1 Oak Logs',
+    canCraft: (bag) => (bag['Willow Logs'] || 0) >= 2 && (bag['Oak Logs'] || 0) >= 1,
+    consume: (bag) => {
+      bag['Willow Logs'] -= 2;
+      bag['Oak Logs'] -= 1;
+    }
+  },
+  {
+    id: 'fletch_arrows',
+    skill: 'Fletching',
+    title: 'Fletch Wooden Arrows (x10)',
+    outItem: 'Wooden Arrows',
+    outQty: 10,
+    xp: 24,
+    costText: '1 Pine Logs',
+    canCraft: (bag) => (bag['Pine Logs'] || 0) >= 1,
+    consume: (bag) => {
+      bag['Pine Logs'] -= 1;
+    }
+  },
+  {
     id: 'cook_trout',
     skill: 'Cooking',
     title: 'Cook Grilled Trout (+15 HP)',
@@ -173,6 +265,20 @@ const PRODUCTION_RECIPES = [
     consume: (bag) => {
       bag['Lake Bass'] -= 1;
       bag['Oak Logs'] -= 1;
+    }
+  },
+  {
+    id: 'cook_wyvern_roast',
+    skill: 'Cooking',
+    title: 'Cook Wyvern Roast (+85 HP)',
+    outItem: 'Wyvern Roast',
+    outQty: 1,
+    xp: 85,
+    costText: '2 Lake Bass + 2 Willow Logs',
+    canCraft: (bag) => (bag['Lake Bass'] || 0) >= 2 && (bag['Willow Logs'] || 0) >= 2,
+    consume: (bag) => {
+      bag['Lake Bass'] -= 2;
+      bag['Willow Logs'] -= 2;
     }
   },
   {
@@ -204,6 +310,54 @@ const PRODUCTION_RECIPES = [
     }
   }
 ];
+
+const AREA_MOBS = {
+  whisper_woods: {
+    name: 'Woodland Stalker',
+    tier: 1,
+    hp: 36,
+    maxHp: 36,
+    atk: 5,
+    lootItem: 'Oak Logs',
+    goldBase: 7
+  },
+  sunveil_quarry: {
+    name: 'Quarry Golem',
+    tier: 2,
+    hp: 55,
+    maxHp: 55,
+    atk: 8,
+    lootItem: 'Copper Ore',
+    goldBase: 11
+  },
+  sunveil_creek: {
+    name: 'Creek Serpent',
+    tier: 2,
+    hp: 48,
+    maxHp: 48,
+    atk: 7,
+    lootItem: 'Creek Trout',
+    goldBase: 10
+  },
+  iron_crag: {
+    name: 'Iron Warden',
+    tier: 3,
+    hp: 82,
+    maxHp: 82,
+    atk: 12,
+    lootItem: 'Iron Ore',
+    goldBase: 16
+  },
+  ridge_outpost: {
+    name: 'Ridge Stalker',
+    tier: 3,
+    hp: 70,
+    maxHp: 70,
+    atk: 10,
+    lootItem: 'Rune Essence',
+    goldBase: 15
+  }
+};
 
 const SKILL_UNLOCKS = {
   Mining: [
@@ -254,13 +408,13 @@ const SKILL_UNLOCKS = {
     { lv: 100, name: 'Elder Dragons & World Bounty Targets' }
   ],
   Smithing: [
-    { lv: 1, name: 'Copper & Iron Bars • T1–T8 Gear Upgrades' },
+    { lv: 1, name: 'Copper, Iron, Steel & Mithril Bars • T1–T8 Gear' },
     { lv: 20, name: 'T2 Iron Plate & Hatchets' },
     { lv: 50, name: 'T3–T4 Alloy Weapons & Armor' },
     { lv: 95, name: 'T7–T8 Masterwork Forging' }
   ],
   Fletching: [
-    { lv: 1, name: 'T1 Oak Shortbows & Wooden Arrows' },
+    { lv: 1, name: 'Oak Shortbow, Willow Longbow & Wooden Arrows' },
     { lv: 25, name: 'T2 Willow Longbows & Iron Tips' },
     { lv: 60, name: 'T4–T5 Composite Bows' },
     { lv: 100, name: 'T8 Ancient Greatbows' }
@@ -374,22 +528,18 @@ function createDefaultSkills() {
 }
 
 const NODE_DEFS = [
-  // Sunveil Quarry nodes
   { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', x: 525, y: 555 },
   { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, respawnTime: 5, color: '#d97706', x: 685, y: 565 },
   { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', x: 540, y: 690 },
 
-  // Iron Crag higher-tier nodes
   { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, respawnTime: 7, color: '#94a3b8', x: 520, y: 550 },
   { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', x: 690, y: 565 },
   { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', x: 550, y: 695 },
 
-  // Whisper Woods trees
   { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', x: 525, y: 555 },
   { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', x: 685, y: 565 },
   { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', x: 665, y: 690 },
 
-  // Sunveil Creek fishing spots
   { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', label: 'Trout Riffle', item: 'Creek Trout', xp: 28, respawnTime: 4, color: '#22d3ee', x: 525, y: 555 },
   { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', label: 'Bass Pool', item: 'Lake Bass', xp: 38, respawnTime: 5, color: '#38bdf8', x: 685, y: 565 },
   { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', label: 'Shallow Trout Bend', item: 'Creek Trout', xp: 28, respawnTime: 4, color: '#67e8f9', x: 665, y: 690 }
@@ -407,6 +557,8 @@ function createDefaultPersonalNodeStates() {
 }
 
 const state = {
+  characterChosen: false,
+  characterBody: 'Male',
   zoneId: 'sunveil_crossing',
   areaId: 'sunveil_town',
   running: false,
@@ -448,9 +600,12 @@ const state = {
     x: 615,
     y: 495,
     name: 'Ridge Stalker',
-    hp: 40,
-    maxHp: 40,
-    atk: 6,
+    tier: 3,
+    hp: 70,
+    maxHp: 70,
+    atk: 10,
+    lootItem: 'Rune Essence',
+    goldBase: 15,
     respawnSec: 0
   },
   sceneryTrees: [
@@ -466,6 +621,22 @@ const state = {
   projectiles: [],
   popups: []
 };
+
+function syncMobForArea(areaId) {
+  const tpl = AREA_MOBS[areaId] || AREA_MOBS.ridge_outpost;
+  state.mob = {
+    x: 615,
+    y: 495,
+    name: tpl.name,
+    tier: tpl.tier,
+    hp: tpl.maxHp,
+    maxHp: tpl.maxHp,
+    atk: tpl.atk,
+    lootItem: tpl.lootItem,
+    goldBase: tpl.goldBase,
+    respawnSec: 0
+  };
+}
 
 function recalculateMaxHp() {
   const { defenseBonus } = getGearStats();
@@ -546,6 +717,8 @@ function updateCombatStyleButtons() {
 function saveProgress() {
   try {
     const payload = {
+      characterChosen: state.characterChosen,
+      characterBody: state.characterBody,
       zoneId: state.zoneId,
       areaId: state.areaId,
       combatStyle: state.combatStyle,
@@ -577,6 +750,10 @@ function loadProgress() {
     }
     if (!raw) return;
     const saved = JSON.parse(raw);
+    if (typeof saved.characterChosen === 'boolean') state.characterChosen = saved.characterChosen;
+    if (saved.characterBody === 'Female' || saved.characterBody === 'Male') {
+      state.characterBody = saved.characterBody;
+    }
     if (saved.zoneId) state.zoneId = saved.zoneId;
     if (saved.areaId) state.areaId = saved.areaId;
     if (saved.combatStyle && COMBAT_STYLES.includes(saved.combatStyle)) {
@@ -608,6 +785,51 @@ function loadProgress() {
 
 loadProgress();
 updateCombatStyleButtons();
+syncMobForArea(state.areaId);
+
+function openStartCharacterSetupIfNeeded() {
+  if (state.characterChosen || !modalBackdrop || !modalTitle || !modalBody) return;
+  let picked = state.characterBody || 'Male';
+  modalTitle.textContent = 'Choose Character Body';
+  modalBody.innerHTML = `
+    <p class="sub-text" style="margin-bottom:10px;">One-time setup before entering Sunveil Crossing.</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;">
+      <button id="pick-male-btn" type="button" style="padding:10px;border-radius:8px;border:1px solid #e5b84b;background:#233042;color:#f8fafc;font-weight:700;">Male</button>
+      <button id="pick-female-btn" type="button" style="padding:10px;border-radius:8px;border:1px solid #384b63;background:#16202c;color:#cbd5e1;font-weight:700;">Female</button>
+    </div>
+    <button id="confirm-char-btn" type="button" style="width:100%;padding:10px;border:none;border-radius:8px;background:#38b26f;color:#071926;font-weight:700;">Enter Sunveil Crossing</button>
+  `;
+  modalBackdrop.classList.remove('hidden');
+
+  const mBtn = document.getElementById('pick-male-btn');
+  const fBtn = document.getElementById('pick-female-btn');
+  const refreshPick = () => {
+    if (mBtn) {
+      mBtn.style.borderColor = picked === 'Male' ? '#e5b84b' : '#384b63';
+      mBtn.style.background = picked === 'Male' ? '#233042' : '#16202c';
+    }
+    if (fBtn) {
+      fBtn.style.borderColor = picked === 'Female' ? '#e5b84b' : '#384b63';
+      fBtn.style.background = picked === 'Female' ? '#233042' : '#16202c';
+    }
+  };
+  mBtn?.addEventListener('click', () => {
+    picked = 'Male';
+    refreshPick();
+  });
+  fBtn?.addEventListener('click', () => {
+    picked = 'Female';
+    refreshPick();
+  });
+  document.getElementById('confirm-char-btn')?.addEventListener('click', () => {
+    state.characterBody = picked;
+    state.characterChosen = true;
+    saveProgress();
+    modalBackdrop.classList.add('hidden');
+    addChat('World', `Character set to ${picked}.`);
+    syncHud();
+  });
+}
 
 function setZoom(nextZoom) {
   state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom.toFixed(2))));
@@ -957,6 +1179,11 @@ function updateSkillsViewInPlace() {
   drawerBody.scrollTop = savedScroll;
 }
 
+function renderItemBadge25D(itemName) {
+  const ic = ITEM_ICONS[itemName] || { glyph: '•', bg: '#1e293b', fg: '#e2e8f0' };
+  return `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:${ic.bg};color:${ic.fg};font-size:12px;font-weight:700;margin-right:8px;border:1px solid rgba(255,255,255,0.14);">${ic.glyph}</span>`;
+}
+
 function renderPaperdollSlot(slotLabel, gearName, bonusText) {
   return `
     <div style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;">
@@ -1001,7 +1228,7 @@ function renderDrawerContent() {
 
     drawerBody.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span class="sub-text">HP <strong>${state.hp}/${state.maxHp}</strong> • Combat Lv <strong>${state.combatLv}/250</strong> (${state.combatStyle})</span>
+        <span class="sub-text">HP <strong>${state.hp}/${state.maxHp}</strong> • Combat Lv <strong>${state.combatLv}/250</strong> (${state.characterBody} • ${state.combatStyle})</span>
         <span class="sub-text">Gold: <strong style="color:#e5b84b;">${state.gold}g</strong></span>
       </div>
       <div class="sub-text" style="margin-bottom:8px;">Zone: <strong>${zone.name}</strong> — ${area.name}</div>
@@ -1016,7 +1243,7 @@ function renderDrawerContent() {
         ${renderPaperdollSlot('Hatchet', `${getTierLabel(state.gear.hatchetTier)} Hatchet`, `${axeYield}x Log Yield`)}
       </div>
 
-      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:8px;">Smithing, Cooking & Crafting</div>
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:8px;">Smithing, Fletching, Cooking & Crafting</div>
       ${PRODUCTION_RECIPES.map((rec) => {
         const ok = rec.canCraft(state.bag);
         return `
@@ -1058,7 +1285,7 @@ function renderDrawerContent() {
               const eatBtn = healVal
                 ? `<button data-eat="${item}" type="button" style="margin-left:8px;padding:3px 8px;border:none;border-radius:6px;background:#38b26f;color:#071926;font-weight:700;font-size:11px;">Eat (+${healVal} HP)</button>`
                 : '';
-              return `<div class="sub-text" style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;"><span>• <strong>${item}</strong>: ${qty}</span>${eatBtn}</div>`;
+              return `<div class="sub-text" style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;"><span style="display:flex;align-items:center;">${renderItemBadge25D(item)}<strong>${item}</strong>: ${qty}</span>${eatBtn}</div>`;
             })
             .join('');
 
@@ -1108,7 +1335,7 @@ function renderDrawerContent() {
     });
   } else if (state.activeTab === 'menu') {
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO 2.5D Mobile Build • Auto-Save Active</p>
+      <p class="sub-text">IdleMMO 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Auto-Save Active</p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Personal 1–8 Roll</p>
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
@@ -1121,6 +1348,7 @@ function renderDrawerContent() {
       state.running = false;
       state.actionName = null;
       state.hp = state.maxHp;
+      syncMobForArea(state.areaId);
       resetPlayerToSpawn();
       saveProgress();
       drawer?.classList.add('hidden');
@@ -1145,11 +1373,11 @@ function syncHud() {
     if (state.running && state.actionName) {
       if (isCombat) {
         if (state.mob.respawnSec > 0) {
-          activeStatus.textContent = `Respawn ${state.mob.respawnSec}s • HP ${state.hp}/${state.maxHp}`;
+          activeStatus.textContent = `${state.mob.name} ${state.mob.respawnSec}s • HP ${state.hp}/${state.maxHp}`;
         } else if (!isNextToMob(state.mob)) {
           activeStatus.textContent = 'Walking to target...';
         } else {
-          activeStatus.textContent = `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP) • You ${state.hp}/${state.maxHp}`;
+          activeStatus.textContent = `${state.mob.name} (${state.mob.hp}/${state.mob.maxHp}) • You ${state.hp}/${state.maxHp}`;
         }
       } else {
         const pool = getNodesWithPersonalState(area.id, state.actionName);
@@ -1382,9 +1610,11 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.ellipse(0, 9 - bobOffset, 14, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#7f1d1d';
+  const bodyFill =
+    mob.tier >= 3 ? '#7f1d1d' : mob.tier === 2 ? '#581c87' : '#3f3f46';
+  ctx.fillStyle = bodyFill;
   ctx.beginPath();
-  ctx.ellipse(0, -2, 13, 11, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -2, 13 + (mob.tier - 1) * 1.2, 11, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#fca5a5';
@@ -1404,6 +1634,11 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.fillRect(-5, -5, 3, 3);
   ctx.fillRect(2, -5, 3, 3);
 
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 9px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${mob.name} (T${mob.tier})`, 0, -30);
+
   const barW = 34;
   const hpPct = Math.max(0, Math.min(1, mob.hp / mob.maxHp));
   ctx.fillStyle = '#0f172a';
@@ -1414,11 +1649,68 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.restore();
 }
 
+function drawEquippedTool25D(ctx, swing, activeAction) {
+  ctx.save();
+  ctx.translate(9, -4);
+  ctx.rotate(swing);
+
+  if (activeAction === 'Fishing') {
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(13, -13);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(224,242,254,0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(13, -13);
+    ctx.lineTo(22, 6);
+    ctx.stroke();
+  } else if (state.combatStyle === 'Magic') {
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(10, -10);
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(11, -11, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (state.combatStyle === 'Range') {
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(4, -4, 8, -0.6, 1.1);
+    ctx.stroke();
+  } else if (activeAction === 'Mining') {
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(9, -8);
+    ctx.moveTo(6, -11);
+    ctx.lineTo(12, -5);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = state.gear.weaponTier >= 3 ? '#facc15' : '#cbd5e1';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(9, -8);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
 function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving) {
   const animSpeed = isMoving ? 14 : isSwinging ? 10 : 2.5;
   const animAmp = isMoving ? 4.5 : isSwinging ? 3 : 1.2;
   const stride = Math.sin(timeSec * animSpeed) * animAmp;
   const swing = isSwinging && !isMoving ? Math.sin(timeSec * 9) * 0.65 : 0;
+  const isFemale = state.characterBody === 'Female';
 
   ctx.save();
   ctx.translate(x, y);
@@ -1434,42 +1726,32 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving) {
 
   ctx.fillStyle = state.gear.armorTier >= 6 ? '#0284c7' : state.gear.armorTier >= 3 ? '#475569' : '#2563eb';
   ctx.beginPath();
-  ctx.roundRect(-8, -9, 16, 14, 4);
+  ctx.roundRect(isFemale ? -7 : -8.5, -9, isFemale ? 14 : 17, 14, 4);
   ctx.fill();
   ctx.strokeStyle = state.gear.armorTier >= 5 ? '#facc15' : '#93c5fd';
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
   ctx.fillStyle = '#b45309';
-  ctx.fillRect(-8, 1, 16, 3);
+  ctx.fillRect(-7, 1, 14, 3);
 
-  ctx.save();
-  ctx.translate(9, -4);
-  ctx.rotate(swing);
-  ctx.strokeStyle =
-    state.combatStyle === 'Magic'
-      ? '#38bdf8'
-      : state.combatStyle === 'Range'
-      ? '#4ade80'
-      : state.gear.weaponTier >= 3
-      ? '#facc15'
-      : '#cbd5e1';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(9, -8);
-  ctx.stroke();
-  ctx.restore();
+  drawEquippedTool25D(ctx, swing, state.actionName);
 
   ctx.fillStyle = '#f1c27d';
   ctx.beginPath();
-  ctx.arc(0, -17, 7.5, 0, Math.PI * 2);
+  ctx.arc(0, -17, 7.2, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#e5b84b';
+  ctx.fillStyle = isFemale ? '#f472b6' : '#e5b84b';
   ctx.beginPath();
-  ctx.arc(0, -19.5, 7.8, Math.PI, Math.PI * 2);
+  ctx.arc(0, -19.2, 7.6, Math.PI, Math.PI * 2);
   ctx.fill();
+  if (isFemale) {
+    ctx.beginPath();
+    ctx.arc(-6, -15, 3.2, 0, Math.PI * 2);
+    ctx.arc(6, -15, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-3.5, -17.5, 2, 2.5);
@@ -1735,13 +2017,14 @@ primaryBtn?.addEventListener('click', () => {
 bountyBtn?.addEventListener('click', () => {
   state.zoneId = 'timberline_ridge';
   state.areaId = 'ridge_outpost';
+  syncMobForArea(state.areaId);
   state.running = true;
   state.actionName = 'Bounty Hunt';
   if (!isNextToMob(state.mob)) {
     walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
   }
   saveProgress();
-  addChat('Near', 'Slayer Bounty active in Ridge Slayers!');
+  addChat('Near', `Slayer Bounty active against ${state.mob.name} in Ridge Slayers!`);
   syncHud();
 });
 
@@ -1775,6 +2058,7 @@ mapBtn?.addEventListener('click', () => {
       state.areaId = btn.dataset.area;
       state.running = false;
       state.actionName = null;
+      syncMobForArea(state.areaId);
       resetPlayerToSpawn();
       const { area } = getCurrentArea();
       if (area.action === 'Mining' || area.action === 'Woodcutting' || area.action === 'Fishing') {
@@ -1912,6 +2196,10 @@ setInterval(() => {
           }
           spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#38bdf8');
         } else if (state.combatStyle === 'Range') {
+          if ((state.bag['Wooden Arrows'] || 0) > 0) {
+            state.bag['Wooden Arrows'] -= 1;
+            dmg = Math.round(baseDmg * 1.25);
+          }
           spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#4ade80');
         }
 
@@ -1945,12 +2233,14 @@ setInterval(() => {
             state.zoneId = 'sunveil_crossing';
             state.areaId = 'sunveil_town';
             state.hp = state.maxHp;
+            syncMobForArea(state.areaId);
             resetPlayerToSpawn();
             addChat('World', 'Knocked out! Recovered back in Sunveil Town.');
           }
         } else {
-          const goldDrop = 8 + weaponTier * 4;
-          const dropItem = Math.random() < 0.6 ? 'Rune Essence' : 'Copper Ore';
+          const mobTier = state.mob.tier || 1;
+          const goldDrop = (state.mob.goldBase || 8) + weaponTier * 4 + mobTier * 3;
+          const dropItem = state.mob.lootItem || 'Rune Essence';
           const dropQty = 1 + Math.floor(weaponTier / 3);
           state.gold += goldDrop;
           addItemToBag(dropItem, dropQty);
@@ -2004,4 +2294,5 @@ function loop(nowMs) {
 
 recalculateMaxHp();
 syncHud();
+openStartCharacterSetupIfNeeded();
 requestAnimationFrame(loop);

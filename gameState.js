@@ -12,7 +12,7 @@ export function createInitialState() {
       y: 0.5
     },
     combat: {
-      activeStyle: 'melee', // 'melee' | 'ranged' | 'magic'
+      activeStyle: 'melee',
       styles: {
         melee: { level: 1, xp: 0 },
         ranged: { level: 1, xp: 0 },

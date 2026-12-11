@@ -55,7 +55,33 @@ zoomInBtn.style.cssText =
 zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
 worldStage?.appendChild(zoomBar);
 
-const SAVE_KEY = 'idlemmo_save_v12';
+// Combat Style Switcher Bar (Melee / Range / Magic)
+const styleBar = document.createElement('div');
+styleBar.style.cssText =
+  'position:absolute;top:144px;right:8px;z-index:16;display:flex;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px;';
+
+const COMBAT_STYLES = ['Melee', 'Range', 'Magic'];
+const styleBtns = {};
+
+for (const styleName of COMBAT_STYLES) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = styleName;
+  b.style.cssText =
+    'padding:4px 7px;border-radius:6px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
+  b.addEventListener('click', () => {
+    state.combatStyle = styleName;
+    updateCombatStyleButtons();
+    saveProgress();
+    addChat('Near', `Combat style switched to ${styleName}.`);
+  });
+  styleBtns[styleName] = b;
+  styleBar.appendChild(b);
+}
+worldStage?.appendChild(styleBar);
+
+const SAVE_KEY = 'idlemmo_save_v13';
+const PREV_SAVE_KEY = 'idlemmo_save_v12';
 const WORLD_SIZE = 1200;
 const PLAYER_SPEED = 165;
 const MIN_ZOOM = 0.65;
@@ -97,6 +123,18 @@ const SKILL_UNLOCKS = {
     { lv: 120, name: 'Tier 5–6 Gear • Veteran Boss Hunts' },
     { lv: 185, name: 'Tier 7 Gear • Mythic Raid Bosses' },
     { lv: 250, name: 'Tier 8 Apex Gear (Max Combat Cap)' }
+  ],
+  Range: [
+    { lv: 1, name: 'Oak Shortbow & Wooden Arrows' },
+    { lv: 30, name: 'Willow Longbow & Iron Broadheads' },
+    { lv: 75, name: 'Runic Crossbow & Piercing Bolts' },
+    { lv: 120, name: 'Aetherite Starbow (Max Range Cap)' }
+  ],
+  Magic: [
+    { lv: 1, name: 'Runic Spark (Consumes 1 Rune Essence for +50% Hit)' },
+    { lv: 30, name: 'Arcane Bolt & Elemental Surge' },
+    { lv: 75, name: 'Astral Nova & Soul Siphon' },
+    { lv: 120, name: 'Sunveil Cataclysm (Max Magic Cap)' }
   ],
   Slayer: [
     { lv: 1, name: 'Ridge Stalkers & Woodland Tasks' },
@@ -210,6 +248,8 @@ function createDefaultSkills() {
     { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Woodcutting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Combat', lv: 1, xp: 0, totalXp: 0, maxLv: 250 },
+    { name: 'Range', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Magic', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Slayer', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Smithing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Fletching', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
@@ -224,9 +264,10 @@ const state = {
   areaId: 'sunveil_town',
   running: false,
   actionName: null,
+  combatStyle: 'Melee',
   combatLv: 1,
   combatXp: 0,
-  totalSkillLv: 9,
+  totalSkillLv: 11,
   gold: 100,
   zoom: 1,
   gear: {
@@ -258,7 +299,10 @@ const state = {
   mob: {
     x: 615,
     y: 495,
-    name: 'Ridge Stalker'
+    name: 'Ridge Stalker',
+    hp: 40,
+    maxHp: 40,
+    respawnSec: 0
   },
   sceneryTrees: [
     { x: 430, y: 470, s: 1.05 },
@@ -270,14 +314,27 @@ const state = {
   ],
   targetNodeId: 'node_a',
   activeTab: null,
+  projectiles: [],
   popups: []
 };
+
+function updateCombatStyleButtons() {
+  for (const name of COMBAT_STYLES) {
+    const btn = styleBtns[name];
+    if (!btn) continue;
+    const active = state.combatStyle === name;
+    btn.style.background = active ? '#e5b84b' : '#1b2532';
+    btn.style.color = active ? '#0f172a' : '#94a3b8';
+    btn.style.borderColor = active ? '#facc15' : '#384b63';
+  }
+}
 
 function saveProgress() {
   try {
     const payload = {
       zoneId: state.zoneId,
       areaId: state.areaId,
+      combatStyle: state.combatStyle,
       combatLv: state.combatLv,
       combatXp: state.combatXp,
       totalSkillLv: state.totalSkillLv,
@@ -294,14 +351,16 @@ function saveProgress() {
 
 function loadProgress() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(PREV_SAVE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
     if (saved.zoneId) state.zoneId = saved.zoneId;
     if (saved.areaId) state.areaId = saved.areaId;
+    if (saved.combatStyle && COMBAT_STYLES.includes(saved.combatStyle)) {
+      state.combatStyle = saved.combatStyle;
+    }
     if (typeof saved.combatLv === 'number') state.combatLv = saved.combatLv;
     if (typeof saved.combatXp === 'number') state.combatXp = saved.combatXp;
-    if (typeof saved.totalSkillLv === 'number') state.totalSkillLv = saved.totalSkillLv;
     if (typeof saved.gold === 'number') state.gold = saved.gold;
     if (saved.gear) state.gear = { ...state.gear, ...saved.gear };
     if (saved.bag) state.bag = { ...saved.bag };
@@ -311,12 +370,14 @@ function loadProgress() {
         return match ? { ...def, ...match } : def;
       });
     }
+    state.totalSkillLv = state.skills.reduce((sum, s) => sum + s.lv, 0);
   } catch {
     // ignore corrupt save
   }
 }
 
 loadProgress();
+updateCombatStyleButtons();
 
 function setZoom(nextZoom) {
   state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom.toFixed(2))));
@@ -339,9 +400,20 @@ function spawnPopup(text, color = '#e5b84b', wx = state.player.x, wy = state.pla
   state.popups.push({
     text,
     color,
-    x: wx + (Math.random() - 0.5) * 28,
+    x: wx + (Math.random() - 0.5) * 24,
     y: wy,
     alpha: 1
+  });
+}
+
+function spawnProjectile(fromX, fromY, toX, toY, color) {
+  state.projectiles.push({
+    x: fromX,
+    y: fromY,
+    tx: toX,
+    ty: toY,
+    color,
+    life: 1
   });
 }
 
@@ -604,7 +676,7 @@ function renderDrawerContent() {
     const weaponCost = getUpgradeCost(state.gear.weaponTier);
 
     drawerBody.innerHTML = `
-      <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}/250</strong> • Gold: <strong>${state.gold}g</strong></p>
+      <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}/250</strong> (${state.combatStyle}) • Gold: <strong>${state.gold}g</strong></p>
       <p class="sub-text">Location: <strong>${zone.name}</strong> — ${area.name}</p>
       <div style="margin-top:8px;font-weight:700;font-size:12px;color:#e5b84b;">Smithing & Runic Forge (T1–T8)</div>
       ${renderForgeCard('Pickaxe', 'pickaxeTier', state.gear.pickaxeTier, `Cost: ${pickCost} Copper Ore + ${pickCost} Oak Logs`)}
@@ -670,6 +742,7 @@ function renderDrawerContent() {
     });
     document.getElementById('wipe-save-btn')?.addEventListener('click', () => {
       localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(PREV_SAVE_KEY);
       location.reload();
     });
   }
@@ -681,9 +754,17 @@ function syncHud() {
   if (playersHere) playersHere.textContent = 'Players here: 1';
   if (activeStatus) {
     const target = state.nodes.find((n) => n.id === state.targetNodeId);
+    const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
     if (state.running && state.actionName) {
-      const chargeInfo = target && target.charges > 0 ? ` (${target.charges} left)` : '';
-      activeStatus.textContent = `${state.actionName}${chargeInfo}`;
+      if (isCombat) {
+        activeStatus.textContent =
+          state.mob.respawnSec > 0
+            ? `Respawn ${state.mob.respawnSec}s`
+            : `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP)`;
+      } else {
+        const chargeInfo = target && target.charges > 0 ? ` (${target.charges} left)` : '';
+        activeStatus.textContent = `${state.actionName}${chargeInfo}`;
+      }
     } else if (state.player.moving) {
       activeStatus.textContent = 'Walking...';
     } else if (area.safe) {
@@ -824,9 +905,23 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.restore();
 }
 
-function drawMob25D(ctx, x, y, bobOffset = 0, isTarget = false) {
+function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.save();
-  ctx.translate(x, y + bobOffset);
+  ctx.translate(mob.x, mob.y + bobOffset);
+
+  if (mob.respawnSec > 0) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 9 - bobOffset, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Respawn ${mob.respawnSec}s`, 0, -4);
+    ctx.restore();
+    return;
+  }
 
   if (isTarget) {
     ctx.strokeStyle = '#ef4444';
@@ -863,6 +958,14 @@ function drawMob25D(ctx, x, y, bobOffset = 0, isTarget = false) {
   ctx.fillRect(-5, -5, 3, 3);
   ctx.fillRect(2, -5, 3, 3);
 
+  // Overhead HP bar
+  const barW = 34;
+  const hpPct = Math.max(0, Math.min(1, mob.hp / mob.maxHp));
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-barW / 2, -26, barW, 5);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(-barW / 2, -26, barW * hpPct, 5);
+
   ctx.restore();
 }
 
@@ -898,7 +1001,14 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking, isMoving) {
   ctx.save();
   ctx.translate(9, -4);
   ctx.rotate(swing);
-  ctx.strokeStyle = state.gear.weaponTier >= 6 ? '#38bdf8' : state.gear.weaponTier >= 3 ? '#facc15' : '#cbd5e1';
+  ctx.strokeStyle =
+    state.combatStyle === 'Magic'
+      ? '#38bdf8'
+      : state.combatStyle === 'Range'
+      ? '#4ade80'
+      : state.gear.weaponTier >= 3
+      ? '#facc15'
+      : '#cbd5e1';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -1045,10 +1155,23 @@ function drawField(nowMs = performance.now()) {
     }
 
     const mobBob = Math.sin(timeSec * 4) * 2.5;
-    drawMob25D(ctx, state.mob.x, state.mob.y, mobBob, state.running && isCombat);
+    drawMob25D(ctx, state.mob, mobBob, state.running && isCombat);
   }
 
   drawPlayer25D(ctx, state.player.x, state.player.y, timeSec, state.running, state.player.moving);
+
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const pr = state.projectiles[i];
+    const t = 1 - pr.life;
+    const px = pr.x + (pr.tx - pr.x) * t;
+    const py = pr.y + (pr.ty - pr.y) * t;
+    ctx.fillStyle = pr.color;
+    ctx.beginPath();
+    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    pr.life -= 0.08;
+    if (pr.life <= 0) state.projectiles.splice(i, 1);
+  }
 
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
@@ -1200,6 +1323,13 @@ setInterval(() => {
     }
   }
 
+  if (state.mob.respawnSec > 0) {
+    state.mob.respawnSec -= 1;
+    if (state.mob.respawnSec <= 0) {
+      state.mob.hp = state.mob.maxHp;
+    }
+  }
+
   if (state.running) {
     const isGathering = state.actionName === 'Mining' || state.actionName === 'Woodcutting';
 
@@ -1228,24 +1358,58 @@ setInterval(() => {
       } else {
         spawnPopup('Waiting for respawn...', '#94a3b8');
       }
-    } else {
+    } else if (state.mob.respawnSec <= 0) {
       const weaponTier = state.gear.weaponTier;
-      const combatXpGain = 25 + (weaponTier - 1) * 15;
-      const goldDrop = 2 + weaponTier;
+      const baseDmg = 8 + weaponTier * 4 + Math.floor(state.combatLv * 0.8);
+      let dmg = baseDmg;
+      let empoweredMagic = false;
 
+      if (state.combatStyle === 'Magic') {
+        if ((state.bag['Rune Essence'] || 0) > 0) {
+          state.bag['Rune Essence'] -= 1;
+          dmg = Math.round(baseDmg * 1.5);
+          empoweredMagic = true;
+        }
+        spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#38bdf8');
+      } else if (state.combatStyle === 'Range') {
+        spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#4ade80');
+      }
+
+      state.mob.hp = Math.max(0, state.mob.hp - dmg);
+      const combatXpGain = 22 + (weaponTier - 1) * 14 + (empoweredMagic ? 12 : 0);
       state.combatXp += combatXpGain;
-      state.gold += goldDrop;
       awardSkillXp('Combat', combatXpGain);
+
+      if (state.combatStyle === 'Magic') {
+        awardSkillXp('Magic', empoweredMagic ? 26 : 14);
+      } else if (state.combatStyle === 'Range') {
+        awardSkillXp('Range', 20);
+      }
+
       if (state.actionName === 'Bounty Hunt') {
         awardSkillXp('Slayer', 15 + (weaponTier - 1) * 8);
       }
-      spawnPopup(`+${combatXpGain} XP • +${goldDrop}g`, '#f87171');
+
+      spawnPopup(`-${dmg} (${state.combatStyle})`, '#f87171', state.mob.x, state.mob.y - 34);
+
+      if (state.mob.hp <= 0) {
+        const goldDrop = 8 + weaponTier * 4;
+        const dropItem = Math.random() < 0.6 ? 'Rune Essence' : 'Copper Ore';
+        const dropQty = 1 + Math.floor(weaponTier / 3);
+        state.gold += goldDrop;
+        addItemToBag(dropItem, dropQty);
+        state.mob.respawnSec = 4;
+        spawnPopup(`+${goldDrop}g • +${dropQty} ${dropItem}`, '#e5b84b');
+        addChat('Near', `Defeated ${state.mob.name}! Loot: ${goldDrop}g & ${dropQty}x ${dropItem}.`);
+      }
 
       if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
         state.combatXp -= state.combatLv * 100;
         state.combatLv += 1;
         addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
       }
+    } else {
+      spawnPopup(`Mob respawning (${state.mob.respawnSec}s)...`, '#94a3b8');
     }
 
     saveProgress();

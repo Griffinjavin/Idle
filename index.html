@@ -1,87 +1,1618 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>IdleMMO</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <div id="app">
-    <!-- Top Live Community & Boss Alert Strip -->
-    <header id="top-hud">
-      <div class="chat-box">
-        <div id="chat-feed" class="chat-feed">
-          <div class="chat-line"><span class="tag-world">[World]</span> Welcome to Sunveil Crossing!</div>
-        </div>
-        <div class="chat-input-row">
-          <select id="chat-channel" aria-label="Chat channel">
-            <option value="world">World</option>
-            <option value="near">Near</option>
-          </select>
-          <input id="chat-input" type="text" placeholder="Type message..." maxlength="140" />
-          <button id="chat-send-btn" type="button">Send</button>
-        </div>
-      </div>
-    </header>
+const chatFeed = document.getElementById('chat-feed');
+const chatChannel = document.getElementById('chat-channel');
+const chatInput = document.getElementById('chat-input');
+const chatSendBtn = document.getElementById('chat-send-btn');
 
-    <!-- Main 2D Top-Down Live Field -->
-    <main id="world-stage">
-      <canvas id="field-canvas"></canvas>
+const worldStage = document.getElementById('world-stage');
+const canvas = document.getElementById('field-canvas');
+const areaLabel = document.getElementById('area-label');
+const playersHere = document.getElementById('players-here');
+const activeStatus = document.getElementById('active-status');
 
-      <!-- Compact Left Status / Nearby Players Overlay -->
-      <aside id="left-overlay" class="overlay-card">
-        <div id="area-label" class="area-title">Sunveil Town</div>
-        <div id="players-here" class="sub-text">Players here: 1</div>
-        <div id="active-status" class="status-pill">Idle</div>
-      </aside>
+const mapBtn = document.getElementById('open-map-btn');
+const primaryBtn = document.getElementById('primary-action-btn');
+const bountyBtn = document.getElementById('open-bounty-btn');
+const xpFill = document.getElementById('xp-fill');
+const xpText = document.getElementById('xp-text');
 
-      <!-- Primary Action Bar Above Bottom Dock -->
-      <div id="action-controls">
-        <button id="open-map-btn" class="side-hud-btn" type="button">Map</button>
-        <button id="primary-action-btn" class="primary-action-btn" type="button" disabled>
-          Safe in Town
-        </button>
-        <button id="open-bounty-btn" class="side-hud-btn" type="button">Bounty</button>
-      </div>
+const drawer = document.getElementById('tab-drawer');
+const drawerTitle = document.getElementById('drawer-title');
+const drawerBody = document.getElementById('drawer-body');
+const closeDrawerBtn = document.getElementById('close-drawer-btn');
+const navTabs = document.querySelectorAll('.nav-tab');
 
-      <!-- Overall XP / Level Strip -->
-      <div id="xp-strip">
-        <div id="xp-fill" class="xp-fill" style="width: 0%;"></div>
-        <span id="xp-text" class="xp-text">Combat Lv 1 • Total Skill Lv 11</span>
-      </div>
-    </main>
+const modalBackdrop = document.getElementById('modal-backdrop');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const closeModalBtn = document.getElementById('close-modal-btn');
 
-    <!-- Slide-Up Tab Drawer (Home, Bag, Skills, Market, Menu) -->
-    <section id="tab-drawer" class="tab-drawer hidden" aria-hidden="true">
-      <div class="drawer-header">
-        <h2 id="drawer-title">Home</h2>
-        <button id="close-drawer-btn" class="close-btn" type="button" aria-label="Close">✕</button>
-      </div>
-      <div id="drawer-body" class="drawer-body"></div>
-    </section>
+if (canvas) {
+  canvas.style.touchAction = 'none';
+}
 
-    <!-- Modal Container (Zone Map, Item Index, Item Inspector, Boss Timers) -->
-    <div id="modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
-      <div id="modal-card" class="modal-card">
-        <div class="modal-header">
-          <h2 id="modal-title">Modal</h2>
-          <button id="close-modal-btn" class="close-btn" type="button" aria-label="Close">✕</button>
-        </div>
-        <div id="modal-body" class="modal-body"></div>
-      </div>
+// Zoom Out (-) and Zoom In (+) controls on top-right of the field (no camera pan)
+const zoomBar = document.createElement('div');
+zoomBar.style.cssText =
+  'position:absolute;top:106px;right:8px;z-index:16;display:flex;align-items:center;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px 6px;';
+
+const zoomOutBtn = document.createElement('button');
+zoomOutBtn.type = 'button';
+zoomOutBtn.textContent = '−';
+zoomOutBtn.style.cssText =
+  'width:24px;height:24px;border-radius:6px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:14px;line-height:1;';
+
+const zoomLabel = document.createElement('span');
+zoomLabel.textContent = '100%';
+zoomLabel.style.cssText =
+  'min-width:38px;text-align:center;color:#e5b84b;font-weight:700;font-size:11px;';
+
+const zoomInBtn = document.createElement('button');
+zoomInBtn.type = 'button';
+zoomInBtn.textContent = '+';
+zoomInBtn.style.cssText =
+  'width:24px;height:24px;border-radius:6px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:14px;line-height:1;';
+
+zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
+worldStage?.appendChild(zoomBar);
+
+// Combat Style Switcher Bar (Melee / Range / Magic)
+const styleBar = document.createElement('div');
+styleBar.style.cssText =
+  'position:absolute;top:144px;right:8px;z-index:16;display:flex;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px;';
+
+const COMBAT_STYLES = ['Melee', 'Range', 'Magic'];
+const styleBtns = {};
+
+for (const styleName of COMBAT_STYLES) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = styleName;
+  b.style.cssText =
+    'padding:4px 7px;border-radius:6px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
+  b.addEventListener('click', () => {
+    state.combatStyle = styleName;
+    updateCombatStyleButtons();
+    saveProgress();
+    addChat('Near', `Combat style switched to ${styleName}.`);
+  });
+  styleBtns[styleName] = b;
+  styleBar.appendChild(b);
+}
+worldStage?.appendChild(styleBar);
+
+const SAVE_KEY = 'idlemmo_save_v16';
+const PREV_SAVE_KEYS = ['idlemmo_save_v15', 'idlemmo_save_v14', 'idlemmo_save_v13', 'idlemmo_save_v12'];
+const WORLD_SIZE = 1200;
+const PLAYER_SPEED = 165;
+const MIN_ZOOM = 0.65;
+const MAX_ZOOM = 1.65;
+const ZOOM_STEP = 0.15;
+
+// Invisible interaction radius around the player
+const GATHER_RADIUS = 120;
+const MELEE_RADIUS = 120;
+const RANGED_MAGIC_RADIUS = 235;
+
+const TIER_NAMES = [
+  'Copper',
+  'Iron',
+  'Steel',
+  'Mithril',
+  'Adamant',
+  'Runic',
+  'Dragonic',
+  'Aetherite'
+];
+
+const SKILL_UNLOCKS = {
+  Mining: [
+    { lv: 1, name: 'Rune Essence Rock & Copper Vein (Sunveil Quarry)' },
+    { lv: 10, name: 'Iron Crag Veins & Pure Rune Essence (Iron Crag)' },
+    { lv: 35, name: 'Silver & Coal Seams (T3 Pickaxe)' },
+    { lv: 55, name: 'Mithril & Dense Essence (T4–T5 Pickaxe)' },
+    { lv: 80, name: 'Adamantite & Starlight Ore (T6–T7 Pickaxe)' },
+    { lv: 105, name: 'Dragonic & Aetherite Veins (T8 Pickaxe)' }
+  ],
+  Woodcutting: [
+    { lv: 1, name: 'Pine, Oak & Willow Groves (Whisper Woods)' },
+    { lv: 25, name: 'Maple & Teak Timber (T2–T3 Hatchet)' },
+    { lv: 55, name: 'Yew & Mahogany (T4–T5 Hatchet)' },
+    { lv: 80, name: 'Magic & Elderwood (T6–T7 Hatchet)' },
+    { lv: 105, name: 'Spirit & Sunveil Ancient Trees (T8 Hatchet)' }
+  ],
+  Combat: [
+    { lv: 1, name: 'Tier 1 Gear • Melee / Range / Magic Styles' },
+    { lv: 30, name: 'Tier 2 Gear • Reinforced Steel / Leather / Apprentice' },
+    { lv: 65, name: 'Tier 3–4 Gear • Slayer Outpost & Elites' },
+    { lv: 120, name: 'Tier 5–6 Gear • Veteran Boss Hunts' },
+    { lv: 185, name: 'Tier 7 Gear • Mythic Raid Bosses' },
+    { lv: 250, name: 'Tier 8 Apex Gear (Max Combat Cap)' }
+  ],
+  Range: [
+    { lv: 1, name: 'Oak Shortbow & Wooden Arrows' },
+    { lv: 30, name: 'Willow Longbow & Iron Broadheads' },
+    { lv: 75, name: 'Runic Crossbow & Piercing Bolts' },
+    { lv: 120, name: 'Aetherite Starbow (Max Range Cap)' }
+  ],
+  Magic: [
+    { lv: 1, name: 'Runic Spark (Consumes 1 Rune Essence for +50% Hit)' },
+    { lv: 30, name: 'Arcane Bolt & Elemental Surge' },
+    { lv: 75, name: 'Astral Nova & Soul Siphon' },
+    { lv: 120, name: 'Sunveil Cataclysm (Max Magic Cap)' }
+  ],
+  Slayer: [
+    { lv: 1, name: 'Ridge Stalkers & Woodland Tasks' },
+    { lv: 25, name: 'Quarry Golems & Cave Crawlers' },
+    { lv: 60, name: 'Shadow Wyverns & Rift Champions' },
+    { lv: 100, name: 'Elder Dragons & World Bounty Targets' }
+  ],
+  Smithing: [
+    { lv: 1, name: 'T1 Copper Bars, Blades & Pickaxes' },
+    { lv: 20, name: 'T2 Iron Plate & Hatchets' },
+    { lv: 50, name: 'T3–T4 Alloy Weapons & Armor' },
+    { lv: 95, name: 'T7–T8 Masterwork Forging' }
+  ],
+  Fletching: [
+    { lv: 1, name: 'T1 Oak Shortbows & Wooden Arrows' },
+    { lv: 25, name: 'T2 Willow Longbows & Iron Tips' },
+    { lv: 60, name: 'T4–T5 Composite Bows' },
+    { lv: 100, name: 'T8 Ancient Greatbows' }
+  ],
+  Cooking: [
+    { lv: 1, name: 'Campfire Grilled Trout (+12 HP)' },
+    { lv: 30, name: 'Hearty Trail Stew (+35 HP)' },
+    { lv: 70, name: 'Spiced Wyvern Roast (+85 HP)' },
+    { lv: 110, name: 'Sunveil Feast (+160 HP)' }
+  ],
+  Fishing: [
+    { lv: 1, name: 'Creek Trout & River Minnows' },
+    { lv: 30, name: 'Deep Lake Bass & Pike' },
+    { lv: 70, name: 'Coastal Swordfish & Stingray' },
+    { lv: 110, name: 'Abyssal Leviathan' }
+  ],
+  Crafting: [
+    { lv: 1, name: 'Rune Essence Rings & Off-Hand Focus' },
+    { lv: 30, name: 'Runic Talismans & T2 Studded Hide' },
+    { lv: 70, name: 'Arcane Robes & Gem Amulets' },
+    { lv: 110, name: 'T8 Astral Vestments' }
+  ]
+};
+
+const ZONES = [
+  {
+    id: 'sunveil_crossing',
+    name: 'Sunveil Crossing',
+    subAreas: [
+      {
+        id: 'sunveil_town',
+        name: 'Sunveil Town',
+        safe: true,
+        action: null,
+        ground: '#1d3126',
+        turf: '#253d30',
+        path: '#5c4b36',
+        accent: '#e5b84b'
+      },
+      {
+        id: 'whisper_woods',
+        name: 'Whisper Woods',
+        safe: false,
+        action: 'Woodcutting',
+        ground: '#16291f',
+        turf: '#1f382b',
+        path: '#4f412e',
+        accent: '#38b26f'
+      },
+      {
+        id: 'sunveil_quarry',
+        name: 'Sunveil Quarry',
+        safe: false,
+        action: 'Mining',
+        ground: '#222730',
+        turf: '#2c333f',
+        path: '#4a453e',
+        accent: '#60a5fa'
+      }
+    ]
+  },
+  {
+    id: 'timberline_ridge',
+    name: 'Timberline Iron Ridge',
+    subAreas: [
+      {
+        id: 'iron_crag',
+        name: 'Iron Crag',
+        safe: false,
+        action: 'Mining',
+        ground: '#1b2029',
+        turf: '#262d38',
+        path: '#4b4338',
+        accent: '#94a3b8'
+      },
+      {
+        id: 'ridge_outpost',
+        name: 'Ridge Slayers',
+        safe: false,
+        action: 'Combat',
+        ground: '#2b1c1c',
+        turf: '#382424',
+        path: '#543c32',
+        accent: '#f87171'
+      }
+    ]
+  }
+];
+
+function rollDepletionCharges() {
+  return Math.floor(Math.random() * 8) + 1;
+}
+
+function createDefaultSkills() {
+  return [
+    { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Woodcutting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Combat', lv: 1, xp: 0, totalXp: 0, maxLv: 250 },
+    { name: 'Range', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Magic', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Slayer', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Smithing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Fletching', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Cooking', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Fishing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Crafting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 }
+  ];
+}
+
+const state = {
+  zoneId: 'sunveil_crossing',
+  areaId: 'sunveil_town',
+  running: false,
+  actionName: null,
+  combatStyle: 'Melee',
+  combatLv: 1,
+  combatXp: 0,
+  totalSkillLv: 11,
+  gold: 100,
+  zoom: 1,
+  gear: {
+    weaponTier: 1,
+    armorTier: 1,
+    offhandTier: 1,
+    ringTier: 1,
+    pickaxeTier: 1,
+    hatchetTier: 1
+  },
+  player: {
+    x: 600,
+    y: 600,
+    targetX: 600,
+    targetY: 600,
+    moving: false
+  },
+  bag: {
+    'Rune Essence': 4,
+    'Pine Logs': 4,
+    'Oak Logs': 6,
+    'Copper Ore': 3
+  },
+  skills: createDefaultSkills(),
+  nodes: [
+    // Sunveil Quarry nodes
+    { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
+    { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, respawnTime: 5, color: '#d97706', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
+    { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 540, y: 690 },
+
+    // Iron Crag higher-tier nodes
+    { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, respawnTime: 7, color: '#94a3b8', charges: rollDepletionCharges(), respawnSec: 0, x: 520, y: 550 },
+    { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', charges: rollDepletionCharges(), respawnSec: 0, x: 690, y: 565 },
+    { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', charges: rollDepletionCharges(), respawnSec: 0, x: 550, y: 695 },
+
+    // Whisper Woods trees (Pine, Oak, Willow)
+    { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
+    { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
+    { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', charges: rollDepletionCharges(), respawnSec: 0, x: 665, y: 690 }
+  ],
+  mob: {
+    x: 615,
+    y: 495,
+    name: 'Ridge Stalker',
+    hp: 40,
+    maxHp: 40,
+    respawnSec: 0
+  },
+  sceneryTrees: [
+    { x: 430, y: 470, s: 1.05 },
+    { x: 775, y: 465, s: 0.95 },
+    { x: 425, y: 710, s: 1.0 },
+    { x: 785, y: 725, s: 1.1 },
+    { x: 350, y: 590, s: 0.9 },
+    { x: 840, y: 600, s: 1.05 }
+  ],
+  targetNodeId: 'sq_rock_a',
+  activeTab: null,
+  projectiles: [],
+  popups: []
+};
+
+function distToPlayer(entity) {
+  return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
+}
+
+function getCombatRadius() {
+  return state.combatStyle === 'Melee' ? MELEE_RADIUS : RANGED_MAGIC_RADIUS;
+}
+
+function walkNextTo(entity, stopDist = 42) {
+  const dx = entity.x - state.player.x;
+  const dy = entity.y - state.player.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= stopDist) return;
+  const ratio = (dist - stopDist) / dist;
+  walkTo(state.player.x + dx * ratio, state.player.y + dy * ratio);
+}
+
+function updateCombatStyleButtons() {
+  for (const name of COMBAT_STYLES) {
+    const btn = styleBtns[name];
+    if (!btn) continue;
+    const active = state.combatStyle === name;
+    btn.style.background = active ? '#e5b84b' : '#1b2532';
+    btn.style.color = active ? '#0f172a' : '#94a3b8';
+    btn.style.borderColor = active ? '#facc15' : '#384b63';
+  }
+}
+
+function saveProgress() {
+  try {
+    const payload = {
+      zoneId: state.zoneId,
+      areaId: state.areaId,
+      combatStyle: state.combatStyle,
+      combatLv: state.combatLv,
+      combatXp: state.combatXp,
+      totalSkillLv: state.totalSkillLv,
+      gold: state.gold,
+      gear: state.gear,
+      bag: state.bag,
+      skills: state.skills
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadProgress() {
+  try {
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      for (const k of PREV_SAVE_KEYS) {
+        raw = localStorage.getItem(k);
+        if (raw) break;
+      }
+    }
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.zoneId) state.zoneId = saved.zoneId;
+    if (saved.areaId) state.areaId = saved.areaId;
+    if (saved.combatStyle && COMBAT_STYLES.includes(saved.combatStyle)) {
+      state.combatStyle = saved.combatStyle;
+    }
+    if (typeof saved.combatLv === 'number') state.combatLv = saved.combatLv;
+    if (typeof saved.combatXp === 'number') state.combatXp = saved.combatXp;
+    if (typeof saved.gold === 'number') state.gold = saved.gold;
+    if (saved.gear) state.gear = { ...state.gear, ...saved.gear };
+    if (saved.bag) state.bag = { ...state.bag };
+    if (Array.isArray(saved.skills)) {
+      state.skills = createDefaultSkills().map((def) => {
+        const match = saved.skills.find((s) => s.name === def.name);
+        return match ? { ...def, ...match } : def;
+      });
+    }
+    state.totalSkillLv = state.skills.reduce((sum, s) => sum + s.lv, 0);
+  } catch {
+    // ignore corrupt save
+  }
+}
+
+loadProgress();
+updateCombatStyleButtons();
+
+function setZoom(nextZoom) {
+  state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom.toFixed(2))));
+  zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+}
+
+zoomOutBtn.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
+zoomInBtn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
+
+canvas?.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    setZoom(state.zoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+  },
+  { passive: false }
+);
+
+function spawnPopup(text, color = '#e5b84b', wx = state.player.x, wy = state.player.y - 38) {
+  state.popups.push({
+    text,
+    color,
+    x: wx + (Math.random() - 0.5) * 24,
+    y: wy,
+    alpha: 1
+  });
+}
+
+function spawnProjectile(fromX, fromY, toX, toY, color) {
+  state.projectiles.push({
+    x: fromX,
+    y: fromY,
+    tx: toX,
+    ty: toY,
+    color,
+    life: 1
+  });
+}
+
+function getCurrentArea() {
+  const zone = ZONES.find((z) => z.id === state.zoneId) || ZONES[0];
+  const area = zone.subAreas.find((a) => a.id === state.areaId) || zone.subAreas[0];
+  return { zone, area };
+}
+
+function addChat(tag, text) {
+  if (!chatFeed) return;
+  const line = document.createElement('div');
+  line.className = 'chat-line';
+  line.innerHTML = `<span class="tag-world">[${tag}]</span> ${text}`;
+  chatFeed.appendChild(line);
+  chatFeed.scrollTop = chatFeed.scrollHeight;
+}
+
+function addItemToBag(itemName, qty = 1) {
+  state.bag[itemName] = (state.bag[itemName] || 0) + qty;
+}
+
+function getTierLabel(tier) {
+  const idx = Math.max(0, Math.min(TIER_NAMES.length - 1, tier - 1));
+  return `T${tier} ${TIER_NAMES[idx]}`;
+}
+
+function getUpgradeCost(currentTier) {
+  return currentTier * 4;
+}
+
+function getGearStats() {
+  const hitBonus = state.gear.weaponTier * 4 + (state.gear.offhandTier - 1) * 3;
+  const defenseBonus = state.gear.armorTier * 5 + (state.gear.offhandTier - 1) * 2;
+  const xpBoostPct = (state.gear.ringTier - 1) * 10;
+  return { hitBonus, defenseBonus, xpBoostPct };
+}
+
+const UPGRADE_RECIPES = {
+  weaponTier: {
+    label: 'Runic Blade',
+    skill: 'Crafting',
+    mats: (c) => [
+      ['Rune Essence', c],
+      ['Copper Ore', c]
+    ]
+  },
+  armorTier: {
+    label: 'Plate Armor',
+    skill: 'Smithing',
+    mats: (c) => [
+      ['Copper Ore', c],
+      ['Iron Ore', Math.max(0, c - 4)]
+    ]
+  },
+  offhandTier: {
+    label: 'Arcane Focus',
+    skill: 'Crafting',
+    mats: (c) => [
+      ['Rune Essence', c],
+      ['Willow Logs', Math.max(0, c - 4)]
+    ]
+  },
+  ringTier: {
+    label: 'Runic Ring',
+    skill: 'Crafting',
+    mats: (c) => [
+      ['Rune Essence', c],
+      ['Oak Logs', c]
+    ]
+  },
+  pickaxeTier: {
+    label: 'Pickaxe',
+    skill: 'Smithing',
+    mats: (c) => [
+      ['Copper Ore', c],
+      ['Oak Logs', c]
+    ]
+  },
+  hatchetTier: {
+    label: 'Hatchet',
+    skill: 'Smithing',
+    mats: (c) => [
+      ['Copper Ore', c],
+      ['Oak Logs', c]
+    ]
+  }
+};
+
+function getRecipeCostText(slot, currentTier) {
+  const recipe = UPGRADE_RECIPES[slot];
+  if (!recipe) return '';
+  const c = getUpgradeCost(currentTier);
+  const parts = recipe
+    .mats(c)
+    .filter(([, qty]) => qty > 0)
+    .map(([name, qty]) => `${qty} ${name}`);
+  return `Cost: ${parts.join(' + ')}`;
+}
+
+function upgradeGear(slot) {
+  const currentTier = state.gear[slot];
+  const recipe = UPGRADE_RECIPES[slot];
+  if (!recipe || currentTier >= 8) {
+    addChat('World', 'Already at max Tier 8!');
+    return;
+  }
+  const c = getUpgradeCost(currentTier);
+  const reqs = recipe.mats(c).filter(([, qty]) => qty > 0);
+
+  for (const [mat, qty] of reqs) {
+    if ((state.bag[mat] || 0) < qty) {
+      addChat('World', `Missing materials (${getRecipeCostText(slot, currentTier)}).`);
+      return;
+    }
+  }
+
+  for (const [mat, qty] of reqs) {
+    state.bag[mat] -= qty;
+  }
+
+  state.gear[slot] += 1;
+  awardSkillXp(recipe.skill, 45 * currentTier);
+  addChat('World', `Upgraded ${recipe.label} to ${getTierLabel(state.gear[slot])}!`);
+  saveProgress();
+  syncHud();
+}
+
+function getAreaNodePool(areaId, action) {
+  const kind = action === 'Woodcutting' ? 'tree' : 'rock';
+  const areaNodes = state.nodes.filter((n) => n.areaId === areaId && n.kind === kind);
+  if (areaNodes.length > 0) return areaNodes;
+  return state.nodes.filter((n) => n.kind === kind);
+}
+
+// Pick closest ready node inside invisible player radius first; otherwise closest ready node in area
+function pickClosestAvailableNode(areaId, action) {
+  const pool = getAreaNodePool(areaId, action);
+  const ready = pool
+    .filter((n) => n.charges > 0 && n.respawnSec <= 0)
+    .sort((a, b) => distToPlayer(a) - distToPlayer(b));
+
+  if (ready.length > 0) {
+    state.targetNodeId = ready[0].id;
+    return ready[0];
+  }
+
+  const closestAny = [...pool].sort((a, b) => distToPlayer(a) - distToPlayer(b));
+  if (closestAny[0]) {
+    state.targetNodeId = closestAny[0].id;
+    return closestAny[0];
+  }
+  return null;
+}
+
+function walkTo(wx, wy) {
+  state.player.targetX = Math.max(120, Math.min(WORLD_SIZE - 120, wx));
+  state.player.targetY = Math.max(120, Math.min(WORLD_SIZE - 120, wy));
+  state.player.moving = true;
+}
+
+function resetPlayerToSpawn() {
+  state.player.x = 600;
+  state.player.y = 600;
+  state.player.targetX = 600;
+  state.player.targetY = 600;
+  state.player.moving = false;
+}
+
+function openSkillInspector(skillName) {
+  if (!modalBackdrop || !modalTitle || !modalBody) return;
+  const skill = state.skills.find((s) => s.name === skillName);
+  if (!skill) return;
+  const needed = skill.lv * 100;
+  const unlocks = SKILL_UNLOCKS[skill.name] || [];
+
+  modalTitle.textContent = `${skill.name} (Lv ${skill.lv}/${skill.maxLv})`;
+  modalBody.innerHTML = `
+    <div style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;">
+      <div style="font-size:12px;color:#94a3b8;">Current Progress</div>
+      <div style="font-weight:700;color:#e5b84b;margin-top:2px;">${skill.xp} / ${needed} XP (Total: ${skill.totalXp} XP)</div>
     </div>
+    <div style="font-weight:700;color:#f1f5f9;margin-bottom:6px;font-size:13px;">Unlocks & Level Requirements</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      ${unlocks
+        .map((u) => {
+          const unlocked = skill.lv >= u.lv;
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:${unlocked ? '#1a2e26' : '#1b222c'};border:1px solid ${unlocked ? '#2f6f52' : '#2c3b4e'};">
+              <span style="font-size:12px;color:${unlocked ? '#f1f5f9' : '#94a3b8'};">${u.name}</span>
+              <span style="font-size:11px;font-weight:700;color:${unlocked ? '#38b26f' : '#e5b84b'};margin-left:8px;white-space:nowrap;">Lv ${u.lv}</span>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+  modalBackdrop.classList.remove('hidden');
+}
 
-    <!-- Fixed 5-Tab Bottom Navigation Dock -->
-    <nav id="bottom-dock" aria-label="Primary Navigation">
-      <button class="nav-tab" data-tab="home" type="button">Home</button>
-      <button class="nav-tab" data-tab="bag" type="button">Bag</button>
-      <button class="nav-tab" data-tab="skills" type="button">Skills</button>
-      <button class="nav-tab" data-tab="market" type="button">Market</button>
-      <button class="nav-tab" data-tab="menu" type="button">Menu</button>
-    </nav>
-  </div>
+// Cached Skills UI references so XP ticks update in-place without resetting scrollTop
+const skillCardCache = new Map();
+let skillsContainerEl = null;
+let skillsSummaryEl = null;
 
-  <script type="module" src="./boot.js?v=16"></script>
-</body>
-</html>
+function buildSkillsView() {
+  skillCardCache.clear();
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-bottom:10px;';
+
+  const summary = document.createElement('div');
+  summary.style.cssText =
+    'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;font-size:12px;font-weight:700;color:#e5b84b;';
+  skillsSummaryEl = summary;
+  wrapper.appendChild(summary);
+
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;';
+
+  for (const s of state.skills) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.style.cssText =
+      'text-align:left;padding:9px 10px;border-radius:9px;border:1px solid #2c3b4e;background:#1b2532;color:#f1f5f9;display:flex;flex-direction:column;gap:4px;';
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
+
+    const nameEl = document.createElement('span');
+    nameEl.style.cssText = 'font-weight:700;font-size:13px;color:#f8fafc;';
+    nameEl.textContent = s.name;
+
+    const lvEl = document.createElement('span');
+    lvEl.style.cssText = 'font-weight:700;font-size:12px;color:#e5b84b;';
+
+    topRow.append(nameEl, lvEl);
+
+    const xpLine = document.createElement('div');
+    xpLine.style.cssText = 'font-size:11px;color:#94a3b8;';
+
+    const barTrack = document.createElement('div');
+    barTrack.style.cssText =
+      'width:100%;height:5px;border-radius:99px;background:#0f172a;overflow:hidden;margin-top:2px;';
+
+    const barFill = document.createElement('div');
+    barFill.style.cssText = 'height:100%;background:#38b26f;width:0%;transition:width 0.2s ease;';
+    barTrack.appendChild(barFill);
+
+    card.append(topRow, xpLine, barTrack);
+    card.addEventListener('click', () => openSkillInspector(s.name));
+
+    grid.appendChild(card);
+    skillCardCache.set(s.name, { lvEl, xpLine, barFill });
+  }
+
+  wrapper.appendChild(grid);
+  skillsContainerEl = wrapper;
+  return wrapper;
+}
+
+function updateSkillsViewInPlace() {
+  if (!drawerBody) return;
+  const savedScroll = drawerBody.scrollTop;
+
+  if (!skillsContainerEl || !drawerBody.contains(skillsContainerEl)) {
+    drawerBody.innerHTML = '';
+    drawerBody.appendChild(buildSkillsView());
+  }
+
+  const totalXp = state.skills.reduce((sum, s) => sum + s.totalXp, 0);
+  if (skillsSummaryEl) {
+    skillsSummaryEl.innerHTML = `<span>Total Skill Lv: ${state.totalSkillLv}</span><span>Total XP: ${totalXp.toLocaleString()}</span>`;
+  }
+
+  for (const s of state.skills) {
+    const refs = skillCardCache.get(s.name);
+    if (!refs) continue;
+    const needed = s.lv * 100;
+    const pct = s.lv >= s.maxLv ? 100 : Math.min(100, Math.round((s.xp / needed) * 100));
+    refs.lvEl.textContent = `Lv ${s.lv}/${s.maxLv}`;
+    refs.xpLine.textContent = `${s.xp} / ${needed} XP (Tap for unlocks)`;
+    refs.barFill.style.width = `${pct}%`;
+  }
+
+  drawerBody.scrollTop = savedScroll;
+}
+
+function renderPaperdollSlot(slotLabel, gearName, bonusText) {
+  return `
+    <div style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;">
+      <div style="font-size:10px;text-transform:uppercase;color:#94a3b8;font-weight:700;">${slotLabel}</div>
+      <div style="font-size:12px;font-weight:700;color:#e5b84b;margin-top:2px;">${gearName}</div>
+      <div style="font-size:10px;color:#38b26f;margin-top:1px;">${bonusText}</div>
+    </div>
+  `;
+}
+
+function renderForgeCard(title, slot, currentTier) {
+  const isMax = currentTier >= 8;
+  const costText = getRecipeCostText(slot, currentTier);
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#1b2532;border:1px solid #2c3b4e;margin-top:6px;">
+      <div>
+        <div style="font-weight:700;font-size:12px;color:#f8fafc;">${title}: <span style="color:#e5b84b;">${getTierLabel(currentTier)}</span></div>
+        <div style="font-size:11px;color:#94a3b8;">${isMax ? 'Max Tier Reached' : costText}</div>
+      </div>
+      <button data-upgrade="${slot}" type="button" ${isMax ? 'disabled' : ''} style="padding:6px 10px;border:none;border-radius:7px;background:${isMax ? '#334155' : '#38b26f'};color:#071926;font-weight:700;font-size:11px;">
+        ${isMax ? 'MAX' : `Upgrade T${currentTier + 1}`}
+      </button>
+    </div>
+  `;
+}
+
+function renderDrawerContent() {
+  if (!drawerBody || !state.activeTab) return;
+
+  if (state.activeTab === 'skills') {
+    updateSkillsViewInPlace();
+    return;
+  }
+
+  skillsContainerEl = null;
+
+  if (state.activeTab === 'home') {
+    const { zone, area } = getCurrentArea();
+    const { hitBonus, defenseBonus, xpBoostPct } = getGearStats();
+    const pickYield = 1 + Math.floor((state.gear.pickaxeTier - 1) / 3);
+    const axeYield = 1 + Math.floor((state.gear.hatchetTier - 1) / 3);
+
+    drawerBody.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span class="sub-text">Combat Lv <strong>${state.combatLv}/250</strong> (${state.combatStyle})</span>
+        <span class="sub-text">Gold: <strong style="color:#e5b84b;">${state.gold}g</strong></span>
+      </div>
+      <div class="sub-text" style="margin-bottom:8px;">Zone: <strong>${zone.name}</strong> — ${area.name}</div>
+
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-bottom:6px;">Equipped Gear & Paperdoll</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;">
+        ${renderPaperdollSlot('Main-Hand', `${getTierLabel(state.gear.weaponTier)} Blade`, `+${hitBonus} Hit Power`)}
+        ${renderPaperdollSlot('Armor', `${getTierLabel(state.gear.armorTier)} Plate`, `+${defenseBonus} Defense`)}
+        ${renderPaperdollSlot('Off-Hand', `${getTierLabel(state.gear.offhandTier)} Focus`, `+${(state.gear.offhandTier - 1) * 3} Magic/Range`)}
+        ${renderPaperdollSlot('Ring', `${getTierLabel(state.gear.ringTier)} Ring`, `+${xpBoostPct}% Global XP`)}
+        ${renderPaperdollSlot('Pickaxe', `${getTierLabel(state.gear.pickaxeTier)} Pickaxe`, `${pickYield}x Ore Yield`)}
+        ${renderPaperdollSlot('Hatchet', `${getTierLabel(state.gear.hatchetTier)} Hatchet`, `${axeYield}x Log Yield`)}
+      </div>
+
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;">Smithing & Runic Forge (T1–T8)</div>
+      ${renderForgeCard('Runic Blade', 'weaponTier', state.gear.weaponTier)}
+      ${renderForgeCard('Plate Armor', 'armorTier', state.gear.armorTier)}
+      ${renderForgeCard('Arcane Focus', 'offhandTier', state.gear.offhandTier)}
+      ${renderForgeCard('Runic Ring', 'ringTier', state.gear.ringTier)}
+      ${renderForgeCard('Pickaxe', 'pickaxeTier', state.gear.pickaxeTier)}
+      ${renderForgeCard('Hatchet', 'hatchetTier', state.gear.hatchetTier)}
+    `;
+
+    drawerBody.querySelectorAll('[data-upgrade]').forEach((btn) => {
+      btn.addEventListener('click', () => upgradeGear(btn.dataset.upgrade));
+    });
+  } else if (state.activeTab === 'bag') {
+    drawerBody.innerHTML = Object.entries(state.bag)
+      .map(([item, qty]) => `<div class="sub-text">• <strong>${item}</strong>: ${qty}</div>`)
+      .join('');
+  } else if (state.activeTab === 'market') {
+    drawerBody.innerHTML = `
+      <p class="sub-text">Gold Balance: <strong>${state.gold}g</strong></p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+        <button data-sell="Rune Essence" data-price="12" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38bdf8;color:#071926;font-weight:700;font-size:12px;">Sell Rune Essence (+12g)</button>
+        <button data-sell="Pine Logs" data-price="10" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#4ade80;color:#071926;font-weight:700;font-size:12px;">Sell Pine Logs (+10g)</button>
+        <button data-sell="Oak Logs" data-price="15" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#e5b84b;color:#111;font-weight:700;font-size:12px;">Sell Oak Logs (+15g)</button>
+        <button data-sell="Willow Logs" data-price="22" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38b26f;color:#071926;font-weight:700;font-size:12px;">Sell Willow Logs (+22g)</button>
+        <button data-sell="Copper Ore" data-price="18" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:12px;">Sell Copper Ore (+18g)</button>
+        <button data-sell="Iron Ore" data-price="28" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#94a3b8;color:#0f172a;font-weight:700;font-size:12px;">Sell Iron Ore (+28g)</button>
+      </div>
+    `;
+    drawerBody.querySelectorAll('[data-sell]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = btn.dataset.sell;
+        const price = Number(btn.dataset.price);
+        if ((state.bag[item] || 0) > 0) {
+          state.bag[item] -= 1;
+          state.gold += price;
+          saveProgress();
+          addChat('World', `Sold 1x ${item} for ${price}g.`);
+          renderDrawerContent();
+        } else {
+          addChat('World', `No ${item} left to sell.`);
+        }
+      });
+    });
+  } else if (state.activeTab === 'menu') {
+    drawerBody.innerHTML = `
+      <p class="sub-text">IdleMMO 2.5D Mobile Build • Auto-Save Active</p>
+      <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Node Cap: 1–8</p>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
+        <button id="wipe-save-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#7f1d1d;color:#fecaca;font-weight:700;">Reset Save</button>
+      </div>
+    `;
+    document.getElementById('reset-town-btn')?.addEventListener('click', () => {
+      state.zoneId = 'sunveil_crossing';
+      state.areaId = 'sunveil_town';
+      state.running = false;
+      state.actionName = null;
+      resetPlayerToSpawn();
+      saveProgress();
+      drawer?.classList.add('hidden');
+      navTabs.forEach((b) => b.classList.remove('active'));
+      state.activeTab = null;
+      syncHud();
+    });
+    document.getElementById('wipe-save-btn')?.addEventListener('click', () => {
+      localStorage.removeItem(SAVE_KEY);
+      for (const k of PREV_SAVE_KEYS) localStorage.removeItem(k);
+      location.reload();
+    });
+  }
+}
+
+function syncHud() {
+  const { area } = getCurrentArea();
+  if (areaLabel) areaLabel.textContent = area.name;
+  if (playersHere) playersHere.textContent = 'Players here: 1';
+  if (activeStatus) {
+    const target = state.nodes.find((n) => n.id === state.targetNodeId);
+    const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
+    if (state.running && state.actionName) {
+      if (isCombat) {
+        if (state.mob.respawnSec > 0) {
+          activeStatus.textContent = `Respawn ${state.mob.respawnSec}s`;
+        } else if (distToPlayer(state.mob) > getCombatRadius()) {
+          activeStatus.textContent = 'Walking to target...';
+        } else {
+          activeStatus.textContent = `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP)`;
+        }
+      } else if (target && distToPlayer(target) > GATHER_RADIUS) {
+        activeStatus.textContent = 'Walking to node...';
+      } else {
+        const chargeInfo = target && target.charges > 0 ? ` (${target.charges} left)` : '';
+        activeStatus.textContent = `${state.actionName}${chargeInfo}`;
+      }
+    } else if (state.player.moving) {
+      activeStatus.textContent = 'Walking...';
+    } else if (area.safe) {
+      activeStatus.textContent = 'Idle (Safe)';
+    } else {
+      activeStatus.textContent = 'Idle';
+    }
+  }
+
+  if (primaryBtn) {
+    if (area.safe) {
+      primaryBtn.disabled = true;
+      primaryBtn.textContent = 'Safe in Town';
+    } else {
+      primaryBtn.disabled = false;
+      primaryBtn.textContent = state.running
+        ? `Stop ${state.actionName || area.action}`
+        : `Start ${area.action || 'Action'}`;
+    }
+  }
+
+  const needed = state.combatLv * 100;
+  const pct = Math.min(100, Math.round((state.combatXp / needed) * 100));
+  if (xpFill) xpFill.style.width = `${pct}%`;
+  if (xpText) {
+    xpText.textContent = `Combat Lv ${state.combatLv} • Total Skill Lv ${state.totalSkillLv}`;
+  }
+
+  if (state.activeTab && drawer && !drawer.classList.contains('hidden')) {
+    renderDrawerContent();
+  }
+}
+
+function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
+  const inReach = node && distToPlayer(node) <= GATHER_RADIUS;
+
+  if (isTarget && !depleted) {
+    ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 20, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#5c3a21';
+  ctx.fillRect(-4, -10, 8, 15);
+
+  if (depleted) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${node.respawnSec}s`, 0, -14);
+    ctx.restore();
+    return;
+  }
+
+  ctx.fillStyle = '#1f5c36';
+  ctx.beginPath();
+  ctx.arc(0, -16, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = node?.color || '#2e7d4b';
+  ctx.beginPath();
+  ctx.arc(-3, -20, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (node) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${node.charges}`, 0, -34);
+  }
+
+  ctx.restore();
+}
+
+function drawRock25D(ctx, x, y, node = null, isTarget = false) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
+  const inReach = node && distToPlayer(node) <= GATHER_RADIUS;
+
+  if (isTarget && !depleted) {
+    ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 20, 10, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 15, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = depleted ? '#334155' : '#475569';
+  ctx.beginPath();
+  ctx.moveTo(-13, 4);
+  ctx.lineTo(-9, -9);
+  ctx.lineTo(4, -12);
+  ctx.lineTo(13, -3);
+  ctx.lineTo(10, 5);
+  ctx.closePath();
+  ctx.fill();
+
+  if (depleted) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${node.respawnSec}s`, 0, -14);
+    ctx.restore();
+    return;
+  }
+
+  const oreColor = node?.color || '#60a5fa';
+  ctx.fillStyle = oreColor;
+  ctx.beginPath();
+  ctx.arc(-3, -4, 3.5, 0, Math.PI * 2);
+  ctx.arc(5, -2, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (node) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${node.charges}`, 0, -16);
+  }
+
+  ctx.restore();
+}
+
+function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
+  ctx.save();
+  ctx.translate(mob.x, mob.y + bobOffset);
+
+  if (mob.respawnSec > 0) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 9 - bobOffset, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Respawn ${mob.respawnSec}s`, 0, -4);
+    ctx.restore();
+    return;
+  }
+
+  if (isTarget) {
+    const inReach = distToPlayer(mob) <= getCombatRadius();
+    ctx.strokeStyle = inReach ? '#ef4444' : '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 20, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 9 - bobOffset, 14, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#7f1d1d';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 13, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fca5a5';
+  ctx.beginPath();
+  ctx.moveTo(-8, -10);
+  ctx.lineTo(-12, -19);
+  ctx.lineTo(-3, -12);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(8, -10);
+  ctx.lineTo(12, -19);
+  ctx.lineTo(3, -12);
+  ctx.fill();
+
+  ctx.fillStyle = '#fde047';
+  ctx.fillRect(-5, -5, 3, 3);
+  ctx.fillRect(2, -5, 3, 3);
+
+  const barW = 34;
+  const hpPct = Math.max(0, Math.min(1, mob.hp / mob.maxHp));
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-barW / 2, -26, barW, 5);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(-barW / 2, -26, barW * hpPct, 5);
+
+  ctx.restore();
+}
+
+function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving) {
+  const animSpeed = isMoving ? 14 : isSwinging ? 10 : 2.5;
+  const animAmp = isMoving ? 4.5 : isSwinging ? 3 : 1.2;
+  const stride = Math.sin(timeSec * animSpeed) * animAmp;
+  const swing = isSwinging && !isMoving ? Math.sin(timeSec * 9) * 0.65 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 14, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-6, 3 + stride * 0.4, 4.5, 8);
+  ctx.fillRect(1.5, 3 - stride * 0.4, 4.5, 8);
+
+  // Armor tier tint on chestplate
+  ctx.fillStyle = state.gear.armorTier >= 6 ? '#0284c7' : state.gear.armorTier >= 3 ? '#475569' : '#2563eb';
+  ctx.beginPath();
+  ctx.roundRect(-8, -9, 16, 14, 4);
+  ctx.fill();
+  ctx.strokeStyle = state.gear.armorTier >= 5 ? '#facc15' : '#93c5fd';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(-8, 1, 16, 3);
+
+  ctx.save();
+  ctx.translate(9, -4);
+  ctx.rotate(swing);
+  ctx.strokeStyle =
+    state.combatStyle === 'Magic'
+      ? '#38bdf8'
+      : state.combatStyle === 'Range'
+      ? '#4ade80'
+      : state.gear.weaponTier >= 3
+      ? '#facc15'
+      : '#cbd5e1';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(9, -8);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#f1c27d';
+  ctx.beginPath();
+  ctx.arc(0, -17, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#e5b84b';
+  ctx.beginPath();
+  ctx.arc(0, -19.5, 7.8, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-3.5, -17.5, 2, 2.5);
+  ctx.fillRect(1.5, -17.5, 2, 2.5);
+
+  ctx.restore();
+}
+
+let lastTapMs = 0;
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+  return {
+    wx: state.player.x + (sx - rect.width * 0.5) / state.zoom,
+    wy: state.player.y + (sy - rect.height * 0.5) / state.zoom
+  };
+}
+
+canvas?.addEventListener('pointerup', (e) => {
+  const now = performance.now();
+  const isDoubleTap = now - lastTapMs < 350;
+  lastTapMs = now;
+  if (isDoubleTap) {
+    const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+    walkTo(wx, wy);
+    syncHud();
+    lastTapMs = 0;
+  }
+});
+
+let lastW = 0;
+let lastH = 0;
+let lastDpr = 0;
+
+function drawField(nowMs = performance.now()) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.floor(rect.width));
+  const h = Math.max(1, Math.floor(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  if (w !== lastW || h !== lastH || dpr !== lastDpr) {
+    lastW = w;
+    lastH = h;
+    lastDpr = dpr;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const { area } = getCurrentArea();
+  const timeSec = nowMs / 1000;
+
+  ctx.fillStyle = area.ground || '#141c24';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.5);
+  ctx.scale(state.zoom, state.zoom);
+  ctx.translate(-state.player.x, -state.player.y);
+
+  ctx.strokeStyle = 'rgba(229, 184, 75, 0.25)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(100, 100, WORLD_SIZE - 200, WORLD_SIZE - 200);
+
+  ctx.fillStyle = area.turf || '#1c2833';
+  for (let gx = 160; gx < WORLD_SIZE - 140; gx += 95) {
+    for (let gy = 160; gy < WORLD_SIZE - 140; gy += 90) {
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 24, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.strokeStyle = area.path || '#4a3d2d';
+  ctx.lineWidth = 24;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(430, 720);
+  ctx.quadraticCurveTo(600, 615, 770, 510);
+  ctx.stroke();
+
+  if (state.player.moving) {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(state.player.targetX, state.player.targetY + 6, 12, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  for (const t of state.sceneryTrees) {
+    drawTree25D(ctx, t.x, t.y, t.s);
+  }
+
+  let activelySwinging = false;
+
+  if (area.safe) {
+    ctx.strokeStyle = '#e5b84b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(600, 604, 72, 40, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.ellipse(665, 574, 16, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(665, 569, 6 + Math.sin(timeSec * 8) * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
+    const isWood = area.action === 'Woodcutting';
+
+    if (isWood) {
+      const trees = getAreaNodePool(area.id, 'Woodcutting');
+      trees.forEach((t) => {
+        const isTarget = state.running && state.targetNodeId === t.id;
+        if (isTarget && t.charges > 0 && distToPlayer(t) <= GATHER_RADIUS) {
+          activelySwinging = true;
+        }
+        drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
+      });
+    } else if (!isCombat) {
+      const rocks = getAreaNodePool(area.id, 'Mining');
+      rocks.forEach((r) => {
+        const isTarget = state.running && state.targetNodeId === r.id;
+        if (isTarget && r.charges > 0 && distToPlayer(r) <= GATHER_RADIUS) {
+          activelySwinging = true;
+        }
+        drawRock25D(ctx, r.x, r.y, r, isTarget);
+      });
+    } else if (state.running && state.mob.respawnSec <= 0 && distToPlayer(state.mob) <= getCombatRadius()) {
+      activelySwinging = true;
+    }
+
+    const mobBob = Math.sin(timeSec * 4) * 2.5;
+    drawMob25D(ctx, state.mob, mobBob, state.running && isCombat);
+  }
+
+  drawPlayer25D(ctx, state.player.x, state.player.y, timeSec, activelySwinging, state.player.moving);
+
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const pr = state.projectiles[i];
+    const t = 1 - pr.life;
+    const px = pr.x + (pr.tx - pr.x) * t;
+    const py = pr.y + (pr.ty - pr.y) * t;
+    ctx.fillStyle = pr.color;
+    ctx.beginPath();
+    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    pr.life -= 0.08;
+    if (pr.life <= 0) state.projectiles.splice(i, 1);
+  }
+
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  for (let i = state.popups.length - 1; i >= 0; i--) {
+    const p = state.popups[i];
+    ctx.globalAlpha = Math.max(0, p.alpha);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, p.x, p.y);
+    p.y -= 0.7;
+    p.alpha -= 0.018;
+    if (p.alpha <= 0) state.popups.splice(i, 1);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+chatSendBtn?.addEventListener('click', () => {
+  const msg = chatInput?.value.trim();
+  if (!msg) return;
+  const ch = chatChannel?.value === 'near' ? 'Near' : 'World';
+  addChat(ch, `You: ${msg}`);
+  chatInput.value = '';
+});
+
+primaryBtn?.addEventListener('click', () => {
+  const { area } = getCurrentArea();
+  if (area.safe) return;
+  if (state.running) {
+    state.running = false;
+    state.actionName = null;
+  } else {
+    state.running = true;
+    state.actionName = area.action || 'Gathering';
+    if (state.actionName === 'Mining' || state.actionName === 'Woodcutting') {
+      const nextNode = pickClosestAvailableNode(area.id, state.actionName);
+      if (nextNode && nextNode.charges <= 0) {
+        nextNode.charges = rollDepletionCharges();
+        nextNode.respawnSec = 0;
+      }
+      if (nextNode && distToPlayer(nextNode) > GATHER_RADIUS) {
+        walkNextTo(nextNode, 42);
+      }
+    } else if (state.actionName === 'Combat' && distToPlayer(state.mob) > getCombatRadius()) {
+      walkNextTo(state.mob, getCombatRadius() - 25);
+    }
+    addChat('Near', `Started ${state.actionName} in ${area.name}.`);
+  }
+  syncHud();
+});
+
+bountyBtn?.addEventListener('click', () => {
+  state.zoneId = 'timberline_ridge';
+  state.areaId = 'ridge_outpost';
+  state.running = true;
+  state.actionName = 'Bounty Hunt';
+  if (distToPlayer(state.mob) > getCombatRadius()) {
+    walkNextTo(state.mob, getCombatRadius() - 25);
+  }
+  saveProgress();
+  addChat('Near', 'Slayer Bounty active in Ridge Slayers!');
+  syncHud();
+});
+
+mapBtn?.addEventListener('click', () => {
+  if (!modalBackdrop || !modalTitle || !modalBody) return;
+  modalTitle.textContent = 'World Map';
+  modalBody.innerHTML = ZONES.map(
+    (z) => `
+      <div style="margin-bottom:12px;">
+        <div style="font-weight:700;color:#e5b84b;margin-bottom:6px;">${z.name}</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${z.subAreas
+            .map(
+              (a) => `
+                <button data-zone="${z.id}" data-area="${a.id}" class="travel-choice" type="button" style="text-align:left;padding:9px 10px;border-radius:8px;border:1px solid #2c3b4e;background:#233042;color:#f1f5f9;font-weight:700;">
+                  ${a.name} — ${a.safe ? 'Safe Town' : a.action}
+                </button>
+              `
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+  ).join('');
+
+  modalBackdrop.classList.remove('hidden');
+
+  modalBody.querySelectorAll('.travel-choice').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.zoneId = btn.dataset.zone;
+      state.areaId = btn.dataset.area;
+      state.running = false;
+      state.actionName = null;
+      resetPlayerToSpawn();
+      const { area } = getCurrentArea();
+      if (area.action === 'Mining' || area.action === 'Woodcutting') {
+        pickClosestAvailableNode(area.id, area.action);
+      }
+      saveProgress();
+      modalBackdrop.classList.add('hidden');
+      addChat('Near', `Traveled to ${area.name}.`);
+      syncHud();
+    });
+  });
+});
+
+closeModalBtn?.addEventListener('click', () => {
+  modalBackdrop?.classList.add('hidden');
+});
+
+navTabs.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    if (state.activeTab === tab && drawer && !drawer.classList.contains('hidden')) {
+      drawer.classList.add('hidden');
+      btn.classList.remove('active');
+      state.activeTab = null;
+      return;
+    }
+
+    state.activeTab = tab;
+    navTabs.forEach((b) => b.classList.toggle('active', b === btn));
+    if (drawerTitle) drawerTitle.textContent = tab[0].toUpperCase() + tab.slice(1);
+    drawer?.classList.remove('hidden');
+    renderDrawerContent();
+  });
+});
+
+closeDrawerBtn?.addEventListener('click', () => {
+  drawer?.classList.add('hidden');
+  navTabs.forEach((b) => b.classList.remove('active'));
+  state.activeTab = null;
+});
+
+function awardSkillXp(skillName, baseAmount) {
+  const skillObj = state.skills.find((s) => s.name === skillName);
+  if (!skillObj) return;
+  const ringMult = 1 + (state.gear.ringTier - 1) * 0.1;
+  const amount = Math.round(baseAmount * ringMult);
+  skillObj.xp += amount;
+  skillObj.totalXp += amount;
+  while (skillObj.xp >= skillObj.lv * 100 && skillObj.lv < skillObj.maxLv) {
+    skillObj.xp -= skillObj.lv * 100;
+    skillObj.lv += 1;
+    state.totalSkillLv += 1;
+    addChat('World', `${skillObj.name} leveled up to Lv ${skillObj.lv}!`);
+  }
+}
+
+setInterval(() => {
+  for (const node of state.nodes) {
+    if (node.respawnSec > 0) {
+      node.respawnSec -= 1;
+      if (node.respawnSec <= 0) {
+        node.charges = rollDepletionCharges();
+      }
+    }
+  }
+
+  if (state.mob.respawnSec > 0) {
+    state.mob.respawnSec -= 1;
+    if (state.mob.respawnSec <= 0) {
+      state.mob.hp = state.mob.maxHp;
+    }
+  }
+
+  if (state.running) {
+    const { area } = getCurrentArea();
+    const isGathering = state.actionName === 'Mining' || state.actionName === 'Woodcutting';
+
+    if (isGathering) {
+      let node = state.nodes.find((n) => n.id === state.targetNodeId && n.areaId === area.id);
+      if (!node || node.charges <= 0 || node.respawnSec > 0) {
+        node = pickClosestAvailableNode(area.id, state.actionName);
+      }
+
+      if (node && node.charges > 0 && node.respawnSec <= 0) {
+        // Invisible radius check: only gather if node is within GATHER_RADIUS of the player
+        if (distToPlayer(node) > GATHER_RADIUS) {
+          if (!state.player.moving) {
+            walkNextTo(node, 42);
+          }
+        } else {
+          const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
+          const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
+          const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
+
+          node.charges -= 1;
+          addItemToBag(node.item, yieldQty);
+          spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
+          awardSkillXp(state.actionName, xpGain);
+
+          if (node.charges <= 0) {
+            node.respawnSec = node.respawnTime || 5;
+            addChat('Near', `${node.label} depleted! Switching target...`);
+            const nextNode = pickClosestAvailableNode(area.id, state.actionName);
+            if (nextNode && distToPlayer(nextNode) > GATHER_RADIUS) {
+              walkNextTo(nextNode, 42);
+            }
+          }
+        }
+      } else {
+        spawnPopup('Waiting for respawn...', '#94a3b8');
+      }
+    } else if (state.mob.respawnSec <= 0) {
+      // Invisible radius check: only combat if mob is within active combat style radius
+      const combatRadius = getCombatRadius();
+      if (distToPlayer(state.mob) > combatRadius) {
+        if (!state.player.moving) {
+          walkNextTo(state.mob, combatRadius - 25);
+        }
+      } else {
+        const { hitBonus } = getGearStats();
+        const baseDmg = 6 + hitBonus + Math.floor(state.combatLv * 0.8);
+        let dmg = baseDmg;
+        let empoweredMagic = false;
+
+        if (state.combatStyle === 'Magic') {
+          if ((state.bag['Rune Essence'] || 0) > 0) {
+            state.bag['Rune Essence'] -= 1;
+            dmg = Math.round(baseDmg * 1.5);
+            empoweredMagic = true;
+          }
+          spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#38bdf8');
+        } else if (state.combatStyle === 'Range') {
+          spawnProjectile(state.player.x, state.player.y - 10, state.mob.x, state.mob.y, '#4ade80');
+        }
+
+        state.mob.hp = Math.max(0, state.mob.hp - dmg);
+        const weaponTier = state.gear.weaponTier;
+        const combatXpGain = 22 + (weaponTier - 1) * 14 + (empoweredMagic ? 12 : 0);
+        state.combatXp += combatXpGain;
+        awardSkillXp('Combat', combatXpGain);
+
+        if (state.combatStyle === 'Magic') {
+          awardSkillXp('Magic', empoweredMagic ? 26 : 14);
+        } else if (state.combatStyle === 'Range') {
+          awardSkillXp('Range', 20);
+        }
+
+        if (state.actionName === 'Bounty Hunt') {
+          awardSkillXp('Slayer', 15 + (weaponTier - 1) * 8);
+        }
+
+        spawnPopup(`-${dmg} (${state.combatStyle})`, '#f87171', state.mob.x, state.mob.y - 34);
+
+        if (state.mob.hp <= 0) {
+          const goldDrop = 8 + weaponTier * 4;
+          const dropItem = Math.random() < 0.6 ? 'Rune Essence' : 'Copper Ore';
+          const dropQty = 1 + Math.floor(weaponTier / 3);
+          state.gold += goldDrop;
+          addItemToBag(dropItem, dropQty);
+          state.mob.respawnSec = 4;
+          spawnPopup(`+${goldDrop}g • +${dropQty} ${dropItem}`, '#e5b84b');
+          addChat('Near', `Defeated ${state.mob.name}! Loot: ${goldDrop}g & ${dropQty}x ${dropItem}.`);
+        }
+
+        if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
+          state.combatXp -= state.combatLv * 100;
+          state.combatLv += 1;
+          addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
+        }
+      }
+    } else {
+      spawnPopup(`Mob respawning (${state.mob.respawnSec}s)...`, '#94a3b8');
+    }
+
+    saveProgress();
+    syncHud();
+  }
+}, 1000);
+
+let lastFrameMs = performance.now();
+
+function loop(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+  lastFrameMs = nowMs;
+
+  if (state.player.moving) {
+    const dx = state.player.targetX - state.player.x;
+    const dy = state.player.targetY - state.player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 3) {
+      state.player.x = state.player.targetX;
+      state.player.y = state.player.targetY;
+      state.player.moving = false;
+      syncHud();
+    } else {
+      const step = Math.min(dist, PLAYER_SPEED * dt);
+      state.player.x += (dx / dist) * step;
+      state.player.y += (dy / dist) * step;
+    }
+  }
+
+  drawField(nowMs);
+  requestAnimationFrame(loop);
+}
+
+syncHud();
+requestAnimationFrame(loop);

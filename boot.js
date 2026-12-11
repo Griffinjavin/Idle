@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v19';
+const SAVE_KEY = 'idlemmo_save_v20';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v19',
   'idlemmo_save_v18',
   'idlemmo_save_v17',
   'idlemmo_save_v16',
@@ -413,7 +414,7 @@ const state = {
   combatStyle: 'Melee',
   combatLv: 1,
   combatXp: 0,
-  totalSkillLv: 12,
+  totalSkillLv: 11,
   hp: 100,
   maxHp: 100,
   gold: 100,
@@ -501,7 +502,9 @@ function distToPlayer(entity) {
   return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
 }
 
+// Fishing spots let players stay put at their bank/pier spot without walking between ripples
 function isNextToNode(node) {
+  if (node?.kind === 'fish') return true;
   return distToPlayer(node) <= NEXT_TO_GATHER_DIST;
 }
 
@@ -514,6 +517,10 @@ function isNextToMob(mob) {
 }
 
 function walkNextTo(entity, stopDist = STAND_NEXT_STOP_DIST) {
+  if (entity?.kind === 'fish') {
+    state.player.moving = false;
+    return;
+  }
   const dx = entity.x - state.player.x;
   const dy = entity.y - state.player.y;
   const dist = Math.hypot(dx, dy);
@@ -1148,7 +1155,8 @@ function syncHud() {
         const pool = getNodesWithPersonalState(area.id, state.actionName);
         const target = pool.find((n) => n.id === state.targetNodeId);
         if (!target || target.charges <= 0 || target.respawnSec > 0) {
-          activeStatus.textContent = 'Finding next node...';
+          activeStatus.textContent =
+            state.actionName === 'Fishing' ? 'Waiting on line...' : 'Finding next node...';
         } else if (!isNextToNode(target)) {
           activeStatus.textContent = 'Walking next to node...';
         } else {
@@ -1302,10 +1310,9 @@ function drawFishSpot25D(ctx, x, y, timeSec, node = null, isTarget = false) {
   ctx.translate(x, y);
 
   const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
-  const inReach = node && isNextToNode(node);
 
   if (isTarget && !depleted) {
-    ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
+    ctx.strokeStyle = '#22d3ee';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2);
@@ -1490,7 +1497,6 @@ canvas?.addEventListener('pointerup', (e) => {
   const isDoubleTap = now - lastTapMs < 350;
   lastTapMs = now;
 
-  // Single tap on a nearby node or mob selects it as target and walks next to it
   if (!area.safe) {
     if (area.action === 'Woodcutting' || area.action === 'Mining' || area.action === 'Fishing') {
       const pool = getNodesWithPersonalState(area.id, area.action);
@@ -1499,7 +1505,7 @@ canvas?.addEventListener('pointerup', (e) => {
         state.targetNodeId = tapped.id;
         state.running = true;
         state.actionName = area.action;
-        if (!isNextToNode(tapped)) {
+        if (tapped.kind !== 'fish' && !isNextToNode(tapped)) {
           walkNextTo(tapped, STAND_NEXT_STOP_DIST);
         }
         syncHud();
@@ -1631,7 +1637,7 @@ function drawField(nowMs = performance.now()) {
       const spots = getNodesWithPersonalState(area.id, 'Fishing');
       spots.forEach((f) => {
         const isTarget = state.running && state.targetNodeId === f.id;
-        if (isTarget && f.charges > 0 && f.respawnSec <= 0 && isNextToNode(f)) {
+        if (isTarget && f.charges > 0 && f.respawnSec <= 0) {
           activelySwinging = true;
         }
         drawFishSpot25D(ctx, f.x, f.y, timeSec, f, isTarget);
@@ -1714,7 +1720,7 @@ primaryBtn?.addEventListener('click', () => {
         if (pNode.charges <= 0 && pNode.respawnSec <= 0) {
           pNode.charges = rollDepletionCharges();
         }
-        if (!isNextToNode(nextNode)) {
+        if (nextNode.kind !== 'fish' && !isNextToNode(nextNode)) {
           walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
         }
       }
@@ -1878,13 +1884,16 @@ setInterval(() => {
             pNode.respawnSec = node.respawnTime || 5;
             addChat('Near', `${node.label} depleted! Moving to next...`);
             const nextNode = pickClosestAvailableNode(area.id, state.actionName, node.id);
-            if (nextNode && nextNode.charges > 0 && nextNode.respawnSec <= 0) {
+            if (nextNode && nextNode.kind !== 'fish' && nextNode.charges > 0 && nextNode.respawnSec <= 0) {
               walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
             }
           }
         }
       } else {
-        spawnPopup('Waiting for personal respawn...', '#94a3b8');
+        spawnPopup(
+          state.actionName === 'Fishing' ? 'Waiting for fish to bite...' : 'Waiting for personal respawn...',
+          '#94a3b8'
+        );
       }
     } else if (state.mob.respawnSec <= 0) {
       if (!isNextToMob(state.mob)) {
@@ -1924,7 +1933,6 @@ setInterval(() => {
 
         spawnPopup(`-${dmg} (${state.combatStyle})`, '#f87171', state.mob.x, state.mob.y - 34);
 
-        // Enemy counter-attack when still alive, followed by auto-eat check
         if (state.mob.hp > 0) {
           const mobHit = Math.max(1, (state.mob.atk || 6) - Math.floor(defenseBonus * 0.4));
           state.hp = Math.max(0, state.hp - mobHit);

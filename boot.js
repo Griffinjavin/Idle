@@ -80,8 +80,8 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v13';
-const PREV_SAVE_KEY = 'idlemmo_save_v12';
+const SAVE_KEY = 'idlemmo_save_v14';
+const PREV_SAVE_KEYS = ['idlemmo_save_v13', 'idlemmo_save_v12'];
 const WORLD_SIZE = 1200;
 const PLAYER_SPEED = 165;
 const MIN_ZOOM = 0.65;
@@ -101,17 +101,16 @@ const TIER_NAMES = [
 
 const SKILL_UNLOCKS = {
   Mining: [
-    { lv: 1, name: 'Rune Essence Rock & Copper Vein (T1 Pickaxe)' },
-    { lv: 15, name: 'Iron Crag Nodes (T2 Pickaxe)' },
+    { lv: 1, name: 'Rune Essence Rock & Copper Vein (Sunveil Quarry)' },
+    { lv: 10, name: 'Iron Crag Veins & Pure Rune Essence (Iron Crag)' },
     { lv: 35, name: 'Silver & Coal Seams (T3 Pickaxe)' },
-    { lv: 55, name: 'Mithril & Pure Essence (T4–T5 Pickaxe)' },
+    { lv: 55, name: 'Mithril & Dense Essence (T4–T5 Pickaxe)' },
     { lv: 80, name: 'Adamantite & Starlight Ore (T6–T7 Pickaxe)' },
     { lv: 105, name: 'Dragonic & Aetherite Veins (T8 Pickaxe)' }
   ],
   Woodcutting: [
-    { lv: 1, name: 'Oak & Pine Trees (T1 Hatchet)' },
-    { lv: 15, name: 'Willow & Birch Groves (T2 Hatchet)' },
-    { lv: 35, name: 'Maple & Teak Timber (T3 Hatchet)' },
+    { lv: 1, name: 'Oak & Willow Groves (Whisper Woods)' },
+    { lv: 25, name: 'Maple & Teak Timber (T2–T3 Hatchet)' },
     { lv: 55, name: 'Yew & Mahogany (T4–T5 Hatchet)' },
     { lv: 80, name: 'Magic & Elderwood (T6–T7 Hatchet)' },
     { lv: 105, name: 'Spirit & Sunveil Ancient Trees (T8 Hatchet)' }
@@ -143,7 +142,7 @@ const SKILL_UNLOCKS = {
     { lv: 100, name: 'Elder Dragons & World Bounty Targets' }
   ],
   Smithing: [
-    { lv: 1, name: 'T1 Copper Bars, Blades & Pickaxes' },
+    { lv: 1, name: 'T1 Copper Blades, Armor & Pickaxes' },
     { lv: 20, name: 'T2 Iron Plate & Hatchets' },
     { lv: 50, name: 'T3–T4 Alloy Weapons & Armor' },
     { lv: 95, name: 'T7–T8 Masterwork Forging' }
@@ -167,7 +166,7 @@ const SKILL_UNLOCKS = {
     { lv: 110, name: 'Abyssal Leviathan' }
   ],
   Crafting: [
-    { lv: 1, name: 'Rune Essence Pouches & T1 Leather' },
+    { lv: 1, name: 'Rune Essence Rings & Off-Hand Focus' },
     { lv: 30, name: 'Runic Talismans & T2 Studded Hide' },
     { lv: 70, name: 'Arcane Robes & Gem Amulets' },
     { lv: 110, name: 'T8 Astral Vestments' }
@@ -220,9 +219,9 @@ const ZONES = [
         name: 'Iron Crag',
         safe: false,
         action: 'Mining',
-        ground: '#20252e',
-        turf: '#2b323d',
-        path: '#52493c',
+        ground: '#1b2029',
+        turf: '#262d38',
+        path: '#4b4338',
         accent: '#94a3b8'
       },
       {
@@ -271,9 +270,12 @@ const state = {
   gold: 100,
   zoom: 1,
   gear: {
+    weaponTier: 1,
+    armorTier: 1,
+    offhandTier: 1,
+    ringTier: 1,
     pickaxeTier: 1,
-    hatchetTier: 1,
-    weaponTier: 1
+    hatchetTier: 1
   },
   player: {
     x: 600,
@@ -289,12 +291,20 @@ const state = {
   },
   skills: createDefaultSkills(),
   nodes: [
-    { id: 'node_a', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
-    { id: 'node_b', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', color: '#d97706', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
-    { id: 'node_c', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 540, y: 690 },
-    { id: 'tree_a', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', color: '#2e7d4b', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
-    { id: 'tree_b', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', color: '#1f5c36', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
-    { id: 'tree_c', kind: 'tree', label: 'Elder Oak', item: 'Oak Logs', color: '#38b26f', charges: rollDepletionCharges(), respawnSec: 0, x: 665, y: 690 }
+    // Sunveil Quarry nodes
+    { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
+    { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, respawnTime: 5, color: '#d97706', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
+    { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 540, y: 690 },
+
+    // Iron Crag higher-tier nodes
+    { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, respawnTime: 7, color: '#94a3b8', charges: rollDepletionCharges(), respawnSec: 0, x: 520, y: 550 },
+    { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', charges: rollDepletionCharges(), respawnSec: 0, x: 690, y: 565 },
+    { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', charges: rollDepletionCharges(), respawnSec: 0, x: 550, y: 695 },
+
+    // Whisper Woods trees
+    { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
+    { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
+    { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Elder Oak', item: 'Oak Logs', xp: 32, respawnTime: 4, color: '#38b26f', charges: rollDepletionCharges(), respawnSec: 0, x: 665, y: 690 }
   ],
   mob: {
     x: 615,
@@ -312,7 +322,7 @@ const state = {
     { x: 350, y: 590, s: 0.9 },
     { x: 840, y: 600, s: 1.05 }
   ],
-  targetNodeId: 'node_a',
+  targetNodeId: 'sq_rock_a',
   activeTab: null,
   projectiles: [],
   popups: []
@@ -351,7 +361,13 @@ function saveProgress() {
 
 function loadProgress() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(PREV_SAVE_KEY);
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      for (const k of PREV_SAVE_KEYS) {
+        raw = localStorage.getItem(k);
+        if (raw) break;
+      }
+    }
     if (!raw) return;
     const saved = JSON.parse(raw);
     if (saved.zoneId) state.zoneId = saved.zoneId;
@@ -363,7 +379,7 @@ function loadProgress() {
     if (typeof saved.combatXp === 'number') state.combatXp = saved.combatXp;
     if (typeof saved.gold === 'number') state.gold = saved.gold;
     if (saved.gear) state.gear = { ...state.gear, ...saved.gear };
-    if (saved.bag) state.bag = { ...saved.bag };
+    if (saved.bag) state.bag = { ...state.bag };
     if (Array.isArray(saved.skills)) {
       state.skills = createDefaultSkills().map((def) => {
         const match = saved.skills.find((s) => s.name === def.name);
@@ -445,71 +461,122 @@ function getUpgradeCost(currentTier) {
   return currentTier * 4;
 }
 
+function getGearStats() {
+  const hitBonus = state.gear.weaponTier * 4 + (state.gear.offhandTier - 1) * 3;
+  const defenseBonus = state.gear.armorTier * 5 + (state.gear.offhandTier - 1) * 2;
+  const xpBoostPct = (state.gear.ringTier - 1) * 10;
+  return { hitBonus, defenseBonus, xpBoostPct };
+}
+
+const UPGRADE_RECIPES = {
+  weaponTier: {
+    label: 'Runic Blade',
+    skill: 'Crafting',
+    mats: (c) => [
+      ['Rune Essence', c],
+      ['Copper Ore', c]
+    ]
+  },
+  armorTier: {
+    label: 'Plate Armor',
+    skill: 'Smithing',
+    mats: (c) => [
+      ['Copper Ore', c],
+      ['Iron Ore', Math.max(0, c - 4)]
+    ]
+  },
+  offhandTier: {
+    label: 'Arcane Focus',
+    skill: 'Crafting',
+    mats: (c) => [
+      ['Rune Essence', c],
+      ['Willow Logs', Math.max(0, c - 4)]
+    ]
+  },
+  ringTier: {
+    label: 'Runic Ring',
+    skill: 'Crafting',
+    mats: (c) => [
+      ['Rune Essence', c],
+      ['Oak Logs', c]
+    ]
+  },
+  pickaxeTier: {
+    label: 'Pickaxe',
+    skill: 'Smithing',
+    mats: (c) => [
+      ['Copper Ore', c],
+      ['Oak Logs', c]
+    ]
+  },
+  hatchetTier: {
+    label: 'Hatchet',
+    skill: 'Smithing',
+    mats: (c) => [
+      ['Copper Ore', c],
+      ['Oak Logs', c]
+    ]
+  }
+};
+
+function getRecipeCostText(slot, currentTier) {
+  const recipe = UPGRADE_RECIPES[slot];
+  if (!recipe) return '';
+  const c = getUpgradeCost(currentTier);
+  const parts = recipe
+    .mats(c)
+    .filter(([, qty]) => qty > 0)
+    .map(([name, qty]) => `${qty} ${name}`);
+  return `Cost: ${parts.join(' + ')}`;
+}
+
 function upgradeGear(slot) {
   const currentTier = state.gear[slot];
-  if (currentTier >= 8) {
+  const recipe = UPGRADE_RECIPES[slot];
+  if (!recipe || currentTier >= 8) {
     addChat('World', 'Already at max Tier 8!');
     return;
   }
-  const cost = getUpgradeCost(currentTier);
+  const c = getUpgradeCost(currentTier);
+  const reqs = recipe.mats(c).filter(([, qty]) => qty > 0);
 
-  if (slot === 'pickaxeTier') {
-    const ore = state.bag['Copper Ore'] || 0;
-    const logs = state.bag['Oak Logs'] || 0;
-    if (ore < cost || logs < cost) {
-      addChat('World', `Need ${cost} Copper Ore & ${cost} Oak Logs to forge T${currentTier + 1} Pickaxe.`);
+  for (const [mat, qty] of reqs) {
+    if ((state.bag[mat] || 0) < qty) {
+      addChat('World', `Missing materials (${getRecipeCostText(slot, currentTier)}).`);
       return;
     }
-    state.bag['Copper Ore'] -= cost;
-    state.bag['Oak Logs'] -= cost;
-    state.gear.pickaxeTier += 1;
-    awardSkillXp('Smithing', 45 * currentTier);
-    addChat('World', `Forged ${getTierLabel(state.gear.pickaxeTier)} Pickaxe!`);
-  } else if (slot === 'hatchetTier') {
-    const ore = state.bag['Copper Ore'] || 0;
-    const logs = state.bag['Oak Logs'] || 0;
-    if (ore < cost || logs < cost) {
-      addChat('World', `Need ${cost} Copper Ore & ${cost} Oak Logs to forge T${currentTier + 1} Hatchet.`);
-      return;
-    }
-    state.bag['Copper Ore'] -= cost;
-    state.bag['Oak Logs'] -= cost;
-    state.gear.hatchetTier += 1;
-    awardSkillXp('Smithing', 45 * currentTier);
-    addChat('World', `Forged ${getTierLabel(state.gear.hatchetTier)} Hatchet!`);
-  } else if (slot === 'weaponTier') {
-    const essence = state.bag['Rune Essence'] || 0;
-    const ore = state.bag['Copper Ore'] || 0;
-    if (essence < cost || ore < cost) {
-      addChat('World', `Need ${cost} Rune Essence & ${cost} Copper Ore to craft T${currentTier + 1} Blade.`);
-      return;
-    }
-    state.bag['Rune Essence'] -= cost;
-    state.bag['Copper Ore'] -= cost;
-    state.gear.weaponTier += 1;
-    awardSkillXp('Crafting', 50 * currentTier);
-    addChat('World', `Crafted ${getTierLabel(state.gear.weaponTier)} Runic Blade!`);
   }
 
+  for (const [mat, qty] of reqs) {
+    state.bag[mat] -= qty;
+  }
+
+  state.gear[slot] += 1;
+  awardSkillXp(recipe.skill, 45 * currentTier);
+  addChat('World', `Upgraded ${recipe.label} to ${getTierLabel(state.gear[slot])}!`);
   saveProgress();
   syncHud();
 }
 
-function getAreaNodePool(action) {
-  if (action === 'Woodcutting') {
-    return state.nodes.filter((n) => n.kind === 'tree');
-  }
-  return state.nodes.filter((n) => n.kind === 'rock');
+function getAreaNodePool(areaId, action) {
+  const kind = action === 'Woodcutting' ? 'tree' : 'rock';
+  const areaNodes = state.nodes.filter((n) => n.areaId === areaId && n.kind === kind);
+  if (areaNodes.length > 0) return areaNodes;
+  return state.nodes.filter((n) => n.kind === kind);
 }
 
-function pickNextAvailableNode(action) {
-  const pool = getAreaNodePool(action);
+function pickNextAvailableNode(areaId, action) {
+  const pool = getAreaNodePool(areaId, action);
   const ready = pool.find((n) => n.charges > 0 && n.respawnSec <= 0);
   if (ready) {
     state.targetNodeId = ready.id;
     return ready;
   }
-  return pool[0] || null;
+  if (pool[0]) {
+    state.targetNodeId = pool[0].id;
+    return pool[0];
+  }
+  return null;
 }
 
 function walkTo(wx, wy) {
@@ -644,8 +711,19 @@ function updateSkillsViewInPlace() {
   drawerBody.scrollTop = savedScroll;
 }
 
-function renderForgeCard(title, slot, currentTier, costText) {
+function renderPaperdollSlot(slotLabel, gearName, bonusText) {
+  return `
+    <div style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;">
+      <div style="font-size:10px;text-transform:uppercase;color:#94a3b8;font-weight:700;">${slotLabel}</div>
+      <div style="font-size:12px;font-weight:700;color:#e5b84b;margin-top:2px;">${gearName}</div>
+      <div style="font-size:10px;color:#38b26f;margin-top:1px;">${bonusText}</div>
+    </div>
+  `;
+}
+
+function renderForgeCard(title, slot, currentTier) {
   const isMax = currentTier >= 8;
+  const costText = getRecipeCostText(slot, currentTier);
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#1b2532;border:1px solid #2c3b4e;margin-top:6px;">
       <div>
@@ -671,17 +749,34 @@ function renderDrawerContent() {
 
   if (state.activeTab === 'home') {
     const { zone, area } = getCurrentArea();
-    const pickCost = getUpgradeCost(state.gear.pickaxeTier);
-    const hatchetCost = getUpgradeCost(state.gear.hatchetTier);
-    const weaponCost = getUpgradeCost(state.gear.weaponTier);
+    const { hitBonus, defenseBonus, xpBoostPct } = getGearStats();
+    const pickYield = 1 + Math.floor((state.gear.pickaxeTier - 1) / 3);
+    const axeYield = 1 + Math.floor((state.gear.hatchetTier - 1) / 3);
 
     drawerBody.innerHTML = `
-      <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}/250</strong> (${state.combatStyle}) • Gold: <strong>${state.gold}g</strong></p>
-      <p class="sub-text">Location: <strong>${zone.name}</strong> — ${area.name}</p>
-      <div style="margin-top:8px;font-weight:700;font-size:12px;color:#e5b84b;">Smithing & Runic Forge (T1–T8)</div>
-      ${renderForgeCard('Pickaxe', 'pickaxeTier', state.gear.pickaxeTier, `Cost: ${pickCost} Copper Ore + ${pickCost} Oak Logs`)}
-      ${renderForgeCard('Hatchet', 'hatchetTier', state.gear.hatchetTier, `Cost: ${hatchetCost} Copper Ore + ${hatchetCost} Oak Logs`)}
-      ${renderForgeCard('Runic Blade', 'weaponTier', state.gear.weaponTier, `Cost: ${weaponCost} Rune Essence + ${weaponCost} Copper Ore`)}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span class="sub-text">Combat Lv <strong>${state.combatLv}/250</strong> (${state.combatStyle})</span>
+        <span class="sub-text">Gold: <strong style="color:#e5b84b;">${state.gold}g</strong></span>
+      </div>
+      <div class="sub-text" style="margin-bottom:8px;">Zone: <strong>${zone.name}</strong> — ${area.name}</div>
+
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-bottom:6px;">Equipped Gear & Paperdoll</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;">
+        ${renderPaperdollSlot('Main-Hand', `${getTierLabel(state.gear.weaponTier)} Blade`, `+${hitBonus} Hit Power`)}
+        ${renderPaperdollSlot('Armor', `${getTierLabel(state.gear.armorTier)} Plate`, `+${defenseBonus} Defense`)}
+        ${renderPaperdollSlot('Off-Hand', `${getTierLabel(state.gear.offhandTier)} Focus`, `+${(state.gear.offhandTier - 1) * 3} Magic/Range`)}
+        ${renderPaperdollSlot('Ring', `${getTierLabel(state.gear.ringTier)} Ring`, `+${xpBoostPct}% Global XP`)}
+        ${renderPaperdollSlot('Pickaxe', `${getTierLabel(state.gear.pickaxeTier)} Pickaxe`, `${pickYield}x Ore Yield`)}
+        ${renderPaperdollSlot('Hatchet', `${getTierLabel(state.gear.hatchetTier)} Hatchet`, `${axeYield}x Log Yield`)}
+      </div>
+
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;">Smithing & Runic Forge (T1–T8)</div>
+      ${renderForgeCard('Runic Blade', 'weaponTier', state.gear.weaponTier)}
+      ${renderForgeCard('Plate Armor', 'armorTier', state.gear.armorTier)}
+      ${renderForgeCard('Arcane Focus', 'offhandTier', state.gear.offhandTier)}
+      ${renderForgeCard('Runic Ring', 'ringTier', state.gear.ringTier)}
+      ${renderForgeCard('Pickaxe', 'pickaxeTier', state.gear.pickaxeTier)}
+      ${renderForgeCard('Hatchet', 'hatchetTier', state.gear.hatchetTier)}
     `;
 
     drawerBody.querySelectorAll('[data-upgrade]').forEach((btn) => {
@@ -694,30 +789,27 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'market') {
     drawerBody.innerHTML = `
       <p class="sub-text">Gold Balance: <strong>${state.gold}g</strong></p>
-      <button id="sell-essence-btn" type="button" style="margin-top:8px;margin-right:8px;padding:8px 12px;border:none;border-radius:8px;background:#38bdf8;color:#071926;font-weight:700;">Sell 1x Rune Essence (+12g)</button>
-      <button id="sell-log-btn" type="button" style="margin-top:8px;padding:8px 12px;border:none;border-radius:8px;background:#e5b84b;color:#111;font-weight:700;">Sell 1x Oak Logs (+15g)</button>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+        <button data-sell="Rune Essence" data-price="12" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38bdf8;color:#071926;font-weight:700;font-size:12px;">Sell Rune Essence (+12g)</button>
+        <button data-sell="Oak Logs" data-price="15" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#e5b84b;color:#111;font-weight:700;font-size:12px;">Sell Oak Logs (+15g)</button>
+        <button data-sell="Willow Logs" data-price="22" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#38b26f;color:#071926;font-weight:700;font-size:12px;">Sell Willow Logs (+22g)</button>
+        <button data-sell="Iron Ore" data-price="28" type="button" style="padding:8px 10px;border:none;border-radius:8px;background:#94a3b8;color:#0f172a;font-weight:700;font-size:12px;">Sell Iron Ore (+28g)</button>
+      </div>
     `;
-    document.getElementById('sell-essence-btn')?.addEventListener('click', () => {
-      if ((state.bag['Rune Essence'] || 0) > 0) {
-        state.bag['Rune Essence'] -= 1;
-        state.gold += 12;
-        saveProgress();
-        addChat('World', 'Sold 1x Rune Essence for 12g.');
-        renderDrawerContent();
-      } else {
-        addChat('World', 'No Rune Essence left to sell.');
-      }
-    });
-    document.getElementById('sell-log-btn')?.addEventListener('click', () => {
-      if ((state.bag['Oak Logs'] || 0) > 0) {
-        state.bag['Oak Logs'] -= 1;
-        state.gold += 15;
-        saveProgress();
-        addChat('World', 'Sold 1x Oak Logs for 15g.');
-        renderDrawerContent();
-      } else {
-        addChat('World', 'No Oak Logs left to sell.');
-      }
+    drawerBody.querySelectorAll('[data-sell]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = btn.dataset.sell;
+        const price = Number(btn.dataset.price);
+        if ((state.bag[item] || 0) > 0) {
+          state.bag[item] -= 1;
+          state.gold += price;
+          saveProgress();
+          addChat('World', `Sold 1x ${item} for ${price}g.`);
+          renderDrawerContent();
+        } else {
+          addChat('World', `No ${item} left to sell.`);
+        }
+      });
     });
   } else if (state.activeTab === 'menu') {
     drawerBody.innerHTML = `
@@ -742,7 +834,7 @@ function renderDrawerContent() {
     });
     document.getElementById('wipe-save-btn')?.addEventListener('click', () => {
       localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(PREV_SAVE_KEY);
+      for (const k of PREV_SAVE_KEYS) localStorage.removeItem(k);
       location.reload();
     });
   }
@@ -958,7 +1050,6 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.fillRect(-5, -5, 3, 3);
   ctx.fillRect(2, -5, 3, 3);
 
-  // Overhead HP bar
   const barW = 34;
   const hpPct = Math.max(0, Math.min(1, mob.hp / mob.maxHp));
   ctx.fillStyle = '#0f172a';
@@ -987,11 +1078,12 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking, isMoving) {
   ctx.fillRect(-6, 3 + stride * 0.4, 4.5, 8);
   ctx.fillRect(1.5, 3 - stride * 0.4, 4.5, 8);
 
-  ctx.fillStyle = '#2563eb';
+  // Armor tier tint on chestplate
+  ctx.fillStyle = state.gear.armorTier >= 6 ? '#0284c7' : state.gear.armorTier >= 3 ? '#475569' : '#2563eb';
   ctx.beginPath();
   ctx.roundRect(-8, -9, 16, 14, 4);
   ctx.fill();
-  ctx.strokeStyle = '#93c5fd';
+  ctx.strokeStyle = state.gear.armorTier >= 5 ? '#facc15' : '#93c5fd';
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
@@ -1143,12 +1235,12 @@ function drawField(nowMs = performance.now()) {
     const isWood = area.action === 'Woodcutting';
 
     if (isWood) {
-      const trees = state.nodes.filter((n) => n.kind === 'tree');
+      const trees = getAreaNodePool(area.id, 'Woodcutting');
       trees.forEach((t) => {
         drawTree25D(ctx, t.x, t.y, 1.08, t, state.running && state.targetNodeId === t.id);
       });
     } else if (!isCombat) {
-      const rocks = state.nodes.filter((n) => n.kind === 'rock');
+      const rocks = getAreaNodePool(area.id, 'Mining');
       rocks.forEach((r) => {
         drawRock25D(ctx, r.x, r.y, r, state.running && state.targetNodeId === r.id);
       });
@@ -1207,7 +1299,7 @@ primaryBtn?.addEventListener('click', () => {
     state.running = true;
     state.actionName = area.action || 'Gathering';
     if (state.actionName === 'Mining' || state.actionName === 'Woodcutting') {
-      const nextNode = pickNextAvailableNode(state.actionName);
+      const nextNode = pickNextAvailableNode(area.id, state.actionName);
       if (nextNode && nextNode.charges <= 0) {
         nextNode.charges = rollDepletionCharges();
         nextNode.respawnSec = 0;
@@ -1261,8 +1353,7 @@ mapBtn?.addEventListener('click', () => {
       resetPlayerToSpawn();
       const { area } = getCurrentArea();
       if (area.action === 'Mining' || area.action === 'Woodcutting') {
-        const pool = getAreaNodePool(area.action);
-        if (pool[0]) state.targetNodeId = pool[0].id;
+        pickNextAvailableNode(area.id, area.action);
       }
       saveProgress();
       modalBackdrop.classList.add('hidden');
@@ -1300,9 +1391,11 @@ closeDrawerBtn?.addEventListener('click', () => {
   state.activeTab = null;
 });
 
-function awardSkillXp(skillName, amount) {
+function awardSkillXp(skillName, baseAmount) {
   const skillObj = state.skills.find((s) => s.name === skillName);
   if (!skillObj) return;
+  const ringMult = 1 + (state.gear.ringTier - 1) * 0.1;
+  const amount = Math.round(baseAmount * ringMult);
   skillObj.xp += amount;
   skillObj.totalXp += amount;
   while (skillObj.xp >= skillObj.lv * 100 && skillObj.lv < skillObj.maxLv) {
@@ -1331,18 +1424,19 @@ setInterval(() => {
   }
 
   if (state.running) {
+    const { area } = getCurrentArea();
     const isGathering = state.actionName === 'Mining' || state.actionName === 'Woodcutting';
 
     if (isGathering) {
-      let node = state.nodes.find((n) => n.id === state.targetNodeId);
+      let node = state.nodes.find((n) => n.id === state.targetNodeId && n.areaId === area.id);
       if (!node || node.charges <= 0 || node.respawnSec > 0) {
-        node = pickNextAvailableNode(state.actionName);
+        node = pickNextAvailableNode(area.id, state.actionName);
       }
 
       if (node && node.charges > 0 && node.respawnSec <= 0) {
         const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
         const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
-        const xpGain = 30 + (toolTier - 1) * 12;
+        const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
 
         node.charges -= 1;
         addItemToBag(node.item, yieldQty);
@@ -1350,17 +1444,16 @@ setInterval(() => {
         awardSkillXp(state.actionName, xpGain);
 
         if (node.charges <= 0) {
-          node.respawnSec = 5;
+          node.respawnSec = node.respawnTime || 5;
           addChat('Near', `${node.label} depleted! Switching target...`);
-          const fallback = pickNextAvailableNode(state.actionName);
-          if (fallback) state.targetNodeId = fallback.id;
+          pickNextAvailableNode(area.id, state.actionName);
         }
       } else {
         spawnPopup('Waiting for respawn...', '#94a3b8');
       }
     } else if (state.mob.respawnSec <= 0) {
-      const weaponTier = state.gear.weaponTier;
-      const baseDmg = 8 + weaponTier * 4 + Math.floor(state.combatLv * 0.8);
+      const { hitBonus } = getGearStats();
+      const baseDmg = 6 + hitBonus + Math.floor(state.combatLv * 0.8);
       let dmg = baseDmg;
       let empoweredMagic = false;
 
@@ -1376,6 +1469,7 @@ setInterval(() => {
       }
 
       state.mob.hp = Math.max(0, state.mob.hp - dmg);
+      const weaponTier = state.gear.weaponTier;
       const combatXpGain = 22 + (weaponTier - 1) * 14 + (empoweredMagic ? 12 : 0);
       state.combatXp += combatXpGain;
       awardSkillXp('Combat', combatXpGain);

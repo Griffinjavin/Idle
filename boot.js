@@ -237,17 +237,14 @@ function drawTree25D(ctx, x, y, scale = 1) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  // Ground shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
   ctx.beginPath();
   ctx.ellipse(0, 6, 16, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Trunk
   ctx.fillStyle = '#5c3a21';
   ctx.fillRect(-4, -10, 8, 15);
 
-  // Layered 2.5D canopy
   ctx.fillStyle = '#1f5c36';
   ctx.beginPath();
   ctx.arc(0, -16, 15, 0, Math.PI * 2);
@@ -273,13 +270,11 @@ function drawRock25D(ctx, x, y, oreColor = '#64748b', isTarget = false) {
     ctx.stroke();
   }
 
-  // Shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.beginPath();
   ctx.ellipse(0, 6, 15, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Faceted 2.5D boulder
   ctx.fillStyle = '#475569';
   ctx.beginPath();
   ctx.moveTo(-13, 4);
@@ -290,7 +285,6 @@ function drawRock25D(ctx, x, y, oreColor = '#64748b', isTarget = false) {
   ctx.closePath();
   ctx.fill();
 
-  // Ore / Rune Essence veins
   ctx.fillStyle = oreColor;
   ctx.beginPath();
   ctx.arc(-3, -4, 3.5, 0, Math.PI * 2);
@@ -312,19 +306,16 @@ function drawMob25D(ctx, x, y, bobOffset = 0, isTarget = false) {
     ctx.stroke();
   }
 
-  // Shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.beginPath();
   ctx.ellipse(0, 9 - bobOffset, 14, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Monster body
   ctx.fillStyle = '#7f1d1d';
   ctx.beginPath();
   ctx.ellipse(0, -2, 13, 11, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Horns / crest
   ctx.fillStyle = '#fca5a5';
   ctx.beginPath();
   ctx.moveTo(-8, -10);
@@ -338,7 +329,6 @@ function drawMob25D(ctx, x, y, bobOffset = 0, isTarget = false) {
   ctx.lineTo(3, -12);
   ctx.fill();
 
-  // Glowing eyes
   ctx.fillStyle = '#fde047';
   ctx.fillRect(-5, -5, 3, 3);
   ctx.fillRect(2, -5, 3, 3);
@@ -353,18 +343,15 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking) {
   ctx.save();
   ctx.translate(x, y);
 
-  // Ground shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
   ctx.beginPath();
   ctx.ellipse(0, 12, 14, 6.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Boots / legs
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(-6, 3 + stride * 0.4, 4.5, 8);
   ctx.fillRect(1.5, 3 - stride * 0.4, 4.5, 8);
 
-  // Torso tunic / plate
   ctx.fillStyle = '#2563eb';
   ctx.beginPath();
   ctx.roundRect(-8, -9, 16, 14, 4);
@@ -373,11 +360,9 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking) {
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // Belt
   ctx.fillStyle = '#b45309';
   ctx.fillRect(-8, 1, 16, 3);
 
-  // Weapon / tool arm
   ctx.save();
   ctx.translate(9, -4);
   ctx.rotate(swing);
@@ -389,19 +374,16 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking) {
   ctx.stroke();
   ctx.restore();
 
-  // Head
   ctx.fillStyle = '#f1c27d';
   ctx.beginPath();
   ctx.arc(0, -17, 7.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Hair / adventure cap
   ctx.fillStyle = '#e5b84b';
   ctx.beginPath();
   ctx.arc(0, -19.5, 7.8, Math.PI, Math.PI * 2);
   ctx.fill();
 
-  // Eyes
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-3.5, -17.5, 2, 2.5);
   ctx.fillRect(1.5, -17.5, 2, 2.5);
@@ -433,11 +415,9 @@ function drawField(nowMs = performance.now()) {
   const { area } = getCurrentArea();
   const timeSec = nowMs / 1000;
 
-  // Base terrain
   ctx.fillStyle = area.ground || '#141c24';
   ctx.fillRect(0, 0, w, h);
 
-  // Grass / turf patches
   ctx.fillStyle = area.turf || '#1c2833';
   for (let gx = 28; gx < w; gx += 76) {
     for (let gy = 148; gy < h - 85; gy += 72) {
@@ -450,7 +430,6 @@ function drawField(nowMs = performance.now()) {
   const cx = w * 0.5;
   const cy = h * 0.52;
 
-  // Dirt trail / clearing path
   ctx.strokeStyle = area.path || '#4a3d2d';
   ctx.lineWidth = 22;
   ctx.lineCap = 'round';
@@ -459,13 +438,11 @@ function drawField(nowMs = performance.now()) {
   ctx.quadraticCurveTo(cx, cy + 12, cx + 110, cy - 55);
   ctx.stroke();
 
-  // Scenery trees around border
   drawTree25D(ctx, cx - 125, cy - 75, 1.05);
   drawTree25D(ctx, cx + 128, cy - 82, 0.95);
   drawTree25D(ctx, cx - 130, cy + 55, 1);
 
   if (area.safe) {
-    // Town plaza ring & warm hearth stone
     ctx.strokeStyle = '#e5b84b';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -482,7 +459,6 @@ function drawField(nowMs = performance.now()) {
     ctx.arc(cx + 58, cy - 31, 6 + Math.sin(timeSec * 8) * 1.2, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    // Active gathering nodes & mob around clearing
     const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
     const isWood = area.action === 'Woodcutting';
 
@@ -504,10 +480,8 @@ function drawField(nowMs = performance.now()) {
     drawMob25D(ctx, cx + 4, cy - 74, mobBob, state.running && isCombat);
   }
 
-  // Player 2.5D model
   drawPlayer25D(ctx, cx, cy, timeSec, state.running);
 
-  // Floating popups
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   for (let i = state.popups.length - 1; i >= 0; i--) {

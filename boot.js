@@ -33,7 +33,7 @@ if (canvas) {
 // Compact Docked Right-Side Controls (Prevents Playfield Clutter)
 const rightHudStack = document.createElement('div');
 rightHudStack.style.cssText =
-  'position:absolute;top:12px;right:8px;z-index:16;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:44vw;';
+  'position:absolute;top:12px;right:8px;z-index:16;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:46vw;';
 
 const zoomBar = document.createElement('div');
 zoomBar.style.cssText =
@@ -57,6 +57,36 @@ zoomInBtn.style.cssText =
   'width:22px;height:22px;border-radius:5px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:13px;line-height:1;';
 
 zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
+
+// Explicit Activity Selector (No Map-Locked Action Tabs)
+const activityBar = document.createElement('div');
+activityBar.style.cssText =
+  'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;background:rgba(15,23,42,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:3px;';
+
+const SELECTABLE_ACTIVITIES = ['Woodcutting', 'Mining', 'Fishing', 'Combat'];
+const activityBtns = {};
+
+for (const act of SELECTABLE_ACTIVITIES) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = act === 'Woodcutting' ? 'Chop' : act;
+  b.style.cssText =
+    'padding:3px 6px;border-radius:5px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
+  b.addEventListener('click', () => {
+    state.selectedActivity = act;
+    if (state.running) {
+      state.running = false;
+      state.actionName = null;
+      state.gatherProgressMs = 0;
+    }
+    updateActivityButtons();
+    saveProgress();
+    syncHud();
+    addChat('Near', `Selected activity: ${act}. Tap Start or tap a target.`);
+  });
+  activityBtns[act] = b;
+  activityBar.appendChild(b);
+}
 
 const styleBar = document.createElement('div');
 styleBar.style.cssText =
@@ -120,11 +150,12 @@ quickPotBtn.style.cssText =
   'padding:3px 6px;border-radius:5px;border:1px solid #f43f5e;background:#4c0519;color:#fda4af;font-weight:700;font-size:10px;';
 
 quickUseBar.append(quickFoodBtn, quickPotBtn);
-rightHudStack.append(zoomBar, styleBar, abilityBar, quickUseBar);
+rightHudStack.append(zoomBar, activityBar, styleBar, abilityBar, quickUseBar);
 worldStage?.appendChild(rightHudStack);
 
-const SAVE_KEY = 'idlemmo_save_v32';
+const SAVE_KEY = 'idlemmo_save_v33';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v32',
   'idlemmo_save_v31',
   'idlemmo_save_v30',
   'idlemmo_save_v29',
@@ -754,32 +785,33 @@ const SKILL_UNLOCKS = {
   ]
 };
 
+// Maps no longer lock a fixed skill/attack tab; players pick what they want to do
 const ZONES = [
   {
     id: 'sunveil_crossing',
     name: 'Sunveil Crossing',
     subAreas: [
-      { id: 'sunveil_town', name: 'Sunveil Town', tierRange: 'Safe', safe: true, action: null, ground: '#1d3126', turf: '#253d30', path: '#5c4b36', accent: '#e5b84b' },
-      { id: 'whisper_woods', name: 'Whisper Woods', tierRange: 'T1–T5', safe: false, action: 'Woodcutting', ground: '#16291f', turf: '#1f382b', path: '#4f412e', accent: '#38b26f' },
-      { id: 'sunveil_quarry', name: 'Sunveil Quarry', tierRange: 'T1–T3', safe: false, action: 'Mining', ground: '#222730', turf: '#2c333f', path: '#4a453e', accent: '#60a5fa' },
-      { id: 'sunveil_creek', name: 'Sunveil Creek', tierRange: 'T1–T6', safe: false, action: 'Fishing', ground: '#132736', turf: '#1b364a', path: '#4b4437', accent: '#22d3ee' }
+      { id: 'sunveil_town', name: 'Sunveil Town', tierRange: 'Safe', safe: true, ground: '#1d3126', turf: '#253d30', path: '#5c4b36', accent: '#e5b84b' },
+      { id: 'whisper_woods', name: 'Whisper Woods', tierRange: 'T1–T5', safe: false, ground: '#16291f', turf: '#1f382b', path: '#4f412e', accent: '#38b26f' },
+      { id: 'sunveil_quarry', name: 'Sunveil Quarry', tierRange: 'T1–T3', safe: false, ground: '#222730', turf: '#2c333f', path: '#4a453e', accent: '#60a5fa' },
+      { id: 'sunveil_creek', name: 'Sunveil Creek', tierRange: 'T1–T6', safe: false, ground: '#132736', turf: '#1b364a', path: '#4b4437', accent: '#22d3ee' }
     ]
   },
   {
     id: 'timberline_ridge',
     name: 'Timberline Iron Ridge',
     subAreas: [
-      { id: 'iron_crag', name: 'Iron Crag', tierRange: 'T2–T5', safe: false, action: 'Mining', ground: '#1b2029', turf: '#262d38', path: '#4b4338', accent: '#94a3b8' },
-      { id: 'ridge_outpost', name: 'Ridge Slayers', tierRange: 'T5–T8', safe: false, action: 'Combat', ground: '#2b1c1c', turf: '#382424', path: '#543c32', accent: '#f87171' },
-      { id: 'titan_sanctum', name: 'Titan Sanctum', tierRange: 'T7–T8', safe: false, action: 'Combat', ground: '#24152b', turf: '#341e3d', path: '#57364c', accent: '#e879f9' }
+      { id: 'iron_crag', name: 'Iron Crag', tierRange: 'T2–T5', safe: false, ground: '#1b2029', turf: '#262d38', path: '#4b4338', accent: '#94a3b8' },
+      { id: 'ridge_outpost', name: 'Ridge Slayers', tierRange: 'T5–T8', safe: false, ground: '#2b1c1c', turf: '#382424', path: '#543c32', accent: '#f87171' },
+      { id: 'titan_sanctum', name: 'Titan Sanctum', tierRange: 'T7–T8', safe: false, ground: '#24152b', turf: '#341e3d', path: '#57364c', accent: '#e879f9' }
     ]
   },
   {
     id: 'astral_reach',
     name: 'Astral Reach',
     subAreas: [
-      { id: 'aether_spires', name: 'Aether Spires', tierRange: 'T7–T8', safe: false, action: 'Mining', ground: '#161b33', turf: '#20284a', path: '#3f4c7a', accent: '#38bdf8' },
-      { id: 'astral_nexus', name: 'Astral Nexus', tierRange: 'T8 Boss', safe: false, action: 'Combat', ground: '#241638', turf: '#342052', path: '#593b7a', accent: '#f472b6' }
+      { id: 'aether_spires', name: 'Aether Spires', tierRange: 'T7–T8', safe: false, ground: '#161b33', turf: '#20284a', path: '#3f4c7a', accent: '#38bdf8' },
+      { id: 'astral_nexus', name: 'Astral Nexus', tierRange: 'T8 Boss', safe: false, ground: '#241638', turf: '#342052', path: '#593b7a', accent: '#f472b6' }
     ]
   }
 ];
@@ -906,6 +938,7 @@ const state = {
   characterBody: 'Male',
   zoneId: 'sunveil_crossing',
   areaId: 'sunveil_town',
+  selectedActivity: 'Woodcutting',
   running: false,
   actionName: null,
   combatStyle: 'Melee',
@@ -979,13 +1012,17 @@ const state = {
     { x: 845, y: 600, s: 1.05 }
   ],
   groundDrops: [],
-  targetNodeId: 'sq_rock_a',
+  targetNodeId: null,
   lockedTarget: true,
   activeTab: null,
   projectiles: [],
   popups: [],
   offlineSummary: null
 };
+
+function isCombatModeActive() {
+  return state.actionName === 'Combat' || state.actionName === 'Bounty Hunt';
+}
 
 function assignNextSlayerTask(nextIdx = null) {
   const idx =
@@ -1068,8 +1105,7 @@ function recalculateMaxHp() {
 
 function getNodesForAreaAction(areaId, action) {
   const kind = action === 'Woodcutting' ? 'tree' : action === 'Fishing' ? 'fish' : 'rock';
-  const filtered = NODE_DEFS.filter((n) => n.areaId === areaId && n.kind === kind);
-  return filtered.length > 0 ? filtered : NODE_DEFS.filter((n) => n.kind === kind);
+  return NODE_DEFS.filter((n) => n.areaId === areaId && n.kind === kind);
 }
 
 function distToPlayer(entity) {
@@ -1100,6 +1136,17 @@ function walkNextTo(entity, stopDist = STAND_NEXT_STOP_DIST) {
   }
   const ratio = (dist - stopDist) / dist;
   walkTo(state.player.x + dx * ratio, state.player.y + dy * ratio);
+}
+
+function updateActivityButtons() {
+  for (const act of SELECTABLE_ACTIVITIES) {
+    const btn = activityBtns[act];
+    if (!btn) continue;
+    const active = state.selectedActivity === act;
+    btn.style.background = active ? '#38b26f' : '#1b2532';
+    btn.style.color = active ? '#071926' : '#94a3b8';
+    btn.style.borderColor = active ? '#4ade80' : '#384b63';
+  }
 }
 
 function updateCombatStyleButtons() {
@@ -1185,9 +1232,8 @@ quickPotBtn.addEventListener('click', () => {
 
 specialBtn.addEventListener('click', () => {
   const { area } = getCurrentArea();
-  const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
-  if (!isCombat) {
-    addChat('Near', 'Special attacks can only be used in combat zones.');
+  if (area.safe) {
+    addChat('Near', 'Leave Sunveil Town before using combat specials.');
     return;
   }
   if (state.specialCdSec > 0) {
@@ -1197,9 +1243,11 @@ specialBtn.addEventListener('click', () => {
   const mob = getActiveMob();
   if (!mob || mob.respawnSec > 0) return;
 
+  state.selectedActivity = 'Combat';
   state.running = true;
-  state.actionName = area.action === 'Combat' ? 'Combat' : 'Bounty Hunt';
+  state.actionName = 'Combat';
   state.specialCdSec = 10;
+  updateActivityButtons();
   const { hitBonus } = getGearStats();
   const specDmg = Math.round((14 + hitBonus * 1.6 + state.combatLv) * 1.85);
   mob.hp = Math.max(0, mob.hp - specDmg);
@@ -1231,6 +1279,7 @@ function saveProgress() {
       characterBody: state.characterBody,
       zoneId: state.zoneId,
       areaId: state.areaId,
+      selectedActivity: state.selectedActivity,
       running: state.running,
       actionName: state.actionName,
       combatStyle: state.combatStyle,
@@ -1349,6 +1398,9 @@ function loadProgress() {
     }
     if (saved.zoneId) state.zoneId = saved.zoneId;
     if (saved.areaId) state.areaId = saved.areaId;
+    if (saved.selectedActivity && SELECTABLE_ACTIVITIES.includes(saved.selectedActivity)) {
+      state.selectedActivity = saved.selectedActivity;
+    }
     if (typeof saved.running === 'boolean') state.running = saved.running;
     if (typeof saved.actionName === 'string' || saved.actionName === null) {
       state.actionName = saved.actionName;
@@ -1393,6 +1445,7 @@ function loadProgress() {
 }
 
 const loadedSave = loadProgress();
+updateActivityButtons();
 updateCombatStyleButtons();
 updateAbilityButtons();
 updateQuickUseButtons();
@@ -2314,7 +2367,7 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v32 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">IdleMMO v33 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Auto-Save Active</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & Drop Codex</button>
@@ -2365,11 +2418,12 @@ function renderDrawerContent() {
 
 function syncHud() {
   const { area } = getCurrentArea();
+  updateActivityButtons();
   updateQuickUseButtons();
   if (areaLabel) areaLabel.textContent = `${area.name}${area.tierRange ? ` (${area.tierRange})` : ''}`;
   if (playersHere) playersHere.textContent = 'Players here: 1';
   if (activeStatus) {
-    const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
+    const isCombat = isCombatModeActive();
     const mob = getActiveMob();
     if (state.running && state.actionName) {
       if (isCombat && mob) {
@@ -2387,7 +2441,7 @@ function syncHud() {
       } else {
         const target = resolveActiveNode(area.id, state.actionName);
         if (!target) {
-          activeStatus.textContent = state.actionName;
+          activeStatus.textContent = `No ${state.actionName} here`;
         } else {
           const nState = getNodeState(target);
           const swingMs = getNodeSwingMs(target, state.actionName);
@@ -2406,9 +2460,9 @@ function syncHud() {
     } else if (state.player.moving) {
       activeStatus.textContent = 'Walking...';
     } else if (area.safe) {
-      activeStatus.textContent = `Idle (Safe) • HP ${state.hp}/${state.maxHp}`;
+      activeStatus.textContent = `Safe • Pick activity • HP ${state.hp}/${state.maxHp}`;
     } else {
-      activeStatus.textContent = `Idle • HP ${state.hp}/${state.maxHp}`;
+      activeStatus.textContent = `Selected: ${state.selectedActivity} • HP ${state.hp}/${state.maxHp}`;
     }
   }
 
@@ -2419,8 +2473,8 @@ function syncHud() {
     } else {
       primaryBtn.disabled = false;
       primaryBtn.textContent = state.running
-        ? `Stop ${state.actionName || area.action}`
-        : `Start ${area.action || 'Action'}`;
+        ? `Stop ${state.actionName || state.selectedActivity}`
+        : `Start ${state.selectedActivity}`;
     }
   }
 
@@ -2982,11 +3036,13 @@ canvas?.addEventListener('pointerup', (e) => {
           nState.chargesLeft = rollDepletionCharges();
         }
       }
+      state.selectedActivity = nodeAction;
       state.targetNodeId = tappedNode.id;
       state.lockedTarget = true;
       state.running = true;
       state.actionName = nodeAction;
       state.gatherProgressMs = 0;
+      updateActivityButtons();
       if (!isNextToNode(tappedNode)) {
         walkNextTo(tappedNode, STAND_NEXT_STOP_DIST);
       }
@@ -3007,9 +3063,11 @@ canvas?.addEventListener('pointerup', (e) => {
         spawnPopup(`Need Combat Lv ${tappedMob.reqCombatLv}`, '#f87171', tappedMob.x, tappedMob.y - 28);
         return;
       }
+      state.selectedActivity = 'Combat';
       state.targetMobId = tappedMob.id;
       state.running = true;
-      state.actionName = area.action === 'Combat' ? 'Combat' : 'Bounty Hunt';
+      state.actionName = 'Combat';
+      updateActivityButtons();
       if (!isNextToMob(tappedMob)) {
         walkNextTo(tappedMob, Math.max(28, getCombatRadius() - 20));
       }
@@ -3106,7 +3164,7 @@ function drawField(nowMs = performance.now()) {
   ctx.globalAlpha = 1;
 
   let activelySwinging = false;
-  const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
+  const isCombat = isCombatModeActive();
   const activeMob = getActiveMob();
 
   if (area.safe) {
@@ -3207,26 +3265,27 @@ primaryBtn?.addEventListener('click', () => {
     state.actionName = null;
     state.gatherProgressMs = 0;
   } else {
+    const chosenAct = state.selectedActivity || 'Woodcutting';
     state.running = true;
-    state.actionName = area.action || 'Gathering';
+    state.actionName = chosenAct;
     state.gatherProgressMs = 0;
     state.lockedTarget = true;
     if (
-      state.actionName === 'Mining' ||
-      state.actionName === 'Woodcutting' ||
-      state.actionName === 'Fishing'
+      chosenAct === 'Mining' ||
+      chosenAct === 'Woodcutting' ||
+      chosenAct === 'Fishing'
     ) {
-      const node = resolveActiveNode(area.id, state.actionName);
+      const node = resolveActiveNode(area.id, chosenAct);
       if (node && !isNextToNode(node)) {
         walkNextTo(node, STAND_NEXT_STOP_DIST);
       }
-    } else if (state.actionName === 'Combat') {
+    } else if (chosenAct === 'Combat') {
       const mob = getActiveMob();
       if (mob && !isNextToMob(mob)) {
         walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
       }
     }
-    addChat('Near', `Started ${state.actionName} in ${area.name}.`);
+    addChat('Near', `Started ${chosenAct} in ${area.name}.`);
   }
   syncHud();
 });
@@ -3237,8 +3296,10 @@ bountyBtn?.addEventListener('click', () => {
     ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId)) || ZONES[1];
   state.zoneId = parentZone.id;
   state.areaId = targetAreaId;
+  state.selectedActivity = 'Combat';
   state.lockedTarget = true;
   state.gatherProgressMs = 0;
+  updateActivityButtons();
   syncMobsForArea(state.areaId);
   state.running = true;
   state.actionName = 'Bounty Hunt';
@@ -3266,7 +3327,7 @@ mapBtn?.addEventListener('click', () => {
             .map(
               (a) => `
                 <button data-zone="${z.id}" data-area="${a.id}" class="travel-choice" type="button" style="display:flex;justify-content:space-between;align-items:center;text-align:left;padding:9px 10px;border-radius:8px;border:1px solid #2c3b4e;background:#233042;color:#f1f5f9;font-weight:700;">
-                  <span>${a.name} — ${a.safe ? 'Safe Town' : a.action}</span>
+                  <span>${a.name}${a.safe ? ' — Safe Town' : ''}</span>
                   <span style="font-size:11px;color:#e5b84b;">${a.tierRange || ''}</span>
                 </button>
               `
@@ -3290,13 +3351,9 @@ mapBtn?.addEventListener('click', () => {
       syncMobsForArea(state.areaId);
       resetPlayerToSpawn();
       const { area } = getCurrentArea();
-      if (area.action === 'Mining' || area.action === 'Woodcutting' || area.action === 'Fishing') {
-        const pool = getNodesForAreaAction(area.id, area.action);
-        if (pool[0]) state.targetNodeId = pool[0].id;
-      }
       saveProgress();
       modalBackdrop.classList.add('hidden');
-      addChat('Near', `Traveled to ${area.name}.`);
+      addChat('Near', `Traveled to ${area.name}. Choose an activity or tap a target.`);
       syncHud();
     });
   });

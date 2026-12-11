@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v23';
+const SAVE_KEY = 'idlemmo_save_v24';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v23',
   'idlemmo_save_v22',
   'idlemmo_save_v21',
   'idlemmo_save_v20',
@@ -106,7 +107,6 @@ const NEXT_TO_GATHER_DIST = 64;
 const NEXT_TO_MELEE_DIST = 64;
 const NEXT_TO_RANGED_MAGIC_DIST = 190;
 const STAND_NEXT_STOP_DIST = 28;
-const SOFT_GROUP_CAP_PER_NODE = 4;
 
 const TIER_NAMES = [
   'Copper',
@@ -721,10 +721,6 @@ const ZONES = [
   }
 ];
 
-function rollDepletionCharges() {
-  return Math.floor(Math.random() * 8) + 1;
-}
-
 function createDefaultSkills() {
   return [
     { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
@@ -742,33 +738,22 @@ function createDefaultSkills() {
 }
 
 const NODE_DEFS = [
-  { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', x: 525, y: 555 },
-  { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, respawnTime: 5, color: '#d97706', x: 685, y: 565 },
-  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', x: 540, y: 690 },
+  { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, color: '#38bdf8', x: 525, y: 555 },
+  { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, color: '#d97706', x: 685, y: 565 },
+  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, color: '#38bdf8', x: 540, y: 690 },
 
-  { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, respawnTime: 7, color: '#94a3b8', x: 520, y: 550 },
-  { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', x: 690, y: 565 },
-  { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', x: 550, y: 695 },
+  { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, color: '#94a3b8', x: 520, y: 550 },
+  { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, color: '#7dd3fc', x: 690, y: 565 },
+  { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, color: '#cbd5e1', x: 550, y: 695 },
 
-  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', x: 525, y: 555 },
-  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', x: 685, y: 565 },
-  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', x: 665, y: 690 },
+  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, color: '#2e7d4b', x: 525, y: 555 },
+  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, color: '#65a30d', x: 685, y: 565 },
+  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, color: '#15803d', x: 665, y: 690 },
 
-  { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', label: 'Trout Riffle', item: 'Creek Trout', xp: 28, respawnTime: 4, color: '#22d3ee', x: 525, y: 555 },
-  { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', label: 'Bass Pool', item: 'Lake Bass', xp: 38, respawnTime: 5, color: '#38bdf8', x: 685, y: 565 },
-  { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', label: 'Shallow Trout Bend', item: 'Creek Trout', xp: 28, respawnTime: 4, color: '#67e8f9', x: 665, y: 690 }
+  { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', label: 'Trout Riffle', item: 'Creek Trout', xp: 28, color: '#22d3ee', x: 525, y: 555 },
+  { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', label: 'Bass Pool', item: 'Lake Bass', xp: 38, color: '#38bdf8', x: 685, y: 565 },
+  { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', label: 'Shallow Trout Bend', item: 'Creek Trout', xp: 28, color: '#67e8f9', x: 665, y: 690 }
 ];
-
-function createDefaultPersonalNodeStates() {
-  const map = {};
-  for (const def of NODE_DEFS) {
-    map[def.id] = {
-      charges: rollDepletionCharges(),
-      respawnSec: 0
-    };
-  }
-  return map;
-}
 
 const state = {
   characterChosen: false,
@@ -821,7 +806,6 @@ const state = {
     'Grilled Trout': 2
   },
   skills: createDefaultSkills(),
-  nodeStates: createDefaultPersonalNodeStates(),
   mob: {
     x: 615,
     y: 495,
@@ -845,6 +829,7 @@ const state = {
   ],
   groundDrops: [],
   targetNodeId: 'sq_rock_a',
+  lockedTarget: false,
   activeTab: null,
   projectiles: [],
   popups: []
@@ -912,37 +897,19 @@ function recalculateMaxHp() {
   if (state.hp > state.maxHp) state.hp = state.maxHp;
 }
 
-function getPersonalNode(nodeId) {
-  if (!state.nodeStates[nodeId]) {
-    state.nodeStates[nodeId] = {
-      charges: rollDepletionCharges(),
-      respawnSec: 0
-    };
-  }
-  return state.nodeStates[nodeId];
-}
-
-function getNodesWithPersonalState(areaId, action) {
+function getNodesForAreaAction(areaId, action) {
   const kind = action === 'Woodcutting' ? 'tree' : action === 'Fishing' ? 'fish' : 'rock';
   const filtered = NODE_DEFS.filter((n) => n.areaId === areaId && n.kind === kind);
-  const pool = filtered.length > 0 ? filtered : NODE_DEFS.filter((n) => n.kind === kind);
-  return pool.map((def) => {
-    const p = getPersonalNode(def.id);
-    return {
-      ...def,
-      charges: p.charges,
-      respawnSec: p.respawnSec
-    };
-  });
+  return filtered.length > 0 ? filtered : NODE_DEFS.filter((n) => n.kind === kind);
 }
 
 function distToPlayer(entity) {
   return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
 }
 
-// Fishing spots let players stay put at their bank/pier spot without walking between ripples
+// Player must be next to any gathering node (including fishing spots) to gather
 function isNextToNode(node) {
-  if (node?.kind === 'fish') return true;
+  if (!node) return false;
   return distToPlayer(node) <= NEXT_TO_GATHER_DIST;
 }
 
@@ -955,10 +922,6 @@ function isNextToMob(mob) {
 }
 
 function walkNextTo(entity, stopDist = STAND_NEXT_STOP_DIST) {
-  if (entity?.kind === 'fish') {
-    state.player.moving = false;
-    return;
-  }
   const dx = entity.x - state.player.x;
   const dy = entity.y - state.player.y;
   const dist = Math.hypot(dx, dy);
@@ -1003,7 +966,8 @@ function saveProgress() {
       gear: state.gear,
       bag: state.bag,
       skills: state.skills,
-      nodeStates: state.nodeStates
+      targetNodeId: state.targetNodeId,
+      lockedTarget: state.lockedTarget
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
   } catch {
@@ -1028,15 +992,19 @@ function applyOfflineProgress(saved) {
     saved.actionName === 'Fishing';
 
   if (isGathering) {
-    const pool = getNodesWithPersonalState(area.id, saved.actionName);
-    const sampleNode = pool[0];
+    const pool = getNodesForAreaAction(area.id, saved.actionName);
+    const sampleNode = pool.find((n) => n.id === saved.targetNodeId) || pool[0];
     if (!sampleNode) return;
     const cycles = Math.floor(elapsedSec / 2);
     const toolTier =
       saved.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
-    const yieldPerCycle = 1 + Math.floor((toolTier - 1) / 3);
+    const yieldPerCycle =
+      saved.actionName === 'Fishing' ? 1 : 1 + Math.floor((toolTier - 1) / 3);
     const totalYield = Math.max(1, cycles * yieldPerCycle);
-    const xpPerCycle = (sampleNode.xp || 30) + (toolTier - 1) * 12;
+    const xpPerCycle =
+      saved.actionName === 'Fishing'
+        ? sampleNode.xp || 28
+        : (sampleNode.xp || 30) + (toolTier - 1) * 12;
     addItemToBag(sampleNode.item, totalYield);
     awardSkillXp(saved.actionName, cycles * xpPerCycle);
     addChat(
@@ -1097,14 +1065,13 @@ function loadProgress() {
     }
     if (saved.gear) state.gear = { ...state.gear, ...saved.gear };
     if (saved.bag) state.bag = { ...state.bag };
+    if (typeof saved.targetNodeId === 'string') state.targetNodeId = saved.targetNodeId;
+    if (typeof saved.lockedTarget === 'boolean') state.lockedTarget = saved.lockedTarget;
     if (Array.isArray(saved.skills)) {
       state.skills = createDefaultSkills().map((def) => {
         const match = saved.skills.find((s) => s.name === def.name);
         return match ? { ...def, ...match } : def;
       });
-    }
-    if (saved.nodeStates && typeof saved.nodeStates === 'object') {
-      state.nodeStates = { ...createDefaultPersonalNodeStates(), ...saved.nodeStates };
     }
     state.totalSkillLv = state.skills.reduce((sum, s) => sum + s.lv, 0);
     recalculateMaxHp();
@@ -1364,26 +1331,26 @@ function runProductionRecipe(recipeId) {
   syncHud();
 }
 
-function pickClosestAvailableNode(areaId, action, excludeId = null) {
-  const pool = getNodesWithPersonalState(areaId, action);
-  const ready = pool.filter((n) => n.id !== excludeId && n.charges > 0 && n.respawnSec <= 0);
+function resolveActiveNode(areaId, action) {
+  const pool = getNodesForAreaAction(areaId, action);
+  if (pool.length === 0) return null;
 
-  if (ready.length > 0) {
-    const withinSoftCap = ready.filter((n) => (n.groupCount || 1) < SOFT_GROUP_CAP_PER_NODE);
-    const candidates = withinSoftCap.length > 0 ? withinSoftCap : ready;
-    candidates.sort((a, b) => distToPlayer(a) - distToPlayer(b));
-    state.targetNodeId = candidates[0].id;
-    return candidates[0];
+  // Fishing spots never roll depletion charges or auto-swap targets
+  if (action === 'Fishing') {
+    const chosen = pool.find((n) => n.id === state.targetNodeId) || pool[0];
+    state.targetNodeId = chosen.id;
+    return chosen;
   }
 
-  const fallback = pool
-    .filter((n) => n.id !== excludeId)
-    .sort((a, b) => distToPlayer(a) - distToPlayer(b));
-  if (fallback[0]) {
-    state.targetNodeId = fallback[0].id;
-    return fallback[0];
+  if (state.lockedTarget) {
+    const locked = pool.find((n) => n.id === state.targetNodeId);
+    if (locked) return locked;
   }
-  return null;
+  const current = pool.find((n) => n.id === state.targetNodeId);
+  if (current) return current;
+  const sorted = [...pool].sort((a, b) => distToPlayer(a) - distToPlayer(b));
+  state.targetNodeId = sorted[0].id;
+  return sorted[0];
 }
 
 function walkTo(wx, wy) {
@@ -1717,6 +1684,7 @@ function renderDrawerContent() {
       state.areaId = 'sunveil_town';
       state.running = false;
       state.actionName = null;
+      state.lockedTarget = false;
       state.hp = state.maxHp;
       syncMobForArea(state.areaId);
       resetPlayerToSpawn();
@@ -1754,15 +1722,14 @@ function syncHud() {
           activeStatus.textContent = `${state.mob.name}${slayerTag} (${state.mob.hp}/${state.mob.maxHp})`;
         }
       } else {
-        const pool = getNodesWithPersonalState(area.id, state.actionName);
-        const target = pool.find((n) => n.id === state.targetNodeId);
-        if (!target || target.charges <= 0 || target.respawnSec > 0) {
-          activeStatus.textContent =
-            state.actionName === 'Fishing' ? 'Waiting on line...' : 'Finding next node...';
+        const pool = getNodesForAreaAction(area.id, state.actionName);
+        const target = pool.find((n) => n.id === state.targetNodeId) || pool[0];
+        if (!target) {
+          activeStatus.textContent = state.actionName;
         } else if (!isNextToNode(target)) {
-          activeStatus.textContent = 'Walking next to node...';
+          activeStatus.textContent = `Move next to ${target.label}...`;
         } else {
-          activeStatus.textContent = `${state.actionName} (${target.charges} left)`;
+          activeStatus.textContent = `${state.actionName} • ${target.label}`;
         }
       }
     } else if (state.player.moving) {
@@ -1803,10 +1770,8 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
 
-  const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
   const inReach = node && isNextToNode(node);
-
-  if (isTarget && !depleted) {
+  if (isTarget) {
     ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1822,15 +1787,6 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   ctx.fillStyle = '#5c3a21';
   ctx.fillRect(-4, -10, 8, 15);
 
-  if (depleted) {
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${node.respawnSec}s`, 0, -14);
-    ctx.restore();
-    return;
-  }
-
   ctx.fillStyle = '#1f5c36';
   ctx.beginPath();
   ctx.arc(0, -16, 15, 0, Math.PI * 2);
@@ -1841,13 +1797,6 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   ctx.arc(-3, -20, 11, 0, Math.PI * 2);
   ctx.fill();
 
-  if (node) {
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${node.charges}`, 0, -34);
-  }
-
   ctx.restore();
 }
 
@@ -1855,10 +1804,8 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.save();
   ctx.translate(x, y);
 
-  const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
   const inReach = node && isNextToNode(node);
-
-  if (isTarget && !depleted) {
+  if (isTarget) {
     ctx.strokeStyle = inReach ? '#facc15' : '#94a3b8';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1871,7 +1818,7 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.ellipse(0, 6, 15, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = depleted ? '#334155' : '#475569';
+  ctx.fillStyle = '#475569';
   ctx.beginPath();
   ctx.moveTo(-13, 4);
   ctx.lineTo(-9, -9);
@@ -1881,28 +1828,12 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
   ctx.closePath();
   ctx.fill();
 
-  if (depleted) {
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${node.respawnSec}s`, 0, -14);
-    ctx.restore();
-    return;
-  }
-
   const oreColor = node?.color || '#60a5fa';
   ctx.fillStyle = oreColor;
   ctx.beginPath();
   ctx.arc(-3, -4, 3.5, 0, Math.PI * 2);
   ctx.arc(5, -2, 2.8, 0, Math.PI * 2);
   ctx.fill();
-
-  if (node) {
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${node.charges}`, 0, -16);
-  }
 
   ctx.restore();
 }
@@ -1911,10 +1842,9 @@ function drawFishSpot25D(ctx, x, y, timeSec, node = null, isTarget = false) {
   ctx.save();
   ctx.translate(x, y);
 
-  const depleted = node && (node.charges <= 0 || node.respawnSec > 0);
-
-  if (isTarget && !depleted) {
-    ctx.strokeStyle = '#22d3ee';
+  const inReach = node && isNextToNode(node);
+  if (isTarget) {
+    ctx.strokeStyle = inReach ? '#facc15' : '#22d3ee';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2);
@@ -1926,28 +1856,12 @@ function drawFishSpot25D(ctx, x, y, timeSec, node = null, isTarget = false) {
   ctx.ellipse(0, 4, 17, 9, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (depleted) {
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${node.respawnSec}s`, 0, -10);
-    ctx.restore();
-    return;
-  }
-
   const ripple = 9 + Math.sin(timeSec * 5) * 3;
   ctx.strokeStyle = '#bae6fd';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.ellipse(0, 4, ripple, ripple * 0.5, 0, 0, Math.PI * 2);
   ctx.stroke();
-
-  if (node) {
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${node.charges}`, 0, -14);
-  }
 
   ctx.restore();
 }
@@ -2099,25 +2013,25 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.restore();
 }
 
-function drawEquippedTool25D(ctx, swing, activeAction) {
+function drawEquippedTool25D(ctx, swing, activeAction, isCombat) {
   ctx.save();
   ctx.translate(9, -4);
   ctx.rotate(swing);
 
   if (activeAction === 'Fishing') {
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(13, -13);
+    ctx.moveTo(-2, 3);
+    ctx.lineTo(14, -14);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(224,242,254,0.8)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(224,242,254,0.85)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(13, -13);
-    ctx.lineTo(22, 6);
+    ctx.moveTo(14, -14);
+    ctx.lineTo(24, 6);
     ctx.stroke();
-  } else if (state.combatStyle === 'Magic') {
+  } else if (isCombat && state.combatStyle === 'Magic') {
     ctx.strokeStyle = '#a855f7';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -2128,7 +2042,7 @@ function drawEquippedTool25D(ctx, swing, activeAction) {
     ctx.beginPath();
     ctx.arc(11, -11, 3.5, 0, Math.PI * 2);
     ctx.fill();
-  } else if (state.combatStyle === 'Range') {
+  } else if (isCombat && state.combatStyle === 'Range') {
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -2155,7 +2069,7 @@ function drawEquippedTool25D(ctx, swing, activeAction) {
   ctx.restore();
 }
 
-function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving) {
+function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
   const animSpeed = isMoving ? 14 : isSwinging ? 10 : 2.5;
   const animAmp = isMoving ? 4.5 : isSwinging ? 3 : 1.2;
   const stride = Math.sin(timeSec * animSpeed) * animAmp;
@@ -2185,7 +2099,7 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving) {
   ctx.fillStyle = '#b45309';
   ctx.fillRect(-7, 1, 14, 3);
 
-  drawEquippedTool25D(ctx, swing, state.actionName);
+  drawEquippedTool25D(ctx, swing, state.actionName, isCombat);
 
   ctx.fillStyle = '#f1c27d';
   ctx.beginPath();
@@ -2246,15 +2160,17 @@ canvas?.addEventListener('pointerup', (e) => {
 
   if (!area.safe) {
     if (area.action === 'Woodcutting' || area.action === 'Mining' || area.action === 'Fishing') {
-      const pool = getNodesWithPersonalState(area.id, area.action);
+      const pool = getNodesForAreaAction(area.id, area.action);
       const tapped = pool.find((n) => Math.hypot(n.x - wx, n.y - wy) <= 34);
       if (tapped) {
         state.targetNodeId = tapped.id;
+        state.lockedTarget = true;
         state.running = true;
         state.actionName = area.action;
-        if (tapped.kind !== 'fish' && !isNextToNode(tapped)) {
+        if (!isNextToNode(tapped)) {
           walkNextTo(tapped, STAND_NEXT_STOP_DIST);
         }
+        saveProgress();
         syncHud();
         return;
       }
@@ -2350,7 +2266,6 @@ function drawField(nowMs = performance.now()) {
     }
   }
 
-  // Subtle ambient drifting motes/leaves
   for (let i = 0; i < 6; i++) {
     const mx = 420 + ((timeSec * 18 + i * 75) % 420);
     const my = 460 + Math.sin(timeSec * 1.6 + i) * 35 + i * 32;
@@ -2363,6 +2278,7 @@ function drawField(nowMs = performance.now()) {
   ctx.globalAlpha = 1;
 
   let activelySwinging = false;
+  const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
 
   if (area.safe) {
     ctx.strokeStyle = '#e5b84b';
@@ -2371,33 +2287,32 @@ function drawField(nowMs = performance.now()) {
     ctx.ellipse(600, 604, 72, 40, 0, 0, Math.PI * 2);
     ctx.stroke();
   } else {
-    const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
     const isWood = area.action === 'Woodcutting';
     const isFish = area.action === 'Fishing';
 
     if (isWood) {
-      const trees = getNodesWithPersonalState(area.id, 'Woodcutting');
+      const trees = getNodesForAreaAction(area.id, 'Woodcutting');
       trees.forEach((t) => {
         const isTarget = state.running && state.targetNodeId === t.id;
-        if (isTarget && t.charges > 0 && t.respawnSec <= 0 && isNextToNode(t)) {
+        if (isTarget && isNextToNode(t)) {
           activelySwinging = true;
         }
         drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
       });
     } else if (isFish) {
-      const spots = getNodesWithPersonalState(area.id, 'Fishing');
+      const spots = getNodesForAreaAction(area.id, 'Fishing');
       spots.forEach((f) => {
         const isTarget = state.running && state.targetNodeId === f.id;
-        if (isTarget && f.charges > 0 && f.respawnSec <= 0) {
+        if (isTarget && isNextToNode(f)) {
           activelySwinging = true;
         }
         drawFishSpot25D(ctx, f.x, f.y, timeSec, f, isTarget);
       });
     } else if (!isCombat) {
-      const rocks = getNodesWithPersonalState(area.id, 'Mining');
+      const rocks = getNodesForAreaAction(area.id, 'Mining');
       rocks.forEach((r) => {
         const isTarget = state.running && state.targetNodeId === r.id;
-        if (isTarget && r.charges > 0 && r.respawnSec <= 0 && isNextToNode(r)) {
+        if (isTarget && isNextToNode(r)) {
           activelySwinging = true;
         }
         drawRock25D(ctx, r.x, r.y, r, isTarget);
@@ -2413,7 +2328,15 @@ function drawField(nowMs = performance.now()) {
   }
 
   drawGroundDrops25D(ctx, area.id);
-  drawPlayer25D(ctx, state.player.x, state.player.y, timeSec, activelySwinging, state.player.moving);
+  drawPlayer25D(
+    ctx,
+    state.player.x,
+    state.player.y,
+    timeSec,
+    activelySwinging,
+    state.player.moving,
+    isCombat
+  );
 
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
@@ -2466,15 +2389,9 @@ primaryBtn?.addEventListener('click', () => {
       state.actionName === 'Woodcutting' ||
       state.actionName === 'Fishing'
     ) {
-      const nextNode = pickClosestAvailableNode(area.id, state.actionName);
-      if (nextNode) {
-        const pNode = getPersonalNode(nextNode.id);
-        if (pNode.charges <= 0 && pNode.respawnSec <= 0) {
-          pNode.charges = rollDepletionCharges();
-        }
-        if (nextNode.kind !== 'fish' && !isNextToNode(nextNode)) {
-          walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
-        }
+      const node = resolveActiveNode(area.id, state.actionName);
+      if (node && !isNextToNode(node)) {
+        walkNextTo(node, STAND_NEXT_STOP_DIST);
       }
     } else if (state.actionName === 'Combat' && !isNextToMob(state.mob)) {
       walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
@@ -2490,6 +2407,7 @@ bountyBtn?.addEventListener('click', () => {
     ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId)) || ZONES[1];
   state.zoneId = parentZone.id;
   state.areaId = targetAreaId;
+  state.lockedTarget = false;
   syncMobForArea(state.areaId);
   state.running = true;
   state.actionName = 'Bounty Hunt';
@@ -2534,11 +2452,13 @@ mapBtn?.addEventListener('click', () => {
       state.areaId = btn.dataset.area;
       state.running = false;
       state.actionName = null;
+      state.lockedTarget = false;
       syncMobForArea(state.areaId);
       resetPlayerToSpawn();
       const { area } = getCurrentArea();
       if (area.action === 'Mining' || area.action === 'Woodcutting' || area.action === 'Fishing') {
-        pickClosestAvailableNode(area.id, area.action);
+        const pool = getNodesForAreaAction(area.id, area.action);
+        if (pool[0]) state.targetNodeId = pool[0].id;
       }
       saveProgress();
       modalBackdrop.classList.add('hidden');
@@ -2592,16 +2512,6 @@ function awardSkillXp(skillName, baseAmount) {
 }
 
 setInterval(() => {
-  for (const def of NODE_DEFS) {
-    const pNode = getPersonalNode(def.id);
-    if (pNode.respawnSec > 0) {
-      pNode.respawnSec -= 1;
-      if (pNode.respawnSec <= 0) {
-        pNode.charges = rollDepletionCharges();
-      }
-    }
-  }
-
   for (let i = state.groundDrops.length - 1; i >= 0; i--) {
     state.groundDrops[i].ttlSec -= 1;
     if (state.groundDrops[i].ttlSec <= 0) {
@@ -2626,41 +2536,27 @@ setInterval(() => {
       state.actionName === 'Fishing';
 
     if (isGathering) {
-      const pool = getNodesWithPersonalState(area.id, state.actionName);
-      let node = pool.find((n) => n.id === state.targetNodeId);
-      if (!node || node.charges <= 0 || node.respawnSec > 0) {
-        node = pickClosestAvailableNode(area.id, state.actionName, node?.id || null);
-      }
-
-      if (node && node.charges > 0 && node.respawnSec <= 0) {
+      const node = resolveActiveNode(area.id, state.actionName);
+      if (node) {
         if (!isNextToNode(node)) {
           walkNextTo(node, STAND_NEXT_STOP_DIST);
+        } else if (state.actionName === 'Fishing') {
+          // Fishing only: no depletion rolls, no respawn rolls, no auto-swap
+          const yieldQty = 1;
+          const xpGain = node.xp || 28;
+          addGroundLoot(area.id, node.item, yieldQty, node.x, node.y);
+          spawnPopup(`+${yieldQty} ${node.item}`, '#22d3ee');
+          awardSkillXp('Fishing', xpGain);
         } else {
-          const pNode = getPersonalNode(node.id);
           const toolTier =
             state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
           const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
           const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
 
-          pNode.charges -= 1;
           addGroundLoot(area.id, node.item, yieldQty, node.x, node.y);
           spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
           awardSkillXp(state.actionName, xpGain);
-
-          if (pNode.charges <= 0) {
-            pNode.respawnSec = node.respawnTime || 5;
-            addChat('Near', `${node.label} depleted! Moving to next...`);
-            const nextNode = pickClosestAvailableNode(area.id, state.actionName, node.id);
-            if (nextNode && nextNode.kind !== 'fish' && nextNode.charges > 0 && nextNode.respawnSec <= 0) {
-              walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
-            }
-          }
         }
-      } else {
-        spawnPopup(
-          state.actionName === 'Fishing' ? 'Waiting for fish to bite...' : 'Waiting for personal respawn...',
-          '#94a3b8'
-        );
       }
     } else if (state.mob.respawnSec <= 0) {
       if (!isNextToMob(state.mob)) {

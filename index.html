@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>IdleMMO</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=34" />
 </head>
 <body>
   <div id="app">
@@ -82,6 +82,31 @@
     </nav>
   </div>
 
-  <script type="module" src="./boot.js?v=33"></script>
+  <script>
+    (() => {
+      const allowedIds = new Set([
+        'app', 'top-hud', 'chat-feed', 'chat-channel', 'chat-input', 'chat-send-btn',
+        'world-stage', 'field-canvas', 'left-overlay', 'area-label', 'players-here',
+        'active-status', 'action-controls', 'open-map-btn', 'primary-action-btn',
+        'open-bounty-btn', 'xp-strip', 'xp-fill', 'xp-text', 'tab-drawer',
+        'drawer-title', 'close-drawer-btn', 'drawer-body', 'modal-backdrop',
+        'modal-card', 'modal-title', 'close-modal-btn', 'modal-body', 'bottom-dock'
+      ]);
+
+      const pruneStrayBars = () => {
+        document.querySelectorAll('#app > :not(header):not(main):not(section):not(.modal-backdrop):not(nav)').forEach((el) => {
+          if (!allowedIds.has(el.id)) el.remove();
+        });
+        document.querySelectorAll('#world-stage > :not(#field-canvas):not(#left-overlay):not(#action-controls):not(#xp-strip)').forEach((el) => {
+          if (!allowedIds.has(el.id)) el.remove();
+        });
+      };
+
+      pruneStrayBars();
+      new MutationObserver(pruneStrayBars).observe(document.body, { childList: true, subtree: true });
+    })();
+  </script>
+
+  <script type="module" src="./boot.js?v=34"></script>
 </body>
 </html>

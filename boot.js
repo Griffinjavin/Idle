@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v28';
+const SAVE_KEY = 'idlemmo_save_v29';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v28',
   'idlemmo_save_v27',
   'idlemmo_save_v26',
   'idlemmo_save_v25',
@@ -106,7 +107,7 @@ const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
 const MAX_OFFLINE_SEC = 4 * 60 * 60;
 
-// Gather radius & RuneScape-paced swing/cast intervals
+// Gather reach & RuneScape-paced swing/cast intervals
 const GATHER_RADIUS = 135;
 const DEFAULT_GATHER_SWING_MS = 3400;
 const NEXT_TO_GATHER_DIST = 64;
@@ -929,7 +930,7 @@ const state = {
   ],
   groundDrops: [],
   targetNodeId: 'sq_rock_a',
-  lockedTarget: false,
+  lockedTarget: true,
   activeTab: null,
   projectiles: [],
   popups: []
@@ -1457,33 +1458,15 @@ function runProductionRecipe(recipeId, count = 1) {
   syncHud();
 }
 
+// Stay locked on the chosen gathering spot (Mining, Woodcutting, and Fishing)
 function resolveActiveNode(areaId, action) {
   const pool = getNodesForAreaAction(areaId, action);
   if (pool.length === 0) return null;
 
-  // Fishing spots never roll depletion charges or auto-swap targets
-  if (action === 'Fishing') {
-    const chosen = pool.find((n) => n.id === state.targetNodeId) || pool[0];
-    state.targetNodeId = chosen.id;
-    return chosen;
-  }
-
-  const radiusPool = getInRadiusNodePool(areaId, action);
-  const activePool =
-    radiusPool.length > 0 ? radiusPool : pool.filter((n) => getNodeState(n).respawnSec <= 0);
-  const candidates = activePool.length > 0 ? activePool : pool;
-
-  if (state.lockedTarget) {
-    const locked = candidates.find((n) => n.id === state.targetNodeId);
-    if (locked) return locked;
-  }
-
-  const current = candidates.find((n) => n.id === state.targetNodeId);
-  if (current) return current;
-
-  const sorted = [...candidates].sort((a, b) => distToPlayer(a) - distToPlayer(b));
-  state.targetNodeId = sorted[0].id;
-  return sorted[0];
+  const chosen = pool.find((n) => n.id === state.targetNodeId) || pool[0];
+  state.targetNodeId = chosen.id;
+  state.lockedTarget = true;
+  return chosen;
 }
 
 function completeGatherCycle(area, actionName, node) {
@@ -1526,17 +1509,8 @@ function completeGatherCycle(area, actionName, node) {
   if (nState.chargesLeft <= 0) {
     nState.chargesLeft = 0;
     nState.respawnSec = NODE_RESPAWN_SEC;
-    addChat('Near', `${node.label} depleted! Respawns in ${NODE_RESPAWN_SEC}s.`);
-
-    const nextPool = getInRadiusNodePool(area.id, actionName);
-    const fallbackPool = getNodesForAreaAction(area.id, actionName).filter(
-      (n) => n.id !== node.id && getNodeState(n).respawnSec <= 0
-    );
-    const nextNode = nextPool.find((n) => n.id !== node.id) || fallbackPool[0];
-    if (nextNode) {
-      state.targetNodeId = nextNode.id;
-      state.lockedTarget = false;
-    }
+    state.lockedTarget = true;
+    addChat('Near', `${node.label} depleted! Staying at spot (${NODE_RESPAWN_SEC}s respawn).`);
   }
 }
 
@@ -1563,14 +1537,11 @@ function stepMap1Gather(dtMs) {
     return;
   }
 
-  const inRange =
-    state.actionName === 'Fishing'
-      ? isNextToNode(node)
-      : isInGatherRadius(node) && isNextToNode(node);
-
-  if (!inRange) {
+  if (!isNextToNode(node)) {
     state.gatherProgressMs = 0;
-    walkNextTo(node, STAND_NEXT_STOP_DIST);
+    if (!state.player.moving) {
+      walkNextTo(node, STAND_NEXT_STOP_DIST);
+    }
     return;
   }
 
@@ -1719,7 +1690,6 @@ function renderItemBadge25D(itemName) {
   return `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:${ic.bg};color:${ic.fg};font-size:12px;font-weight:700;margin-right:8px;border:1px solid rgba(255,255,255,0.14);">${ic.glyph}</span>`;
 }
 
-// RuneScape-style compact equipment bar slot
 function renderRsGearSlot(slotTitle, itemText, statText) {
   return `
     <div style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #384b63;text-align:center;">
@@ -1934,7 +1904,7 @@ function renderDrawerContent() {
       state.areaId = 'sunveil_town';
       state.running = false;
       state.actionName = null;
-      state.lockedTarget = false;
+      state.lockedTarget = true;
       state.gatherProgressMs = 0;
       state.hp = state.maxHp;
       syncMobForArea(state.areaId);
@@ -1981,9 +1951,9 @@ function syncHud() {
           const swingMs = getNodeSwingMs(target, state.actionName);
           const secLeft = Math.max(0, (swingMs - state.gatherProgressMs) / 1000).toFixed(1);
           if (state.actionName !== 'Fishing' && nState.respawnSec > 0) {
-            activeStatus.textContent = `${target.label} respawns ${nState.respawnSec}s`;
+            activeStatus.textContent = `Spot waiting • ${target.label} (${nState.respawnSec}s)`;
           } else if (!isNextToNode(target)) {
-            activeStatus.textContent = `Move next to ${target.label}...`;
+            activeStatus.textContent = `Walking to ${target.label}...`;
           } else if (state.actionName === 'Fishing') {
             activeStatus.textContent = `Fishing • ${target.label} (${secLeft}s)`;
           } else {
@@ -2303,7 +2273,6 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
           : '#3f3f46';
 
   if (arch === 'wyvern') {
-    // Swept wings + draconic torso
     ctx.fillStyle = mob.isBoss ? '#7e22ce' : '#991b1b';
     ctx.beginPath();
     ctx.moveTo(-9, -6);
@@ -2334,7 +2303,6 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
     ctx.lineTo(2, -12);
     ctx.fill();
   } else if (arch === 'golem') {
-    // Broad blocky stone/crystal titan frame
     ctx.fillStyle = bodyFill;
     ctx.beginPath();
     ctx.roundRect(-14, -14, 28, 20, 5);
@@ -2348,7 +2316,6 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
     ctx.arc(0, -4, 4, 0, Math.PI * 2);
     ctx.fill();
   } else if (arch === 'serpent') {
-    // Coiled river serpent body
     ctx.fillStyle = bodyFill;
     ctx.beginPath();
     ctx.ellipse(0, 2, 15, 7, 0, 0, Math.PI * 2);
@@ -2357,7 +2324,6 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
     ctx.ellipse(0, -7, 10, 8, 0, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    // Woodland stalker silhouette
     ctx.fillStyle = bodyFill;
     ctx.beginPath();
     ctx.ellipse(0, -2, 13, 10.5, 0, 0, Math.PI * 2);
@@ -2545,10 +2511,6 @@ canvas?.addEventListener('pointerup', (e) => {
       if (tapped) {
         if (area.action !== 'Fishing') {
           const nState = getNodeState(tapped);
-          if (nState.respawnSec > 0) {
-            addChat('Near', `${tapped.label} is respawning in ${nState.respawnSec}s.`);
-            return;
-          }
           if (!nState.chargesLeft || nState.chargesLeft <= 0) {
             nState.chargesLeft = rollDepletionCharges();
           }
@@ -2683,12 +2645,9 @@ function drawField(nowMs = performance.now()) {
 
     if (isWood) {
       const trees = getNodesForAreaAction(area.id, 'Woodcutting');
-      const activePool = getInRadiusNodePool(area.id, 'Woodcutting');
       trees.forEach((t) => {
-        const isTarget =
-          state.running &&
-          (state.targetNodeId === t.id || activePool.some((p) => p.id === t.id));
-        if (state.running && state.targetNodeId === t.id && isNextToNode(t)) {
+        const isTarget = state.running && state.targetNodeId === t.id;
+        if (isTarget && isNextToNode(t) && getNodeState(t).respawnSec <= 0) {
           activelySwinging = true;
         }
         drawGatherProgressRing25D(ctx, t.x, t.y, t, 'Woodcutting');
@@ -2706,12 +2665,9 @@ function drawField(nowMs = performance.now()) {
       });
     } else if (!isCombat) {
       const rocks = getNodesForAreaAction(area.id, 'Mining');
-      const activePool = getInRadiusNodePool(area.id, 'Mining');
       rocks.forEach((r) => {
-        const isTarget =
-          state.running &&
-          (state.targetNodeId === r.id || activePool.some((p) => p.id === r.id));
-        if (state.running && state.targetNodeId === r.id && isNextToNode(r)) {
+        const isTarget = state.running && state.targetNodeId === r.id;
+        if (isTarget && isNextToNode(r) && getNodeState(r).respawnSec <= 0) {
           activelySwinging = true;
         }
         drawGatherProgressRing25D(ctx, r.x, r.y, r, 'Mining');
@@ -2786,6 +2742,7 @@ primaryBtn?.addEventListener('click', () => {
     state.running = true;
     state.actionName = area.action || 'Gathering';
     state.gatherProgressMs = 0;
+    state.lockedTarget = true;
     if (
       state.actionName === 'Mining' ||
       state.actionName === 'Woodcutting' ||
@@ -2809,7 +2766,7 @@ bountyBtn?.addEventListener('click', () => {
     ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId)) || ZONES[1];
   state.zoneId = parentZone.id;
   state.areaId = targetAreaId;
-  state.lockedTarget = false;
+  state.lockedTarget = true;
   state.gatherProgressMs = 0;
   syncMobForArea(state.areaId);
   state.running = true;
@@ -2855,7 +2812,7 @@ mapBtn?.addEventListener('click', () => {
       state.areaId = btn.dataset.area;
       state.running = false;
       state.actionName = null;
-      state.lockedTarget = false;
+      state.lockedTarget = true;
       state.gatherProgressMs = 0;
       syncMobForArea(state.areaId);
       resetPlayerToSpawn();

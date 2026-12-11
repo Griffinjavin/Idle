@@ -26,7 +26,10 @@ const modalTitle = document.getElementById('modal-title');
 const modalBody = document.getElementById('modal-body');
 const closeModalBtn = document.getElementById('close-modal-btn');
 
-// Add a quick "Center Camera" pill button on the top-right of the field
+if (canvas) {
+  canvas.style.touchAction = 'none';
+}
+
 const centerCamBtn = document.createElement('button');
 centerCamBtn.type = 'button';
 centerCamBtn.textContent = 'Center';
@@ -35,8 +38,7 @@ centerCamBtn.style.cssText =
 worldStage?.appendChild(centerCamBtn);
 
 const WORLD_SIZE = 1200;
-const PLAYER_SPEED = 140; // constant world units/sec
-const INTERACT_RANGE = 42;
+const PLAYER_SPEED = 165;
 
 const ZONES = [
   {
@@ -104,7 +106,7 @@ const ZONES = [
 ];
 
 function rollDepletionCharges() {
-  return Math.floor(Math.random() * 8) + 1; // 1 to 8 harvests
+  return Math.floor(Math.random() * 8) + 1;
 }
 
 const state = {
@@ -199,10 +201,6 @@ function addItemToBag(itemName, qty = 1) {
   state.bag[itemName] = (state.bag[itemName] || 0) + qty;
 }
 
-function distToPlayer(obj) {
-  return Math.hypot(obj.x - state.player.x, obj.y - state.player.y);
-}
-
 function getAreaNodePool(action) {
   if (action === 'Woodcutting') {
     return state.nodes.filter((n) => n.kind === 'tree');
@@ -210,17 +208,14 @@ function getAreaNodePool(action) {
   return state.nodes.filter((n) => n.kind === 'rock');
 }
 
-function pickNearestAvailableNode(action) {
-  const pool = getAreaNodePool(action)
-    .filter((n) => n.charges > 0 && n.respawnSec <= 0)
-    .sort((a, b) => distToPlayer(a) - distToPlayer(b));
-
-  if (pool.length > 0) {
-    state.targetNodeId = pool[0].id;
-    walkTo(pool[0].x, pool[0].y + 18);
-    return pool[0];
+function pickNextAvailableNode(action) {
+  const pool = getAreaNodePool(action);
+  const ready = pool.find((n) => n.charges > 0 && n.respawnSec <= 0);
+  if (ready) {
+    state.targetNodeId = ready.id;
+    return ready;
   }
-  return null;
+  return pool[0] || null;
 }
 
 function walkTo(wx, wy) {
@@ -254,7 +249,7 @@ function renderDrawerContent() {
       <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}</strong> • Gold: <strong>${state.gold}g</strong></p>
       <p class="sub-text">Location: <strong>${zone.name}</strong> — ${area.name} (${Math.round(state.player.x)}, ${Math.round(state.player.y)})</p>
       <p class="sub-text">${nodeLine}</p>
-      <p class="sub-text">Tip: Tap anywhere on the field to move, or drag to pan the camera.</p>
+      <p class="sub-text">Double-tap to move • Drag to pan camera.</p>
     `;
   } else if (state.activeTab === 'bag') {
     drawerBody.innerHTML = Object.entries(state.bag)
@@ -320,7 +315,7 @@ function syncHud() {
       const chargeInfo = target && target.charges > 0 ? ` (${target.charges} left)` : '';
       activeStatus.textContent = `${state.actionName}${chargeInfo}`;
     } else if (state.player.moving) {
-      activeStatus.textContent = 'Moving...';
+      activeStatus.textContent = 'Walking...';
     } else if (area.safe) {
       activeStatus.textContent = 'Idle (Safe)';
     } else {
@@ -502,8 +497,8 @@ function drawMob25D(ctx, x, y, bobOffset = 0, isTarget = false) {
 }
 
 function drawPlayer25D(ctx, x, y, timeSec, isWorking, isMoving) {
-  const animSpeed = isMoving ? 12 : isWorking ? 10 : 2.5;
-  const animAmp = isMoving ? 4 : isWorking ? 3 : 1.2;
+  const animSpeed = isMoving ? 14 : isWorking ? 10 : 2.5;
+  const animAmp = isMoving ? 4.5 : isWorking ? 3 : 1.2;
   const stride = Math.sin(timeSec * animSpeed) * animAmp;
   const swing = isWorking && !isMoving ? Math.sin(timeSec * 9) * 0.65 : 0;
 
@@ -558,13 +553,13 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking, isMoving) {
   ctx.restore();
 }
 
-// Pointer / Touch Controls for Tap-to-Move and Camera Drag-to-Pan
 let pointerDown = false;
 let pointerMoved = false;
 let startScreenX = 0;
 let startScreenY = 0;
 let startCamX = 0;
 let startCamY = 0;
+let lastTapMs = 0;
 
 function screenToWorld(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
@@ -601,38 +596,16 @@ canvas?.addEventListener('pointermove', (e) => {
 canvas?.addEventListener('pointerup', (e) => {
   if (!pointerDown) return;
   pointerDown = false;
-
   if (!pointerMoved) {
-    const { wx, wy } = screenToWorld(e.clientX, e.clientY);
-    const { area } = getCurrentArea();
-
-    // Check if user tapped directly on an interactive node or mob
-    if (!area.safe) {
-      if (area.action === 'Mining' || area.action === 'Woodcutting') {
-        const pool = getAreaNodePool(area.action);
-        const hitNode = pool.find((n) => Math.hypot(n.x - wx, n.y - wy) < 28);
-        if (hitNode) {
-          state.targetNodeId = hitNode.id;
-          state.running = true;
-          state.actionName = area.action;
-          walkTo(hitNode.x, hitNode.y + 18);
-          syncHud();
-          return;
-        }
-      }
-
-      if (Math.hypot(state.mob.x - wx, state.mob.y - wy) < 28) {
-        state.running = true;
-        state.actionName = area.action === 'Combat' ? 'Combat' : 'Bounty Hunt';
-        walkTo(state.mob.x, state.mob.y + 22);
-        syncHud();
-        return;
-      }
+    const now = performance.now();
+    const isDoubleTap = now - lastTapMs < 350;
+    lastTapMs = now;
+    if (isDoubleTap) {
+      const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+      walkTo(wx, wy);
+      syncHud();
+      lastTapMs = 0;
     }
-
-    // Otherwise walk to tapped ground point
-    walkTo(wx, wy);
-    syncHud();
   }
 });
 
@@ -666,19 +639,16 @@ function drawField(nowMs = performance.now()) {
   const { area } = getCurrentArea();
   const timeSec = nowMs / 1000;
 
-  // Fill viewport background
   ctx.fillStyle = area.ground || '#141c24';
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
   ctx.translate(w * 0.5 - state.camera.x, h * 0.5 - state.camera.y);
 
-  // World border
   ctx.strokeStyle = 'rgba(229, 184, 75, 0.25)';
   ctx.lineWidth = 3;
   ctx.strokeRect(100, 100, WORLD_SIZE - 200, WORLD_SIZE - 200);
 
-  // Grass / turf patches across the world
   ctx.fillStyle = area.turf || '#1c2833';
   for (let gx = 160; gx < WORLD_SIZE - 140; gx += 95) {
     for (let gy = 160; gy < WORLD_SIZE - 140; gy += 90) {
@@ -688,7 +658,6 @@ function drawField(nowMs = performance.now()) {
     }
   }
 
-  // Dirt trail
   ctx.strokeStyle = area.path || '#4a3d2d';
   ctx.lineWidth = 24;
   ctx.lineCap = 'round';
@@ -697,7 +666,6 @@ function drawField(nowMs = performance.now()) {
   ctx.quadraticCurveTo(600, 615, 770, 510);
   ctx.stroke();
 
-  // Destination marker when walking
   if (state.player.moving) {
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
@@ -706,7 +674,6 @@ function drawField(nowMs = performance.now()) {
     ctx.stroke();
   }
 
-  // Border scenery trees
   for (const t of state.sceneryTrees) {
     drawTree25D(ctx, t.x, t.y, t.s);
   }
@@ -747,10 +714,8 @@ function drawField(nowMs = performance.now()) {
     drawMob25D(ctx, state.mob.x, state.mob.y, mobBob, state.running && isCombat);
   }
 
-  // Player 2.5D model
   drawPlayer25D(ctx, state.player.x, state.player.y, timeSec, state.running, state.player.moving);
 
-  // Floating popups in world coordinates
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   for (let i = state.popups.length - 1; i >= 0; i--) {
@@ -785,18 +750,11 @@ primaryBtn?.addEventListener('click', () => {
     state.running = true;
     state.actionName = area.action || 'Gathering';
     if (state.actionName === 'Mining' || state.actionName === 'Woodcutting') {
-      const nextNode = pickNearestAvailableNode(state.actionName);
-      if (!nextNode) {
-        const fallback = getAreaNodePool(state.actionName)[0];
-        if (fallback) {
-          fallback.charges = rollDepletionCharges();
-          fallback.respawnSec = 0;
-          state.targetNodeId = fallback.id;
-          walkTo(fallback.x, fallback.y + 18);
-        }
+      const nextNode = pickNextAvailableNode(state.actionName);
+      if (nextNode && nextNode.charges <= 0) {
+        nextNode.charges = rollDepletionCharges();
+        nextNode.respawnSec = 0;
       }
-    } else {
-      walkTo(state.mob.x, state.mob.y + 22);
     }
     addChat('Near', `Started ${state.actionName} in ${area.name}.`);
   }
@@ -808,7 +766,6 @@ bountyBtn?.addEventListener('click', () => {
   state.areaId = 'ridge_outpost';
   state.running = true;
   state.actionName = 'Bounty Hunt';
-  walkTo(state.mob.x, state.mob.y + 22);
   addChat('Near', 'Slayer Bounty active in Ridge Slayers!');
   syncHud();
 });
@@ -894,21 +851,16 @@ setInterval(() => {
     }
   }
 
-  if (state.running && !state.player.moving) {
+  if (state.running) {
     const isGathering = state.actionName === 'Mining' || state.actionName === 'Woodcutting';
 
     if (isGathering) {
       let node = state.nodes.find((n) => n.id === state.targetNodeId);
       if (!node || node.charges <= 0 || node.respawnSec > 0) {
-        node = pickNearestAvailableNode(state.actionName);
+        node = pickNextAvailableNode(state.actionName);
       }
 
       if (node && node.charges > 0 && node.respawnSec <= 0) {
-        if (distToPlayer(node) > INTERACT_RANGE) {
-          walkTo(node.x, node.y + 18);
-          return;
-        }
-
         node.charges -= 1;
         addItemToBag(node.item, 1);
         spawnPopup(`+1 ${node.item}`, '#38b26f');
@@ -926,17 +878,14 @@ setInterval(() => {
 
         if (node.charges <= 0) {
           node.respawnSec = 5;
-          addChat('Near', `${node.label} depleted! Moving to next node...`);
-          pickNearestAvailableNode(state.actionName);
+          addChat('Near', `${node.label} depleted! Switching target...`);
+          const fallback = pickNextAvailableNode(state.actionName);
+          if (fallback) state.targetNodeId = fallback.id;
         }
       } else {
         spawnPopup('Waiting for respawn...', '#94a3b8');
       }
     } else {
-      if (distToPlayer(state.mob) > INTERACT_RANGE + 8) {
-        walkTo(state.mob.x, state.mob.y + 22);
-        return;
-      }
       state.combatXp += 25;
       spawnPopup('+25 XP', '#f87171');
       if (state.combatXp >= state.combatLv * 100) {

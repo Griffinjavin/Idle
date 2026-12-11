@@ -30,17 +30,62 @@ const ZONES = [
     id: 'sunveil_crossing',
     name: 'Sunveil Crossing',
     subAreas: [
-      { id: 'sunveil_town', name: 'Sunveil Town', safe: true, action: null, color: '#17251e' },
-      { id: 'whisper_woods', name: 'Whisper Woods', safe: false, action: 'Woodcutting', color: '#182b21' },
-      { id: 'sunveil_quarry', name: 'Sunveil Quarry', safe: false, action: 'Mining', color: '#22262c' }
+      {
+        id: 'sunveil_town',
+        name: 'Sunveil Town',
+        safe: true,
+        action: null,
+        ground: '#1d3126',
+        turf: '#253d30',
+        path: '#5c4b36',
+        accent: '#e5b84b'
+      },
+      {
+        id: 'whisper_woods',
+        name: 'Whisper Woods',
+        safe: false,
+        action: 'Woodcutting',
+        ground: '#16291f',
+        turf: '#1f382b',
+        path: '#4f412e',
+        accent: '#38b26f'
+      },
+      {
+        id: 'sunveil_quarry',
+        name: 'Sunveil Quarry',
+        safe: false,
+        action: 'Mining',
+        ground: '#222730',
+        turf: '#2c333f',
+        path: '#4a453e',
+        accent: '#60a5fa'
+      }
     ]
   },
   {
     id: 'timberline_ridge',
     name: 'Timberline Iron Ridge',
     subAreas: [
-      { id: 'iron_crag', name: 'Iron Crag', safe: false, action: 'Mining', color: '#1f242d' },
-      { id: 'ridge_outpost', name: 'Ridge Slayers', safe: false, action: 'Combat', color: '#2b1b1b' }
+      {
+        id: 'iron_crag',
+        name: 'Iron Crag',
+        safe: false,
+        action: 'Mining',
+        ground: '#20252e',
+        turf: '#2b323d',
+        path: '#52493c',
+        accent: '#94a3b8'
+      },
+      {
+        id: 'ridge_outpost',
+        name: 'Ridge Slayers',
+        safe: false,
+        action: 'Combat',
+        ground: '#2b1c1c',
+        turf: '#382424',
+        path: '#543c32',
+        accent: '#f87171'
+      }
     ]
   }
 ];
@@ -70,8 +115,19 @@ const state = {
     { name: 'Fishing', lv: 1, xp: 0 },
     { name: 'Crafting', lv: 1, xp: 0 }
   ],
-  activeTab: null
+  activeTab: null,
+  popups: []
 };
+
+function spawnPopup(text, color = '#e5b84b') {
+  state.popups.push({
+    text,
+    color,
+    ox: (Math.random() - 0.5) * 36,
+    oy: -42,
+    alpha: 1
+  });
+}
 
 function getCurrentArea() {
   const zone = ZONES.find((z) => z.id === state.zoneId) || ZONES[0];
@@ -94,9 +150,9 @@ function renderDrawerContent() {
   if (state.activeTab === 'home') {
     const { zone, area } = getCurrentArea();
     drawerBody.innerHTML = `
+      <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}</strong> • Gold: <strong>${state.gold}g</strong></p>
       <p class="sub-text">Location: <strong>${zone.name}</strong> — ${area.name}</p>
-      <p class="sub-text">Gold: <strong>${state.gold}g</strong> • Combat Lv: <strong>${state.combatLv}</strong></p>
-      <p class="sub-text">Travel via <strong>Map</strong> to leave safe zones and start gathering or combat.</p>
+      <p class="sub-text">Tap <strong>Map</strong> to travel out of town and gather or fight mobs.</p>
     `;
   } else if (state.activeTab === 'bag') {
     drawerBody.innerHTML = Object.entries(state.bag)
@@ -123,7 +179,7 @@ function renderDrawerContent() {
     });
   } else if (state.activeTab === 'menu') {
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO Mobile Build</p>
+      <p class="sub-text">IdleMMO 2.5D Mobile Build</p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250</p>
       <button id="reset-town-btn" type="button" style="margin-top:8px;padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
     `;
@@ -176,11 +232,188 @@ function syncHud() {
   }
 }
 
+function drawTree25D(ctx, x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Trunk
+  ctx.fillStyle = '#5c3a21';
+  ctx.fillRect(-4, -10, 8, 15);
+
+  // Layered 2.5D canopy
+  ctx.fillStyle = '#1f5c36';
+  ctx.beginPath();
+  ctx.arc(0, -16, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#2e7d4b';
+  ctx.beginPath();
+  ctx.arc(-3, -20, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawRock25D(ctx, x, y, oreColor = '#64748b', isTarget = false) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (isTarget) {
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 20, 10, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 15, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Faceted 2.5D boulder
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.moveTo(-13, 4);
+  ctx.lineTo(-9, -9);
+  ctx.lineTo(4, -12);
+  ctx.lineTo(13, -3);
+  ctx.lineTo(10, 5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Ore / Rune Essence veins
+  ctx.fillStyle = oreColor;
+  ctx.beginPath();
+  ctx.arc(-3, -4, 3.5, 0, Math.PI * 2);
+  ctx.arc(5, -2, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawMob25D(ctx, x, y, bobOffset = 0, isTarget = false) {
+  ctx.save();
+  ctx.translate(x, y + bobOffset);
+
+  if (isTarget) {
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 20, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 9 - bobOffset, 14, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Monster body
+  ctx.fillStyle = '#7f1d1d';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 13, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Horns / crest
+  ctx.fillStyle = '#fca5a5';
+  ctx.beginPath();
+  ctx.moveTo(-8, -10);
+  ctx.lineTo(-12, -19);
+  ctx.lineTo(-3, -12);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(8, -10);
+  ctx.lineTo(12, -19);
+  ctx.lineTo(3, -12);
+  ctx.fill();
+
+  // Glowing eyes
+  ctx.fillStyle = '#fde047';
+  ctx.fillRect(-5, -5, 3, 3);
+  ctx.fillRect(2, -5, 3, 3);
+
+  ctx.restore();
+}
+
+function drawPlayer25D(ctx, x, y, timeSec, isWorking) {
+  const stride = isWorking ? Math.sin(timeSec * 10) * 3 : Math.sin(timeSec * 2.5) * 1.2;
+  const swing = isWorking ? Math.sin(timeSec * 9) * 0.65 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 14, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Boots / legs
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-6, 3 + stride * 0.4, 4.5, 8);
+  ctx.fillRect(1.5, 3 - stride * 0.4, 4.5, 8);
+
+  // Torso tunic / plate
+  ctx.fillStyle = '#2563eb';
+  ctx.beginPath();
+  ctx.roundRect(-8, -9, 16, 14, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#93c5fd';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Belt
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(-8, 1, 16, 3);
+
+  // Weapon / tool arm
+  ctx.save();
+  ctx.translate(9, -4);
+  ctx.rotate(swing);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(9, -8);
+  ctx.stroke();
+  ctx.restore();
+
+  // Head
+  ctx.fillStyle = '#f1c27d';
+  ctx.beginPath();
+  ctx.arc(0, -17, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair / adventure cap
+  ctx.fillStyle = '#e5b84b';
+  ctx.beginPath();
+  ctx.arc(0, -19.5, 7.8, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-3.5, -17.5, 2, 2.5);
+  ctx.fillRect(1.5, -17.5, 2, 2.5);
+
+  ctx.restore();
+}
+
 let lastW = 0;
 let lastH = 0;
 let lastDpr = 0;
 
-function drawField() {
+function drawField(nowMs = performance.now()) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const rect = canvas.getBoundingClientRect();
@@ -198,55 +431,95 @@ function drawField() {
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const { area } = getCurrentArea();
+  const timeSec = nowMs / 1000;
 
-  ctx.fillStyle = area.color || '#141c24';
+  // Base terrain
+  ctx.fillStyle = area.ground || '#141c24';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x < w; x += 36) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
-  }
-  for (let y = 0; y < h; y += 36) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
+  // Grass / turf patches
+  ctx.fillStyle = area.turf || '#1c2833';
+  for (let gx = 28; gx < w; gx += 76) {
+    for (let gy = 148; gy < h - 85; gy += 72) {
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, 22, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   const cx = w * 0.5;
-  const cy = h * 0.5;
+  const cy = h * 0.52;
+
+  // Dirt trail / clearing path
+  ctx.strokeStyle = area.path || '#4a3d2d';
+  ctx.lineWidth = 22;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 110, cy + 70);
+  ctx.quadraticCurveTo(cx, cy + 12, cx + 110, cy - 55);
+  ctx.stroke();
+
+  // Scenery trees around border
+  drawTree25D(ctx, cx - 125, cy - 75, 1.05);
+  drawTree25D(ctx, cx + 128, cy - 82, 0.95);
+  drawTree25D(ctx, cx - 130, cy + 55, 1);
 
   if (area.safe) {
+    // Town plaza ring & warm hearth stone
     ctx.strokeStyle = '#e5b84b';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 4, 66, 36, 0, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.ellipse(cx + 58, cy - 26, 16, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(cx + 58, cy - 31, 6 + Math.sin(timeSec * 8) * 1.2, 0, Math.PI * 2);
+    ctx.fill();
   } else {
-    const spots = [
-      { dx: -64, dy: -44, color: '#38b26f' },
-      { dx: 64, dy: -44, color: '#f87171' },
-      { dx: 0, dy: -76, color: '#e5b84b' }
-    ];
-    spots.forEach((s, i) => {
-      ctx.fillStyle = s.color;
-      ctx.beginPath();
-      ctx.arc(cx + s.dx, cy + s.dy, state.running && i === 0 ? 15 : 12, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    // Active gathering nodes & mob around clearing
+    const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
+    const isWood = area.action === 'Woodcutting';
+
+    if (isWood) {
+      drawTree25D(ctx, cx - 66, cy - 34, 1.1);
+      drawTree25D(ctx, cx + 68, cy - 30, 1.05);
+    } else {
+      drawRock25D(
+        ctx,
+        cx - 66,
+        cy - 34,
+        area.accent || '#60a5fa',
+        state.running && !isCombat
+      );
+      drawRock25D(ctx, cx + 68, cy - 28, '#38bdf8', false);
+    }
+
+    const mobBob = Math.sin(timeSec * 4) * 2.5;
+    drawMob25D(ctx, cx + 4, cy - 74, mobBob, state.running && isCombat);
   }
 
-  ctx.fillStyle = '#38bdf8';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  // Player 2.5D model
+  drawPlayer25D(ctx, cx, cy, timeSec, state.running);
+
+  // Floating popups
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  for (let i = state.popups.length - 1; i >= 0; i--) {
+    const p = state.popups[i];
+    ctx.globalAlpha = Math.max(0, p.alpha);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, cx + p.ox, cy + p.oy);
+    p.oy -= 0.7;
+    p.alpha -= 0.018;
+    if (p.alpha <= 0) state.popups.splice(i, 1);
+  }
+  ctx.globalAlpha = 1;
 }
 
 chatSendBtn?.addEventListener('click', () => {
@@ -269,7 +542,6 @@ primaryBtn?.addEventListener('click', () => {
     addChat('Near', `Started ${state.actionName} in ${area.name}.`);
   }
   syncHud();
-  drawField();
 });
 
 bountyBtn?.addEventListener('click', () => {
@@ -279,7 +551,6 @@ bountyBtn?.addEventListener('click', () => {
   state.actionName = 'Bounty Hunt';
   addChat('Near', 'Slayer Bounty active in Ridge Slayers!');
   syncHud();
-  drawField();
 });
 
 mapBtn?.addEventListener('click', () => {
@@ -316,7 +587,6 @@ mapBtn?.addEventListener('click', () => {
       const { area } = getCurrentArea();
       addChat('Near', `Traveled to ${area.name}.`);
       syncHud();
-      drawField();
     });
   });
 });
@@ -352,6 +622,7 @@ closeDrawerBtn?.addEventListener('click', () => {
 setInterval(() => {
   if (state.running) {
     state.combatXp += 25;
+    spawnPopup('+25 XP', '#38b26f');
     if (state.combatXp >= state.combatLv * 100) {
       state.combatXp -= state.combatLv * 100;
       state.combatLv += 1;
@@ -370,8 +641,12 @@ setInterval(() => {
     }
     syncHud();
   }
-  drawField();
 }, 1000);
 
+function loop(nowMs) {
+  drawField(nowMs);
+  requestAnimationFrame(loop);
+}
+
 syncHud();
-drawField();
+requestAnimationFrame(loop);

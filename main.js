@@ -112,6 +112,9 @@ if (offlineSummary.elapsedMs > 0 && gameState.settings.showOfflineSummary) {
   );
 }
 
+// Initial HUD paint on load
+renderHud(gameState);
+
 // Primary HUD Action Button
 document.getElementById('primary-action-btn')?.addEventListener('click', () => {
   const { area, isTown } = getCurrentArea(gameState);
@@ -198,28 +201,31 @@ closeModalBtn?.addEventListener('click', () => {
   modalBody.innerHTML = '';
 });
 
-// Live Loop
+// Live Loop (HUD & drawer only update on events; canvas draws smoothly)
 startTickLoop(gameState, (evt) => {
-  if (evt && gameState.settings.showFloatingText) {
-    if (evt.kind === 'gather') {
-      const item = getItem(evt.itemId);
-      renderer.spawnPopup(`+1 ${item?.name || evt.itemId} (+${evt.xp} XP)`, '#38b26f');
-    } else if (evt.kind === 'produce') {
-      const item = getItem(evt.itemId);
-      renderer.spawnPopup(`+${evt.qty} ${item?.name || evt.itemId}`, '#e5b84b');
-    } else if (evt.kind === 'combat') {
-      renderer.spawnPopup(`-${evt.dmg} • +${evt.xp} XP`, '#f87171');
+  if (evt) {
+    if (gameState.settings.showFloatingText) {
+      if (evt.kind === 'gather') {
+        const item = getItem(evt.itemId);
+        renderer.spawnPopup(`+1 ${item?.name || evt.itemId} (+${evt.xp} XP)`, '#38b26f');
+      } else if (evt.kind === 'produce') {
+        const item = getItem(evt.itemId);
+        renderer.spawnPopup(`+${evt.qty} ${item?.name || evt.itemId}`, '#e5b84b');
+      } else if (evt.kind === 'combat') {
+        renderer.spawnPopup(`-${evt.dmg} • +${evt.xp} XP`, '#f87171');
+      }
+      if (evt.leveledUp) {
+        grantSkillXp(gameState, 'slayer', 0);
+        appendChat('world', 'Level up! Progress saved automatically.', true);
+      }
     }
-    if (evt.leveledUp) {
-      grantSkillXp(gameState, 'slayer', 0);
-      appendChat('world', 'Level up! Progress saved automatically.', true);
+
+    renderHud(gameState);
+    if (activeTab === 'skills' && !drawer.classList.contains('hidden')) {
+      renderTabDrawer('skills', gameState, uiActions);
     }
   }
 
-  renderHud(gameState);
-  if (activeTab === 'skills' && !drawer.classList.contains('hidden')) {
-    renderTabDrawer('skills', gameState, uiActions);
-  }
   renderer.draw(gameState);
 });
 

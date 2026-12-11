@@ -19,6 +19,25 @@ window.addEventListener('unhandledrejection', (e) => {
 
 async function boot() {
   try {
+    const files = [
+      './autoSave.js',
+      './skills.js',
+      './items.js',
+      './zones.js',
+      './tickEngine.js',
+      './fieldRenderer.js',
+      './uiViews.js'
+    ];
+
+    const modules = [];
+    for (const file of files) {
+      try {
+        modules.push(await import(file));
+      } catch (e) {
+        throw new Error(`Failed loading ${file}: ${e.message}`);
+      }
+    }
+
     const [
       { loadGameState, initAutoSave, saveGameState },
       { SKILLS, rollGatherYield },
@@ -27,15 +46,7 @@ async function boot() {
       { processOfflineProgress, startTickLoop, grantSkillXp },
       { createFieldRenderer },
       { renderHud, renderTabDrawer, openZoneMapModal, formatDuration }
-    ] = await Promise.all([
-      import('./autoSave.js'),
-      import('./skills.js'),
-      import('./items.js'),
-      import('./zones.js'),
-      import('./tickEngine.js'),
-      import('./fieldRenderer.js'),
-      import('./uiViews.js')
-    ]);
+    ] = modules;
 
     const gameState = loadGameState();
     initAutoSave(gameState);

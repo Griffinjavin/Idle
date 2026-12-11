@@ -30,10 +30,10 @@ if (canvas) {
   canvas.style.touchAction = 'none';
 }
 
-// Compact Docked Right-Side Controls (Prevents Playfield Clutter)
+// Compact Docked Right-Side Controls (Prevents Playfield Clutter & Top Clipping)
 const rightHudStack = document.createElement('div');
 rightHudStack.style.cssText =
-  'position:absolute;top:12px;right:8px;z-index:16;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:46vw;';
+  'position:absolute;top:18px;right:8px;z-index:16;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:46vw;max-height:calc(100% - 140px);overflow-y:auto;';
 
 const zoomBar = document.createElement('div');
 zoomBar.style.cssText =
@@ -153,8 +153,9 @@ quickUseBar.append(quickFoodBtn, quickPotBtn);
 rightHudStack.append(zoomBar, activityBar, styleBar, abilityBar, quickUseBar);
 worldStage?.appendChild(rightHudStack);
 
-const SAVE_KEY = 'idlemmo_save_v33';
+const SAVE_KEY = 'idlemmo_save_v34';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v33',
   'idlemmo_save_v32',
   'idlemmo_save_v31',
   'idlemmo_save_v30',
@@ -785,7 +786,7 @@ const SKILL_UNLOCKS = {
   ]
 };
 
-// Maps no longer lock a fixed skill/attack tab; players pick what they want to do
+// Maps never lock a fixed skill/attack tab; players pick what they want to do
 const ZONES = [
   {
     id: 'sunveil_crossing',
@@ -2367,7 +2368,7 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v33 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">IdleMMO v34 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Auto-Save Active</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & Drop Codex</button>

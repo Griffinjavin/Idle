@@ -56,10 +56,73 @@ zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
 worldStage?.appendChild(zoomBar);
 
 const WORLD_SIZE = 1200;
-const PLAYER_SPEED = 165; // world units/sec, independent of zoom
+const PLAYER_SPEED = 165;
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
+
+const SKILL_UNLOCKS = {
+  Mining: [
+    { lv: 1, name: 'Rune Essence Rock & Copper Vein (T1 Pickaxe)' },
+    { lv: 15, name: 'Iron Crag Nodes (T2 Pickaxe)' },
+    { lv: 35, name: 'Silver & Coal Seams (T3 Pickaxe)' },
+    { lv: 55, name: 'Mithril & Pure Essence (T4–T5 Pickaxe)' },
+    { lv: 80, name: 'Adamantite & Starlight Ore (T6–T7 Pickaxe)' },
+    { lv: 105, name: 'Dragonic & Aetherite Veins (T8 Pickaxe)' }
+  ],
+  Woodcutting: [
+    { lv: 1, name: 'Oak & Pine Trees (T1 Hatchet)' },
+    { lv: 15, name: 'Willow & Birch Groves (T2 Hatchet)' },
+    { lv: 35, name: 'Maple & Teak Timber (T3 Hatchet)' },
+    { lv: 55, name: 'Yew & Mahogany (T4–T5 Hatchet)' },
+    { lv: 80, name: 'Magic & Elderwood (T6–T7 Hatchet)' },
+    { lv: 105, name: 'Spirit & Sunveil Ancient Trees (T8 Hatchet)' }
+  ],
+  Combat: [
+    { lv: 1, name: 'Tier 1 Gear • Melee / Range / Magic Styles' },
+    { lv: 30, name: 'Tier 2 Gear • Reinforced Steel / Leather / Apprentice' },
+    { lv: 65, name: 'Tier 3–4 Gear • Slayer Outpost & Elites' },
+    { lv: 120, name: 'Tier 5–6 Gear • Veteran Boss Hunts' },
+    { lv: 185, name: 'Tier 7 Gear • Mythic Raid Bosses' },
+    { lv: 250, name: 'Tier 8 Apex Gear (Max Combat Cap)' }
+  ],
+  Slayer: [
+    { lv: 1, name: 'Ridge Stalkers & Woodland Tasks' },
+    { lv: 25, name: 'Quarry Golems & Cave Crawlers' },
+    { lv: 60, name: 'Shadow Wyverns & Rift Champions' },
+    { lv: 100, name: 'Elder Dragons & World Bounty Targets' }
+  ],
+  Smithing: [
+    { lv: 1, name: 'T1 Copper Bars, Blades & Pickaxes' },
+    { lv: 20, name: 'T2 Iron Plate & Hatchets' },
+    { lv: 50, name: 'T3–T4 Alloy Weapons & Armor' },
+    { lv: 95, name: 'T7–T8 Masterwork Forging' }
+  ],
+  Fletching: [
+    { lv: 1, name: 'T1 Oak Shortbows & Wooden Arrows' },
+    { lv: 25, name: 'T2 Willow Longbows & Iron Tips' },
+    { lv: 60, name: 'T4–T5 Composite Bows' },
+    { lv: 100, name: 'T8 Ancient Greatbows' }
+  ],
+  Cooking: [
+    { lv: 1, name: 'Campfire Grilled Trout (+12 HP)' },
+    { lv: 30, name: 'Hearty Trail Stew (+35 HP)' },
+    { lv: 70, name: 'Spiced Wyvern Roast (+85 HP)' },
+    { lv: 110, name: 'Sunveil Feast (+160 HP)' }
+  ],
+  Fishing: [
+    { lv: 1, name: 'Creek Trout & River Minnows' },
+    { lv: 30, name: 'Deep Lake Bass & Pike' },
+    { lv: 70, name: 'Coastal Swordfish & Stingray' },
+    { lv: 110, name: 'Abyssal Leviathan' }
+  ],
+  Crafting: [
+    { lv: 1, name: 'Rune Essence Pouches & T1 Leather' },
+    { lv: 30, name: 'Runic Talismans & T2 Studded Hide' },
+    { lv: 70, name: 'Arcane Robes & Gem Amulets' },
+    { lv: 110, name: 'T8 Astral Vestments' }
+  ]
+};
 
 const ZONES = [
   {
@@ -153,15 +216,15 @@ const state = {
     'Copper Ore': 3
   },
   skills: [
-    { name: 'Mining', lv: 1, xp: 0 },
-    { name: 'Woodcutting', lv: 1, xp: 0 },
-    { name: 'Combat', lv: 1, xp: 0 },
-    { name: 'Slayer', lv: 1, xp: 0 },
-    { name: 'Smithing', lv: 1, xp: 0 },
-    { name: 'Fletching', lv: 1, xp: 0 },
-    { name: 'Cooking', lv: 1, xp: 0 },
-    { name: 'Fishing', lv: 1, xp: 0 },
-    { name: 'Crafting', lv: 1, xp: 0 }
+    { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Woodcutting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Combat', lv: 1, xp: 0, totalXp: 0, maxLv: 250 },
+    { name: 'Slayer', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Smithing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Fletching', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Cooking', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Fishing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Crafting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 }
   ],
   nodes: [
     { id: 'node_a', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
@@ -186,6 +249,7 @@ const state = {
   ],
   targetNodeId: 'node_a',
   activeTab: null,
+  selectedSkillName: null,
   popups: []
 };
 
@@ -266,8 +330,133 @@ function resetPlayerToSpawn() {
   state.player.moving = false;
 }
 
+function openSkillInspector(skillName) {
+  if (!modalBackdrop || !modalTitle || !modalBody) return;
+  const skill = state.skills.find((s) => s.name === skillName);
+  if (!skill) return;
+  const needed = skill.lv * 100;
+  const unlocks = SKILL_UNLOCKS[skill.name] || [];
+
+  modalTitle.textContent = `${skill.name} (Lv ${skill.lv}/${skill.maxLv})`;
+  modalBody.innerHTML = `
+    <div style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;">
+      <div style="font-size:12px;color:#94a3b8;">Current Progress</div>
+      <div style="font-weight:700;color:#e5b84b;margin-top:2px;">${skill.xp} / ${needed} XP (Total: ${skill.totalXp} XP)</div>
+    </div>
+    <div style="font-weight:700;color:#f1f5f9;margin-bottom:6px;font-size:13px;">Unlocks & Level Requirements</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      ${unlocks
+        .map((u) => {
+          const unlocked = skill.lv >= u.lv;
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:${unlocked ? '#1a2e26' : '#1b222c'};border:1px solid ${unlocked ? '#2f6f52' : '#2c3b4e'};">
+              <span style="font-size:12px;color:${unlocked ? '#f1f5f9' : '#94a3b8'};">${u.name}</span>
+              <span style="font-size:11px;font-weight:700;color:${unlocked ? '#38b26f' : '#e5b84b'};margin-left:8px;white-space:nowrap;">Lv ${u.lv}</span>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+  modalBackdrop.classList.remove('hidden');
+}
+
+// Cached Skills UI references so XP ticks update in-place without resetting scrollTop
+const skillCardCache = new Map();
+let skillsContainerEl = null;
+let skillsSummaryEl = null;
+
+function buildSkillsView() {
+  skillCardCache.clear();
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding-bottom:10px;';
+
+  const summary = document.createElement('div');
+  summary.style.cssText =
+    'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;font-size:12px;font-weight:700;color:#e5b84b;';
+  skillsSummaryEl = summary;
+  wrapper.appendChild(summary);
+
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;';
+
+  for (const s of state.skills) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.style.cssText =
+      'text-align:left;padding:9px 10px;border-radius:9px;border:1px solid #2c3b4e;background:#1b2532;color:#f1f5f9;display:flex;flex-direction:column;gap:4px;';
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
+
+    const nameEl = document.createElement('span');
+    nameEl.style.cssText = 'font-weight:700;font-size:13px;color:#f8fafc;';
+    nameEl.textContent = s.name;
+
+    const lvEl = document.createElement('span');
+    lvEl.style.cssText = 'font-weight:700;font-size:12px;color:#e5b84b;';
+
+    topRow.append(nameEl, lvEl);
+
+    const xpLine = document.createElement('div');
+    xpLine.style.cssText = 'font-size:11px;color:#94a3b8;';
+
+    const barTrack = document.createElement('div');
+    barTrack.style.cssText =
+      'width:100%;height:5px;border-radius:99px;background:#0f172a;overflow:hidden;margin-top:2px;';
+
+    const barFill = document.createElement('div');
+    barFill.style.cssText = 'height:100%;background:#38b26f;width:0%;transition:width 0.2s ease;';
+    barTrack.appendChild(barFill);
+
+    card.append(topRow, xpLine, barTrack);
+    card.addEventListener('click', () => openSkillInspector(s.name));
+
+    grid.appendChild(card);
+    skillCardCache.set(s.name, { lvEl, xpLine, barFill });
+  }
+
+  wrapper.appendChild(grid);
+  skillsContainerEl = wrapper;
+  return wrapper;
+}
+
+function updateSkillsViewInPlace() {
+  if (!drawerBody) return;
+  const savedScroll = drawerBody.scrollTop;
+
+  if (!skillsContainerEl || !drawerBody.contains(skillsContainerEl)) {
+    drawerBody.innerHTML = '';
+    drawerBody.appendChild(buildSkillsView());
+  }
+
+  const totalXp = state.skills.reduce((sum, s) => sum + s.totalXp, 0);
+  if (skillsSummaryEl) {
+    skillsSummaryEl.innerHTML = `<span>Total Skill Lv: ${state.totalSkillLv}</span><span>Total XP: ${totalXp.toLocaleString()}</span>`;
+  }
+
+  for (const s of state.skills) {
+    const refs = skillCardCache.get(s.name);
+    if (!refs) continue;
+    const needed = s.lv * 100;
+    const pct = s.lv >= s.maxLv ? 100 : Math.min(100, Math.round((s.xp / needed) * 100));
+    refs.lvEl.textContent = `Lv ${s.lv}/${s.maxLv}`;
+    refs.xpLine.textContent = `${s.xp} / ${needed} XP (Tap for unlocks)`;
+    refs.barFill.style.width = `${pct}%`;
+  }
+
+  drawerBody.scrollTop = savedScroll;
+}
+
 function renderDrawerContent() {
   if (!drawerBody || !state.activeTab) return;
+
+  if (state.activeTab === 'skills') {
+    updateSkillsViewInPlace();
+    return;
+  }
+
+  skillsContainerEl = null;
 
   if (state.activeTab === 'home') {
     const { zone, area } = getCurrentArea();
@@ -284,10 +473,6 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'bag') {
     drawerBody.innerHTML = Object.entries(state.bag)
       .map(([item, qty]) => `<div class="sub-text">• <strong>${item}</strong>: ${qty}</div>`)
-      .join('');
-  } else if (state.activeTab === 'skills') {
-    drawerBody.innerHTML = state.skills
-      .map((s) => `<div class="sub-text"><strong>${s.name}</strong> — Lv ${s.lv}/120 (${s.xp} XP)</div>`)
       .join('');
   } else if (state.activeTab === 'market') {
     drawerBody.innerHTML = `
@@ -835,6 +1020,19 @@ closeDrawerBtn?.addEventListener('click', () => {
   state.activeTab = null;
 });
 
+function awardSkillXp(skillName, amount) {
+  const skillObj = state.skills.find((s) => s.name === skillName);
+  if (!skillObj) return;
+  skillObj.xp += amount;
+  skillObj.totalXp += amount;
+  while (skillObj.xp >= skillObj.lv * 100 && skillObj.lv < skillObj.maxLv) {
+    skillObj.xp -= skillObj.lv * 100;
+    skillObj.lv += 1;
+    state.totalSkillLv += 1;
+    addChat('World', `${skillObj.name} leveled up to Lv ${skillObj.lv}!`);
+  }
+}
+
 setInterval(() => {
   for (const node of state.nodes) {
     if (node.respawnSec > 0) {
@@ -858,17 +1056,7 @@ setInterval(() => {
         node.charges -= 1;
         addItemToBag(node.item, 1);
         spawnPopup(`+1 ${node.item}`, '#38b26f');
-
-        const skillObj = state.skills.find((s) => s.name === state.actionName);
-        if (skillObj) {
-          skillObj.xp += 30;
-          if (skillObj.xp >= skillObj.lv * 100 && skillObj.lv < 120) {
-            skillObj.xp -= skillObj.lv * 100;
-            skillObj.lv += 1;
-            state.totalSkillLv += 1;
-            addChat('World', `${skillObj.name} leveled up to Lv ${skillObj.lv}!`);
-          }
-        }
+        awardSkillXp(state.actionName, 30);
 
         if (node.charges <= 0) {
           node.respawnSec = 5;
@@ -881,8 +1069,9 @@ setInterval(() => {
       }
     } else {
       state.combatXp += 25;
+      awardSkillXp('Combat', 25);
       spawnPopup('+25 XP', '#f87171');
-      if (state.combatXp >= state.combatLv * 100) {
+      if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
         state.combatXp -= state.combatLv * 100;
         state.combatLv += 1;
         addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);

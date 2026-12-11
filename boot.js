@@ -249,7 +249,6 @@ const state = {
   ],
   targetNodeId: 'node_a',
   activeTab: null,
-  selectedSkillName: null,
   popups: []
 };
 

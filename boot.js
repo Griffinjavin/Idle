@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v26';
+const SAVE_KEY = 'idlemmo_save_v27';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v26',
   'idlemmo_save_v25',
   'idlemmo_save_v24',
   'idlemmo_save_v23',
@@ -104,14 +105,14 @@ const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
 const MAX_OFFLINE_SEC = 4 * 60 * 60;
 
-// Gather radius & "next to you" thresholds
+// Gather radius & RuneScape-paced swing/cast intervals
 const GATHER_RADIUS = 135;
-const GATHER_COOLDOWN_MS = 6500;
+const DEFAULT_GATHER_SWING_MS = 3400;
 const NEXT_TO_GATHER_DIST = 64;
 const NEXT_TO_MELEE_DIST = 64;
 const NEXT_TO_RANGED_MAGIC_DIST = 190;
 const STAND_NEXT_STOP_DIST = 28;
-const NODE_RESPAWN_SEC = 5;
+const NODE_RESPAWN_SEC = 6;
 
 const TIER_NAMES = [
   'Copper',
@@ -746,23 +747,52 @@ function rollDepletionCharges() {
   return Math.floor(Math.random() * 8) + 1;
 }
 
+// RuneScape-like swing/cast times (ms) and success odds per swing
 const NODE_DEFS = [
-  { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, color: '#38bdf8', x: 525, y: 555 },
-  { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, color: '#d97706', x: 685, y: 565 },
-  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, color: '#38bdf8', x: 540, y: 690 },
+  { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.72, color: '#38bdf8', x: 525, y: 555 },
+  { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, swingMs: 3600, catchChance: 0.68, color: '#d97706', x: 685, y: 565 },
+  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.72, color: '#38bdf8', x: 540, y: 690 },
 
-  { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, color: '#94a3b8', x: 520, y: 550 },
-  { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, color: '#7dd3fc', x: 690, y: 565 },
-  { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, color: '#cbd5e1', x: 550, y: 695 },
+  { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, swingMs: 4400, catchChance: 0.62, color: '#94a3b8', x: 520, y: 550 },
+  { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, swingMs: 4800, catchChance: 0.6, color: '#7dd3fc', x: 690, y: 565 },
+  { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, swingMs: 4600, catchChance: 0.6, color: '#cbd5e1', x: 550, y: 695 },
 
-  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, color: '#2e7d4b', x: 525, y: 555 },
-  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, color: '#65a30d', x: 685, y: 565 },
-  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, color: '#15803d', x: 665, y: 690 },
+  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, swingMs: 3800, catchChance: 0.68, color: '#2e7d4b', x: 525, y: 555 },
+  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, swingMs: 4300, catchChance: 0.64, color: '#65a30d', x: 685, y: 565 },
+  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, swingMs: 3100, catchChance: 0.74, color: '#15803d', x: 665, y: 690 },
 
-  { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', label: 'Trout Riffle', item: 'Creek Trout', xp: 28, color: '#22d3ee', x: 525, y: 555 },
-  { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', label: 'Bass Pool', item: 'Lake Bass', xp: 38, color: '#38bdf8', x: 685, y: 565 },
-  { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', label: 'Shallow Trout Bend', item: 'Creek Trout', xp: 28, color: '#67e8f9', x: 665, y: 690 }
+  { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', label: 'Trout Riffle', item: 'Creek Trout', xp: 28, swingMs: 3600, catchChance: 0.75, color: '#22d3ee', x: 525, y: 555 },
+  { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', label: 'Bass Pool', item: 'Lake Bass', xp: 38, swingMs: 4400, catchChance: 0.68, color: '#38bdf8', x: 685, y: 565 },
+  { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', label: 'Shallow Trout Bend', item: 'Creek Trout', xp: 28, swingMs: 3600, catchChance: 0.75, color: '#67e8f9', x: 665, y: 690 }
 ];
+
+function getNodeSwingMs(node, actionName) {
+  const base = node?.swingMs || DEFAULT_GATHER_SWING_MS;
+  const toolTier =
+    actionName === 'Mining'
+      ? state.gear.pickaxeTier
+      : actionName === 'Woodcutting'
+        ? state.gear.hatchetTier
+        : 1;
+  // Tool tier trims up to ~25% of swing time while keeping a deliberate RS pace
+  const speedFactor = Math.max(0.75, 1 - (toolTier - 1) * 0.035);
+  return Math.round(base * speedFactor);
+}
+
+function getNodeCatchChance(node, actionName) {
+  const skillObj = state.skills.find((s) => s.name === actionName);
+  const lv = skillObj ? skillObj.lv : 1;
+  const toolTier =
+    actionName === 'Mining'
+      ? state.gear.pickaxeTier
+      : actionName === 'Woodcutting'
+        ? state.gear.hatchetTier
+        : 1;
+  const baseChance = node?.catchChance || 0.7;
+  const lvBonus = Math.min(0.16, (lv - 1) * 0.002);
+  const toolBonus = (toolTier - 1) * 0.015;
+  return Math.min(0.92, baseChance + lvBonus + toolBonus);
+}
 
 const nodeRuntime = new Map();
 for (const def of NODE_DEFS) {
@@ -1040,18 +1070,20 @@ function applyOfflineProgress(saved) {
     const pool = getNodesForAreaAction(area.id, saved.actionName);
     const sampleNode = pool.find((n) => n.id === saved.targetNodeId) || pool[0];
     if (!sampleNode) return;
-    const cycles = Math.floor(elapsedSec / 6.5);
+    const swingSec = Math.max(2.5, getNodeSwingMs(sampleNode, saved.actionName) / 1000);
+    const swings = Math.floor(elapsedSec / swingSec);
+    const landedSwings = Math.max(1, Math.round(swings * getNodeCatchChance(sampleNode, saved.actionName)));
     const toolTier =
       saved.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
-    const yieldPerCycle =
+    const yieldPerCatch =
       saved.actionName === 'Fishing' ? 1 : 1 + Math.floor((toolTier - 1) / 3);
-    const totalYield = Math.max(1, cycles * yieldPerCycle);
-    const xpPerCycle =
+    const totalYield = Math.max(1, landedSwings * yieldPerCatch);
+    const xpPerCatch =
       saved.actionName === 'Fishing'
         ? sampleNode.xp || 28
         : (sampleNode.xp || 30) + (toolTier - 1) * 12;
     addItemToBag(sampleNode.item, totalYield);
-    awardSkillXp(saved.actionName, cycles * xpPerCycle);
+    awardSkillXp(saved.actionName, landedSwings * xpPerCatch);
     addChat(
       'World',
       `Offline ${saved.actionName}: +${totalYield} ${sampleNode.item} (${elapsedSec}s away).`
@@ -1388,7 +1420,8 @@ function resolveActiveNode(areaId, action) {
   }
 
   const radiusPool = getInRadiusNodePool(areaId, action);
-  const activePool = radiusPool.length > 0 ? radiusPool : pool.filter((n) => getNodeState(n).respawnSec <= 0);
+  const activePool =
+    radiusPool.length > 0 ? radiusPool : pool.filter((n) => getNodeState(n).respawnSec <= 0);
   const candidates = activePool.length > 0 ? activePool : pool;
 
   if (state.lockedTarget) {
@@ -1407,6 +1440,19 @@ function resolveActiveNode(areaId, action) {
 function completeGatherCycle(area, actionName, node) {
   const toolTier =
     actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
+  const catchChance = getNodeCatchChance(node, actionName);
+  const succeeded = Math.random() <= catchChance;
+
+  if (!succeeded) {
+    spawnPopup(
+      actionName === 'Fishing' ? 'No bite...' : 'Swing glanced...',
+      '#94a3b8',
+      node.x,
+      node.y - 24
+    );
+    return;
+  }
+
   const yieldQty =
     actionName === 'Fishing' ? 1 : 1 + Math.floor((toolTier - 1) / 3);
   const xpGain =
@@ -1479,9 +1525,10 @@ function stepMap1Gather(dtMs) {
     return;
   }
 
+  const swingMs = getNodeSwingMs(node, state.actionName);
   state.gatherProgressMs += dtMs;
-  if (state.gatherProgressMs >= GATHER_COOLDOWN_MS) {
-    state.gatherProgressMs -= GATHER_COOLDOWN_MS;
+  if (state.gatherProgressMs >= swingMs) {
+    state.gatherProgressMs -= swingMs;
     completeGatherCycle(area, state.actionName, node);
   }
 }
@@ -1864,7 +1911,8 @@ function syncHud() {
           activeStatus.textContent = state.actionName;
         } else {
           const nState = getNodeState(target);
-          const secLeft = Math.max(0, ((GATHER_COOLDOWN_MS - state.gatherProgressMs) / 1000)).toFixed(1);
+          const swingMs = getNodeSwingMs(target, state.actionName);
+          const secLeft = Math.max(0, (swingMs - state.gatherProgressMs) / 1000).toFixed(1);
           if (state.actionName !== 'Fishing' && nState.respawnSec > 0) {
             activeStatus.textContent = `${target.label} respawns ${nState.respawnSec}s`;
           } else if (!isNextToNode(target)) {
@@ -2254,10 +2302,10 @@ function drawEquippedTool25D(ctx, swing, activeAction, isCombat) {
 }
 
 function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
-  const animSpeed = isMoving ? 14 : isSwinging ? 10 : 2.5;
+  const animSpeed = isMoving ? 14 : isSwinging ? 7.5 : 2.5;
   const animAmp = isMoving ? 4.5 : isSwinging ? 3 : 1.2;
   const stride = Math.sin(timeSec * animSpeed) * animAmp;
-  const swing = isSwinging && !isMoving ? Math.sin(timeSec * 9) * 0.65 : 0;
+  const swing = isSwinging && !isMoving ? Math.sin(timeSec * 6.5) * 0.65 : 0;
   const isFemale = state.characterBody === 'Female';
 
   ctx.save();

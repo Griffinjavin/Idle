@@ -80,8 +80,9 @@ for (const styleName of COMBAT_STYLES) {
 }
 worldStage?.appendChild(styleBar);
 
-const SAVE_KEY = 'idlemmo_save_v17';
+const SAVE_KEY = 'idlemmo_save_v18';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v17',
   'idlemmo_save_v16',
   'idlemmo_save_v15',
   'idlemmo_save_v14',
@@ -99,6 +100,7 @@ const NEXT_TO_GATHER_DIST = 64;
 const NEXT_TO_MELEE_DIST = 64;
 const NEXT_TO_RANGED_MAGIC_DIST = 190;
 const STAND_NEXT_STOP_DIST = 28;
+const SOFT_GROUP_CAP_PER_NODE = 4;
 
 const TIER_NAMES = [
   'Copper',
@@ -270,6 +272,34 @@ function createDefaultSkills() {
   ];
 }
 
+const NODE_DEFS = [
+  // Sunveil Quarry nodes
+  { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', x: 525, y: 555 },
+  { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, respawnTime: 5, color: '#d97706', x: 685, y: 565 },
+  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', x: 540, y: 690 },
+
+  // Iron Crag higher-tier nodes
+  { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, respawnTime: 7, color: '#94a3b8', x: 520, y: 550 },
+  { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', x: 690, y: 565 },
+  { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', x: 550, y: 695 },
+
+  // Whisper Woods trees (Pine, Oak, Willow)
+  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', x: 525, y: 555 },
+  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', x: 685, y: 565 },
+  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', x: 665, y: 690 }
+];
+
+function createDefaultPersonalNodeStates() {
+  const map = {};
+  for (const def of NODE_DEFS) {
+    map[def.id] = {
+      charges: rollDepletionCharges(),
+      respawnSec: 0
+    };
+  }
+  return map;
+}
+
 const state = {
   zoneId: 'sunveil_crossing',
   areaId: 'sunveil_town',
@@ -303,22 +333,7 @@ const state = {
     'Copper Ore': 3
   },
   skills: createDefaultSkills(),
-  nodes: [
-    // Sunveil Quarry nodes
-    { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
-    { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', xp: 32, respawnTime: 5, color: '#d97706', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
-    { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', label: 'Rune Essence Cluster', item: 'Rune Essence', xp: 30, respawnTime: 5, color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 540, y: 690 },
-
-    // Iron Crag higher-tier nodes
-    { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', label: 'Iron Vein', item: 'Iron Ore', xp: 52, respawnTime: 7, color: '#94a3b8', charges: rollDepletionCharges(), respawnSec: 0, x: 520, y: 550 },
-    { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', label: 'Pure Essence Spire', item: 'Rune Essence', xp: 56, respawnTime: 7, color: '#7dd3fc', charges: rollDepletionCharges(), respawnSec: 0, x: 690, y: 565 },
-    { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', label: 'Deep Iron Seam', item: 'Iron Ore', xp: 54, respawnTime: 7, color: '#cbd5e1', charges: rollDepletionCharges(), respawnSec: 0, x: 550, y: 695 },
-
-    // Whisper Woods trees (Pine, Oak, Willow)
-    { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', label: 'Oak Tree', item: 'Oak Logs', xp: 30, respawnTime: 4, color: '#2e7d4b', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
-    { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', label: 'Willow Tree', item: 'Willow Logs', xp: 40, respawnTime: 5, color: '#65a30d', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
-    { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', label: 'Pine Tree', item: 'Pine Logs', xp: 28, respawnTime: 4, color: '#15803d', charges: rollDepletionCharges(), respawnSec: 0, x: 665, y: 690 }
-  ],
+  nodeStates: createDefaultPersonalNodeStates(),
   mob: {
     x: 615,
     y: 495,
@@ -340,6 +355,30 @@ const state = {
   projectiles: [],
   popups: []
 };
+
+function getPersonalNode(nodeId) {
+  if (!state.nodeStates[nodeId]) {
+    state.nodeStates[nodeId] = {
+      charges: rollDepletionCharges(),
+      respawnSec: 0
+    };
+  }
+  return state.nodeStates[nodeId];
+}
+
+function getNodesWithPersonalState(areaId, action) {
+  const kind = action === 'Woodcutting' ? 'tree' : 'rock';
+  const filtered = NODE_DEFS.filter((n) => n.areaId === areaId && n.kind === kind);
+  const pool = filtered.length > 0 ? filtered : NODE_DEFS.filter((n) => n.kind === kind);
+  return pool.map((def) => {
+    const p = getPersonalNode(def.id);
+    return {
+      ...def,
+      charges: p.charges,
+      respawnSec: p.respawnSec
+    };
+  });
+}
 
 function distToPlayer(entity) {
   return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
@@ -392,7 +431,8 @@ function saveProgress() {
       gold: state.gold,
       gear: state.gear,
       bag: state.bag,
-      skills: state.skills
+      skills: state.skills,
+      nodeStates: state.nodeStates
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
   } catch {
@@ -426,6 +466,9 @@ function loadProgress() {
         const match = saved.skills.find((s) => s.name === def.name);
         return match ? { ...def, ...match } : def;
       });
+    }
+    if (saved.nodeStates && typeof saved.nodeStates === 'object') {
+      state.nodeStates = { ...createDefaultPersonalNodeStates(), ...saved.nodeStates };
     }
     state.totalSkillLv = state.skills.reduce((sum, s) => sum + s.lv, 0);
   } catch {
@@ -599,23 +642,17 @@ function upgradeGear(slot) {
   syncHud();
 }
 
-function getAreaNodePool(areaId, action) {
-  const kind = action === 'Woodcutting' ? 'tree' : 'rock';
-  const areaNodes = state.nodes.filter((n) => n.areaId === areaId && n.kind === kind);
-  if (areaNodes.length > 0) return areaNodes;
-  return state.nodes.filter((n) => n.kind === kind);
-}
-
-// Pick closest ready node in the area and assign it as targetNodeId
+// Pick closest ready node for this player, gently avoiding crowded nodes when alternatives exist
 function pickClosestAvailableNode(areaId, action, excludeId = null) {
-  const pool = getAreaNodePool(areaId, action);
-  const ready = pool
-    .filter((n) => n.id !== excludeId && n.charges > 0 && n.respawnSec <= 0)
-    .sort((a, b) => distToPlayer(a) - distToPlayer(b));
+  const pool = getNodesWithPersonalState(areaId, action);
+  const ready = pool.filter((n) => n.id !== excludeId && n.charges > 0 && n.respawnSec <= 0);
 
   if (ready.length > 0) {
-    state.targetNodeId = ready[0].id;
-    return ready[0];
+    const withinSoftCap = ready.filter((n) => (n.groupCount || 1) < SOFT_GROUP_CAP_PER_NODE);
+    const candidates = withinSoftCap.length > 0 ? withinSoftCap : ready;
+    candidates.sort((a, b) => distToPlayer(a) - distToPlayer(b));
+    state.targetNodeId = candidates[0].id;
+    return candidates[0];
   }
 
   const fallback = pool
@@ -865,7 +902,7 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     drawerBody.innerHTML = `
       <p class="sub-text">IdleMMO 2.5D Mobile Build • Auto-Save Active</p>
-      <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Node Cap: 1–8</p>
+      <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Personal 1–8 Roll</p>
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
         <button id="wipe-save-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#7f1d1d;color:#fecaca;font-weight:700;">Reset Save</button>
@@ -896,7 +933,6 @@ function syncHud() {
   if (areaLabel) areaLabel.textContent = area.name;
   if (playersHere) playersHere.textContent = 'Players here: 1';
   if (activeStatus) {
-    const target = state.nodes.find((n) => n.id === state.targetNodeId);
     const isCombat = area.action === 'Combat' || state.actionName === 'Bounty Hunt';
     if (state.running && state.actionName) {
       if (isCombat) {
@@ -907,12 +943,16 @@ function syncHud() {
         } else {
           activeStatus.textContent = `${state.combatStyle} (${state.mob.hp}/${state.mob.maxHp} HP)`;
         }
-      } else if (!target || target.charges <= 0 || target.respawnSec > 0) {
-        activeStatus.textContent = 'Finding next node...';
-      } else if (!isNextToNode(target)) {
-        activeStatus.textContent = 'Walking next to node...';
       } else {
-        activeStatus.textContent = `${state.actionName} (${target.charges} left)`;
+        const pool = getNodesWithPersonalState(area.id, state.actionName);
+        const target = pool.find((n) => n.id === state.targetNodeId);
+        if (!target || target.charges <= 0 || target.respawnSec > 0) {
+          activeStatus.textContent = 'Finding next node...';
+        } else if (!isNextToNode(target)) {
+          activeStatus.textContent = 'Walking next to node...';
+        } else {
+          activeStatus.textContent = `${state.actionName} (${target.charges} left)`;
+        }
       }
     } else if (state.player.moving) {
       activeStatus.textContent = 'Walking...';
@@ -1297,7 +1337,7 @@ function drawField(nowMs = performance.now()) {
     const isWood = area.action === 'Woodcutting';
 
     if (isWood) {
-      const trees = getAreaNodePool(area.id, 'Woodcutting');
+      const trees = getNodesWithPersonalState(area.id, 'Woodcutting');
       trees.forEach((t) => {
         const isTarget = state.running && state.targetNodeId === t.id;
         if (isTarget && t.charges > 0 && t.respawnSec <= 0 && isNextToNode(t)) {
@@ -1306,7 +1346,7 @@ function drawField(nowMs = performance.now()) {
         drawTree25D(ctx, t.x, t.y, 1.08, t, isTarget);
       });
     } else if (!isCombat) {
-      const rocks = getAreaNodePool(area.id, 'Mining');
+      const rocks = getNodesWithPersonalState(area.id, 'Mining');
       rocks.forEach((r) => {
         const isTarget = state.running && state.targetNodeId === r.id;
         if (isTarget && r.charges > 0 && r.respawnSec <= 0 && isNextToNode(r)) {
@@ -1372,12 +1412,14 @@ primaryBtn?.addEventListener('click', () => {
     state.actionName = area.action || 'Gathering';
     if (state.actionName === 'Mining' || state.actionName === 'Woodcutting') {
       const nextNode = pickClosestAvailableNode(area.id, state.actionName);
-      if (nextNode && nextNode.charges <= 0) {
-        nextNode.charges = rollDepletionCharges();
-        nextNode.respawnSec = 0;
-      }
-      if (nextNode && !isNextToNode(nextNode)) {
-        walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
+      if (nextNode) {
+        const pNode = getPersonalNode(nextNode.id);
+        if (pNode.charges <= 0 && pNode.respawnSec <= 0) {
+          pNode.charges = rollDepletionCharges();
+        }
+        if (!isNextToNode(nextNode)) {
+          walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
+        }
       }
     } else if (state.actionName === 'Combat' && !isNextToMob(state.mob)) {
       walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
@@ -1487,11 +1529,13 @@ function awardSkillXp(skillName, baseAmount) {
 }
 
 setInterval(() => {
-  for (const node of state.nodes) {
-    if (node.respawnSec > 0) {
-      node.respawnSec -= 1;
-      if (node.respawnSec <= 0) {
-        node.charges = rollDepletionCharges();
+  // Tick per-player personal node respawn timers
+  for (const def of NODE_DEFS) {
+    const pNode = getPersonalNode(def.id);
+    if (pNode.respawnSec > 0) {
+      pNode.respawnSec -= 1;
+      if (pNode.respawnSec <= 0) {
+        pNode.charges = rollDepletionCharges();
       }
     }
   }
@@ -1508,41 +1552,39 @@ setInterval(() => {
     const isGathering = state.actionName === 'Mining' || state.actionName === 'Woodcutting';
 
     if (isGathering) {
-      let node = state.nodes.find((n) => n.id === state.targetNodeId && n.areaId === area.id);
+      const pool = getNodesWithPersonalState(area.id, state.actionName);
+      let node = pool.find((n) => n.id === state.targetNodeId);
       if (!node || node.charges <= 0 || node.respawnSec > 0) {
         node = pickClosestAvailableNode(area.id, state.actionName, node?.id || null);
       }
 
       if (node && node.charges > 0 && node.respawnSec <= 0) {
-        // Strictly only harvest when right next to the node inside the invisible radius
         if (!isNextToNode(node)) {
           walkNextTo(node, STAND_NEXT_STOP_DIST);
         } else {
+          const pNode = getPersonalNode(node.id);
           const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
           const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
           const xpGain = (node.xp || 30) + (toolTier - 1) * 12;
 
-          node.charges -= 1;
+          pNode.charges -= 1;
           addItemToBag(node.item, yieldQty);
           spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
           awardSkillXp(state.actionName, xpGain);
 
-          // If this node just depleted, pick the next available tree/rock and walk right next to it
-          if (node.charges <= 0) {
-            const depletedId = node.id;
-            node.respawnSec = node.respawnTime || 5;
+          if (pNode.charges <= 0) {
+            pNode.respawnSec = node.respawnTime || 5;
             addChat('Near', `${node.label} depleted! Moving to next...`);
-            const nextNode = pickClosestAvailableNode(area.id, state.actionName, depletedId);
+            const nextNode = pickClosestAvailableNode(area.id, state.actionName, node.id);
             if (nextNode && nextNode.charges > 0 && nextNode.respawnSec <= 0) {
               walkNextTo(nextNode, STAND_NEXT_STOP_DIST);
             }
           }
         }
       } else {
-        spawnPopup('Waiting for respawn...', '#94a3b8');
+        spawnPopup('Waiting for personal respawn...', '#94a3b8');
       }
     } else if (state.mob.respawnSec <= 0) {
-      // Strictly only attack when inside active combat radius
       if (!isNextToMob(state.mob)) {
         walkNextTo(state.mob, Math.max(28, getCombatRadius() - 20));
       } else {

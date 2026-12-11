@@ -55,11 +55,23 @@ zoomInBtn.style.cssText =
 zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
 worldStage?.appendChild(zoomBar);
 
+const SAVE_KEY = 'idlemmo_save_v12';
 const WORLD_SIZE = 1200;
 const PLAYER_SPEED = 165;
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
+
+const TIER_NAMES = [
+  'Copper',
+  'Iron',
+  'Steel',
+  'Mithril',
+  'Adamant',
+  'Runic',
+  'Dragonic',
+  'Aetherite'
+];
 
 const SKILL_UNLOCKS = {
   Mining: [
@@ -193,6 +205,20 @@ function rollDepletionCharges() {
   return Math.floor(Math.random() * 8) + 1;
 }
 
+function createDefaultSkills() {
+  return [
+    { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Woodcutting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Combat', lv: 1, xp: 0, totalXp: 0, maxLv: 250 },
+    { name: 'Slayer', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Smithing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Fletching', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Cooking', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Fishing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Crafting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 }
+  ];
+}
+
 const state = {
   zoneId: 'sunveil_crossing',
   areaId: 'sunveil_town',
@@ -203,6 +229,11 @@ const state = {
   totalSkillLv: 9,
   gold: 100,
   zoom: 1,
+  gear: {
+    pickaxeTier: 1,
+    hatchetTier: 1,
+    weaponTier: 1
+  },
   player: {
     x: 600,
     y: 600,
@@ -215,17 +246,7 @@ const state = {
     'Oak Logs': 6,
     'Copper Ore': 3
   },
-  skills: [
-    { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Woodcutting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Combat', lv: 1, xp: 0, totalXp: 0, maxLv: 250 },
-    { name: 'Slayer', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Smithing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Fletching', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Cooking', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Fishing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Crafting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 }
-  ],
+  skills: createDefaultSkills(),
   nodes: [
     { id: 'node_a', kind: 'rock', label: 'Rune Essence Rock', item: 'Rune Essence', color: '#38bdf8', charges: rollDepletionCharges(), respawnSec: 0, x: 525, y: 555 },
     { id: 'node_b', kind: 'rock', label: 'Copper Vein', item: 'Copper Ore', color: '#d97706', charges: rollDepletionCharges(), respawnSec: 0, x: 685, y: 565 },
@@ -251,6 +272,51 @@ const state = {
   activeTab: null,
   popups: []
 };
+
+function saveProgress() {
+  try {
+    const payload = {
+      zoneId: state.zoneId,
+      areaId: state.areaId,
+      combatLv: state.combatLv,
+      combatXp: state.combatXp,
+      totalSkillLv: state.totalSkillLv,
+      gold: state.gold,
+      gear: state.gear,
+      bag: state.bag,
+      skills: state.skills
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.zoneId) state.zoneId = saved.zoneId;
+    if (saved.areaId) state.areaId = saved.areaId;
+    if (typeof saved.combatLv === 'number') state.combatLv = saved.combatLv;
+    if (typeof saved.combatXp === 'number') state.combatXp = saved.combatXp;
+    if (typeof saved.totalSkillLv === 'number') state.totalSkillLv = saved.totalSkillLv;
+    if (typeof saved.gold === 'number') state.gold = saved.gold;
+    if (saved.gear) state.gear = { ...state.gear, ...saved.gear };
+    if (saved.bag) state.bag = { ...saved.bag };
+    if (Array.isArray(saved.skills)) {
+      state.skills = createDefaultSkills().map((def) => {
+        const match = saved.skills.find((s) => s.name === def.name);
+        return match ? { ...def, ...match } : def;
+      });
+    }
+  } catch {
+    // ignore corrupt save
+  }
+}
+
+loadProgress();
 
 function setZoom(nextZoom) {
   state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom.toFixed(2))));
@@ -296,6 +362,65 @@ function addChat(tag, text) {
 
 function addItemToBag(itemName, qty = 1) {
   state.bag[itemName] = (state.bag[itemName] || 0) + qty;
+}
+
+function getTierLabel(tier) {
+  const idx = Math.max(0, Math.min(TIER_NAMES.length - 1, tier - 1));
+  return `T${tier} ${TIER_NAMES[idx]}`;
+}
+
+function getUpgradeCost(currentTier) {
+  return currentTier * 4;
+}
+
+function upgradeGear(slot) {
+  const currentTier = state.gear[slot];
+  if (currentTier >= 8) {
+    addChat('World', 'Already at max Tier 8!');
+    return;
+  }
+  const cost = getUpgradeCost(currentTier);
+
+  if (slot === 'pickaxeTier') {
+    const ore = state.bag['Copper Ore'] || 0;
+    const logs = state.bag['Oak Logs'] || 0;
+    if (ore < cost || logs < cost) {
+      addChat('World', `Need ${cost} Copper Ore & ${cost} Oak Logs to forge T${currentTier + 1} Pickaxe.`);
+      return;
+    }
+    state.bag['Copper Ore'] -= cost;
+    state.bag['Oak Logs'] -= cost;
+    state.gear.pickaxeTier += 1;
+    awardSkillXp('Smithing', 45 * currentTier);
+    addChat('World', `Forged ${getTierLabel(state.gear.pickaxeTier)} Pickaxe!`);
+  } else if (slot === 'hatchetTier') {
+    const ore = state.bag['Copper Ore'] || 0;
+    const logs = state.bag['Oak Logs'] || 0;
+    if (ore < cost || logs < cost) {
+      addChat('World', `Need ${cost} Copper Ore & ${cost} Oak Logs to forge T${currentTier + 1} Hatchet.`);
+      return;
+    }
+    state.bag['Copper Ore'] -= cost;
+    state.bag['Oak Logs'] -= cost;
+    state.gear.hatchetTier += 1;
+    awardSkillXp('Smithing', 45 * currentTier);
+    addChat('World', `Forged ${getTierLabel(state.gear.hatchetTier)} Hatchet!`);
+  } else if (slot === 'weaponTier') {
+    const essence = state.bag['Rune Essence'] || 0;
+    const ore = state.bag['Copper Ore'] || 0;
+    if (essence < cost || ore < cost) {
+      addChat('World', `Need ${cost} Rune Essence & ${cost} Copper Ore to craft T${currentTier + 1} Blade.`);
+      return;
+    }
+    state.bag['Rune Essence'] -= cost;
+    state.bag['Copper Ore'] -= cost;
+    state.gear.weaponTier += 1;
+    awardSkillXp('Crafting', 50 * currentTier);
+    addChat('World', `Crafted ${getTierLabel(state.gear.weaponTier)} Runic Blade!`);
+  }
+
+  saveProgress();
+  syncHud();
 }
 
 function getAreaNodePool(action) {
@@ -447,6 +572,21 @@ function updateSkillsViewInPlace() {
   drawerBody.scrollTop = savedScroll;
 }
 
+function renderForgeCard(title, slot, currentTier, costText) {
+  const isMax = currentTier >= 8;
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#1b2532;border:1px solid #2c3b4e;margin-top:6px;">
+      <div>
+        <div style="font-weight:700;font-size:12px;color:#f8fafc;">${title}: <span style="color:#e5b84b;">${getTierLabel(currentTier)}</span></div>
+        <div style="font-size:11px;color:#94a3b8;">${isMax ? 'Max Tier Reached' : costText}</div>
+      </div>
+      <button data-upgrade="${slot}" type="button" ${isMax ? 'disabled' : ''} style="padding:6px 10px;border:none;border-radius:7px;background:${isMax ? '#334155' : '#38b26f'};color:#071926;font-weight:700;font-size:11px;">
+        ${isMax ? 'MAX' : `Upgrade T${currentTier + 1}`}
+      </button>
+    </div>
+  `;
+}
+
 function renderDrawerContent() {
   if (!drawerBody || !state.activeTab) return;
 
@@ -459,16 +599,22 @@ function renderDrawerContent() {
 
   if (state.activeTab === 'home') {
     const { zone, area } = getCurrentArea();
-    const target = state.nodes.find((n) => n.id === state.targetNodeId);
-    const nodeLine = target
-      ? `Target: <strong>${target.label}</strong> (${target.charges > 0 ? `${target.charges} left` : `Respawn ${target.respawnSec}s`})`
-      : '';
+    const pickCost = getUpgradeCost(state.gear.pickaxeTier);
+    const hatchetCost = getUpgradeCost(state.gear.hatchetTier);
+    const weaponCost = getUpgradeCost(state.gear.weaponTier);
+
     drawerBody.innerHTML = `
-      <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}</strong> • Gold: <strong>${state.gold}g</strong></p>
-      <p class="sub-text">Location: <strong>${zone.name}</strong> — ${area.name} (${Math.round(state.player.x)}, ${Math.round(state.player.y)})</p>
-      <p class="sub-text">${nodeLine}</p>
-      <p class="sub-text">Double-tap to move • Use + / − to zoom.</p>
+      <p class="sub-text">Adventurer • Combat Lv <strong>${state.combatLv}/250</strong> • Gold: <strong>${state.gold}g</strong></p>
+      <p class="sub-text">Location: <strong>${zone.name}</strong> — ${area.name}</p>
+      <div style="margin-top:8px;font-weight:700;font-size:12px;color:#e5b84b;">Smithing & Runic Forge (T1–T8)</div>
+      ${renderForgeCard('Pickaxe', 'pickaxeTier', state.gear.pickaxeTier, `Cost: ${pickCost} Copper Ore + ${pickCost} Oak Logs`)}
+      ${renderForgeCard('Hatchet', 'hatchetTier', state.gear.hatchetTier, `Cost: ${hatchetCost} Copper Ore + ${hatchetCost} Oak Logs`)}
+      ${renderForgeCard('Runic Blade', 'weaponTier', state.gear.weaponTier, `Cost: ${weaponCost} Rune Essence + ${weaponCost} Copper Ore`)}
     `;
+
+    drawerBody.querySelectorAll('[data-upgrade]').forEach((btn) => {
+      btn.addEventListener('click', () => upgradeGear(btn.dataset.upgrade));
+    });
   } else if (state.activeTab === 'bag') {
     drawerBody.innerHTML = Object.entries(state.bag)
       .map(([item, qty]) => `<div class="sub-text">• <strong>${item}</strong>: ${qty}</div>`)
@@ -483,6 +629,7 @@ function renderDrawerContent() {
       if ((state.bag['Rune Essence'] || 0) > 0) {
         state.bag['Rune Essence'] -= 1;
         state.gold += 12;
+        saveProgress();
         addChat('World', 'Sold 1x Rune Essence for 12g.');
         renderDrawerContent();
       } else {
@@ -493,6 +640,7 @@ function renderDrawerContent() {
       if ((state.bag['Oak Logs'] || 0) > 0) {
         state.bag['Oak Logs'] -= 1;
         state.gold += 15;
+        saveProgress();
         addChat('World', 'Sold 1x Oak Logs for 15g.');
         renderDrawerContent();
       } else {
@@ -501,9 +649,12 @@ function renderDrawerContent() {
     });
   } else if (state.activeTab === 'menu') {
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO 2.5D Mobile Build</p>
+      <p class="sub-text">IdleMMO 2.5D Mobile Build • Auto-Save Active</p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Node Cap: 1–8</p>
-      <button id="reset-town-btn" type="button" style="margin-top:8px;padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
+        <button id="wipe-save-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#7f1d1d;color:#fecaca;font-weight:700;">Reset Save</button>
+      </div>
     `;
     document.getElementById('reset-town-btn')?.addEventListener('click', () => {
       state.zoneId = 'sunveil_crossing';
@@ -511,10 +662,15 @@ function renderDrawerContent() {
       state.running = false;
       state.actionName = null;
       resetPlayerToSpawn();
+      saveProgress();
       drawer?.classList.add('hidden');
       navTabs.forEach((b) => b.classList.remove('active'));
       state.activeTab = null;
       syncHud();
+    });
+    document.getElementById('wipe-save-btn')?.addEventListener('click', () => {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
     });
   }
 }
@@ -742,7 +898,7 @@ function drawPlayer25D(ctx, x, y, timeSec, isWorking, isMoving) {
   ctx.save();
   ctx.translate(9, -4);
   ctx.rotate(swing);
-  ctx.strokeStyle = '#cbd5e1';
+  ctx.strokeStyle = state.gear.weaponTier >= 6 ? '#38bdf8' : state.gear.weaponTier >= 3 ? '#facc15' : '#cbd5e1';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -944,6 +1100,7 @@ bountyBtn?.addEventListener('click', () => {
   state.areaId = 'ridge_outpost';
   state.running = true;
   state.actionName = 'Bounty Hunt';
+  saveProgress();
   addChat('Near', 'Slayer Bounty active in Ridge Slayers!');
   syncHud();
 });
@@ -984,6 +1141,7 @@ mapBtn?.addEventListener('click', () => {
         const pool = getAreaNodePool(area.action);
         if (pool[0]) state.targetNodeId = pool[0].id;
       }
+      saveProgress();
       modalBackdrop.classList.add('hidden');
       addChat('Near', `Traveled to ${area.name}.`);
       syncHud();
@@ -1052,10 +1210,14 @@ setInterval(() => {
       }
 
       if (node && node.charges > 0 && node.respawnSec <= 0) {
+        const toolTier = state.actionName === 'Mining' ? state.gear.pickaxeTier : state.gear.hatchetTier;
+        const yieldQty = 1 + Math.floor((toolTier - 1) / 3);
+        const xpGain = 30 + (toolTier - 1) * 12;
+
         node.charges -= 1;
-        addItemToBag(node.item, 1);
-        spawnPopup(`+1 ${node.item}`, '#38b26f');
-        awardSkillXp(state.actionName, 30);
+        addItemToBag(node.item, yieldQty);
+        spawnPopup(`+${yieldQty} ${node.item}`, '#38b26f');
+        awardSkillXp(state.actionName, xpGain);
 
         if (node.charges <= 0) {
           node.respawnSec = 5;
@@ -1067,9 +1229,18 @@ setInterval(() => {
         spawnPopup('Waiting for respawn...', '#94a3b8');
       }
     } else {
-      state.combatXp += 25;
-      awardSkillXp('Combat', 25);
-      spawnPopup('+25 XP', '#f87171');
+      const weaponTier = state.gear.weaponTier;
+      const combatXpGain = 25 + (weaponTier - 1) * 15;
+      const goldDrop = 2 + weaponTier;
+
+      state.combatXp += combatXpGain;
+      state.gold += goldDrop;
+      awardSkillXp('Combat', combatXpGain);
+      if (state.actionName === 'Bounty Hunt') {
+        awardSkillXp('Slayer', 15 + (weaponTier - 1) * 8);
+      }
+      spawnPopup(`+${combatXpGain} XP • +${goldDrop}g`, '#f87171');
+
       if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
         state.combatXp -= state.combatLv * 100;
         state.combatLv += 1;
@@ -1077,6 +1248,7 @@ setInterval(() => {
       }
     }
 
+    saveProgress();
     syncHud();
   }
 }, 1000);

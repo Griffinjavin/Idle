@@ -30,35 +30,37 @@ if (canvas) {
   canvas.style.touchAction = 'none';
 }
 
-// Top-Right Zoom Bar
+// Compact Docked Right-Side Controls (Prevents Playfield Clutter)
+const rightHudStack = document.createElement('div');
+rightHudStack.style.cssText =
+  'position:absolute;top:12px;right:8px;z-index:16;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:44vw;';
+
 const zoomBar = document.createElement('div');
 zoomBar.style.cssText =
-  'position:absolute;top:106px;right:8px;z-index:16;display:flex;align-items:center;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px 6px;';
+  'display:flex;align-items:center;gap:3px;background:rgba(15,23,42,0.86);border:1px solid #2c3b4e;border-radius:8px;padding:3px 5px;';
 
 const zoomOutBtn = document.createElement('button');
 zoomOutBtn.type = 'button';
 zoomOutBtn.textContent = '−';
 zoomOutBtn.style.cssText =
-  'width:24px;height:24px;border-radius:6px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:14px;line-height:1;';
+  'width:22px;height:22px;border-radius:5px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:13px;line-height:1;';
 
 const zoomLabel = document.createElement('span');
 zoomLabel.textContent = '100%';
 zoomLabel.style.cssText =
-  'min-width:38px;text-align:center;color:#e5b84b;font-weight:700;font-size:11px;';
+  'min-width:34px;text-align:center;color:#e5b84b;font-weight:700;font-size:10px;';
 
 const zoomInBtn = document.createElement('button');
 zoomInBtn.type = 'button';
 zoomInBtn.textContent = '+';
 zoomInBtn.style.cssText =
-  'width:24px;height:24px;border-radius:6px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:14px;line-height:1;';
+  'width:22px;height:22px;border-radius:5px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:13px;line-height:1;';
 
 zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
-worldStage?.appendChild(zoomBar);
 
-// Combat Style Switcher Bar (Melee / Range / Magic)
 const styleBar = document.createElement('div');
 styleBar.style.cssText =
-  'position:absolute;top:144px;right:8px;z-index:16;display:flex;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px;';
+  'display:flex;gap:3px;background:rgba(15,23,42,0.86);border:1px solid #2c3b4e;border-radius:8px;padding:3px;';
 
 const COMBAT_STYLES = ['Melee', 'Range', 'Magic'];
 const styleBtns = {};
@@ -68,7 +70,7 @@ for (const styleName of COMBAT_STYLES) {
   b.type = 'button';
   b.textContent = styleName;
   b.style.cssText =
-    'padding:4px 7px;border-radius:6px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
+    'padding:3px 6px;border-radius:5px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
   b.addEventListener('click', () => {
     state.combatStyle = styleName;
     updateCombatStyleButtons();
@@ -78,54 +80,52 @@ for (const styleName of COMBAT_STYLES) {
   styleBtns[styleName] = b;
   styleBar.appendChild(b);
 }
-worldStage?.appendChild(styleBar);
 
-// Special Ability, Runic Prayer & Codex Action Strip
 const abilityBar = document.createElement('div');
 abilityBar.style.cssText =
-  'position:absolute;top:178px;right:8px;z-index:16;display:flex;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px;';
+  'display:flex;gap:3px;background:rgba(15,23,42,0.86);border:1px solid #2c3b4e;border-radius:8px;padding:3px;';
 
 const specialBtn = document.createElement('button');
 specialBtn.type = 'button';
 specialBtn.textContent = 'Special';
 specialBtn.style.cssText =
-  'padding:4px 7px;border-radius:6px;border:1px solid #eab308;background:#3f2e18;color:#fde047;font-weight:700;font-size:10px;';
+  'padding:3px 6px;border-radius:5px;border:1px solid #eab308;background:#3f2e18;color:#fde047;font-weight:700;font-size:10px;';
 
 const prayerBtn = document.createElement('button');
 prayerBtn.type = 'button';
-prayerBtn.textContent = 'Prayer: OFF';
+prayerBtn.textContent = 'Pray: OFF';
 prayerBtn.style.cssText =
-  'padding:4px 7px;border-radius:6px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
+  'padding:3px 6px;border-radius:5px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
 
 const codexQuickBtn = document.createElement('button');
 codexQuickBtn.type = 'button';
 codexQuickBtn.textContent = 'Codex';
 codexQuickBtn.style.cssText =
-  'padding:4px 7px;border-radius:6px;border:1px solid #38bdf8;background:#0c4a6e;color:#bae6fd;font-weight:700;font-size:10px;';
+  'padding:3px 6px;border-radius:5px;border:1px solid #38bdf8;background:#0c4a6e;color:#bae6fd;font-weight:700;font-size:10px;';
 
 abilityBar.append(specialBtn, prayerBtn, codexQuickBtn);
-worldStage?.appendChild(abilityBar);
 
-// Quick Consumable Strip (Food & Potions)
 const quickUseBar = document.createElement('div');
 quickUseBar.style.cssText =
-  'position:absolute;top:212px;right:8px;z-index:16;display:flex;gap:4px;background:rgba(16,21,28,0.88);border:1px solid #2c3b4e;border-radius:8px;padding:4px;';
+  'display:flex;gap:3px;background:rgba(15,23,42,0.86);border:1px solid #2c3b4e;border-radius:8px;padding:3px;';
 
 const quickFoodBtn = document.createElement('button');
 quickFoodBtn.type = 'button';
 quickFoodBtn.style.cssText =
-  'padding:4px 7px;border-radius:6px;border:1px solid #22c55e;background:#14532d;color:#86efac;font-weight:700;font-size:10px;';
+  'padding:3px 6px;border-radius:5px;border:1px solid #22c55e;background:#14532d;color:#86efac;font-weight:700;font-size:10px;';
 
 const quickPotBtn = document.createElement('button');
 quickPotBtn.type = 'button';
 quickPotBtn.style.cssText =
-  'padding:4px 7px;border-radius:6px;border:1px solid #f43f5e;background:#4c0519;color:#fda4af;font-weight:700;font-size:10px;';
+  'padding:3px 6px;border-radius:5px;border:1px solid #f43f5e;background:#4c0519;color:#fda4af;font-weight:700;font-size:10px;';
 
 quickUseBar.append(quickFoodBtn, quickPotBtn);
-worldStage?.appendChild(quickUseBar);
+rightHudStack.append(zoomBar, styleBar, abilityBar, quickUseBar);
+worldStage?.appendChild(rightHudStack);
 
-const SAVE_KEY = 'idlemmo_save_v31';
+const SAVE_KEY = 'idlemmo_save_v32';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v31',
   'idlemmo_save_v30',
   'idlemmo_save_v29',
   'idlemmo_save_v28',
@@ -147,7 +147,6 @@ const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
 const MAX_OFFLINE_SEC = 4 * 60 * 60;
 
-const GATHER_RADIUS = 135;
 const DEFAULT_GATHER_SWING_MS = 3400;
 const NEXT_TO_GATHER_DIST = 64;
 const NEXT_TO_MELEE_DIST = 64;
@@ -1131,7 +1130,7 @@ function updateAbilityButtons() {
     }
   }
   if (prayerBtn) {
-    prayerBtn.textContent = state.prayerActive ? 'Prayer: ON' : 'Prayer: OFF';
+    prayerBtn.textContent = state.prayerActive ? 'Pray: ON' : 'Pray: OFF';
     prayerBtn.style.background = state.prayerActive ? '#1e3a8a' : '#1b2532';
     prayerBtn.style.color = state.prayerActive ? '#93c5fd' : '#94a3b8';
     prayerBtn.style.borderColor = state.prayerActive ? '#60a5fa' : '#384b63';
@@ -1146,7 +1145,7 @@ function updateQuickUseButtons() {
   const potCount =
     (state.bag['Accuracy Draught'] || 0) + (state.bag['Haste Tonic'] || 0);
   if (quickFoodBtn) quickFoodBtn.textContent = `Food (${foodCount})`;
-  if (quickPotBtn) quickPotBtn.textContent = `Potions (${potCount})`;
+  if (quickPotBtn) quickPotBtn.textContent = `Pot (${potCount})`;
 }
 
 quickFoodBtn.addEventListener('click', () => {
@@ -2315,7 +2314,7 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v31 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">IdleMMO v32 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Auto-Save Active</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & Drop Codex</button>
@@ -2394,13 +2393,13 @@ function syncHud() {
           const swingMs = getNodeSwingMs(target, state.actionName);
           const secLeft = Math.max(0, (swingMs - state.gatherProgressMs) / 1000).toFixed(1);
           if (state.actionName !== 'Fishing' && nState.respawnSec > 0) {
-            activeStatus.textContent = `Spot waiting • ${target.label} (${nState.respawnSec}s)`;
+            activeStatus.textContent = `Waiting • ${target.item} (${nState.respawnSec}s)`;
           } else if (!isNextToNode(target)) {
-            activeStatus.textContent = `Walking to ${target.label}...`;
+            activeStatus.textContent = `Walking to ${target.item}...`;
           } else if (state.actionName === 'Fishing') {
-            activeStatus.textContent = `Fishing • ${target.label} (${secLeft}s)`;
+            activeStatus.textContent = `Fishing • ${target.item} (${secLeft}s)`;
           } else {
-            activeStatus.textContent = `${state.actionName} • ${target.label} [${nState.chargesLeft} left • ${secLeft}s]`;
+            activeStatus.textContent = `${state.actionName} • ${nState.chargesLeft} left • ${secLeft}s`;
           }
         }
       }
@@ -2435,6 +2434,26 @@ function syncHud() {
   if (state.activeTab && drawer && !drawer.classList.contains('hidden')) {
     renderDrawerContent();
   }
+}
+
+function drawPillTag25D(ctx, x, y, text, textColor = '#f8fafc', bgColor = 'rgba(15, 23, 42, 0.82)') {
+  ctx.save();
+  ctx.font = 'bold 9px system-ui, sans-serif';
+  const metrics = ctx.measureText(text);
+  const padX = 5;
+  const boxW = Math.ceil(metrics.width + padX * 2);
+  const boxH = 13;
+  ctx.fillStyle = bgColor;
+  ctx.beginPath();
+  ctx.roundRect(x - boxW / 2, y - boxH + 2, boxW, boxH, 5);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, x, y - 0.5);
+  ctx.restore();
 }
 
 function drawGatherProgressRing25D(ctx, x, y, node, actionName) {
@@ -2485,10 +2504,7 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
   if (nState && nState.respawnSec > 0) {
     ctx.fillStyle = '#5c3a21';
     ctx.fillRect(-3, 0, 6, 6);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${nState.respawnSec}s`, 0, -10);
+    drawPillTag25D(ctx, 0, -10, `${nState.respawnSec}s`, '#cbd5e1');
     ctx.restore();
     return;
   }
@@ -2508,10 +2524,13 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
 
   if (nState && typeof nState.chargesLeft === 'number') {
     const reqOk = checkNodeRequirements(node, 'Woodcutting').ok;
-    ctx.fillStyle = reqOk ? '#f8fafc' : '#f87171';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv}`, 0, -34);
+    drawPillTag25D(
+      ctx,
+      0,
+      -34,
+      reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv}`,
+      reqOk ? '#f8fafc' : '#fca5a5'
+    );
   }
 
   ctx.restore();
@@ -2541,10 +2560,7 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
     ctx.beginPath();
     ctx.ellipse(0, 4, 12, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${nState.respawnSec}s`, 0, -8);
+    drawPillTag25D(ctx, 0, -9, `${nState.respawnSec}s`, '#cbd5e1');
     ctx.restore();
     return;
   }
@@ -2568,10 +2584,13 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
 
   if (nState && typeof nState.chargesLeft === 'number') {
     const reqOk = checkNodeRequirements(node, 'Mining').ok;
-    ctx.fillStyle = reqOk ? '#f8fafc' : '#f87171';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv}`, 0, -17);
+    drawPillTag25D(
+      ctx,
+      0,
+      -17,
+      reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv}`,
+      reqOk ? '#f8fafc' : '#fca5a5'
+    );
   }
 
   ctx.restore();
@@ -2604,10 +2623,13 @@ function drawFishSpot25D(ctx, x, y, timeSec, node = null, isTarget = false) {
 
   if (node) {
     const reqOk = checkNodeRequirements(node, 'Fishing').ok;
-    ctx.fillStyle = reqOk ? '#f8fafc' : '#f87171';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(reqOk ? `T${node.tier}` : `Lv${node.reqSkillLv}`, 0, -12);
+    drawPillTag25D(
+      ctx,
+      0,
+      -13,
+      reqOk ? `T${node.tier}` : `Lv${node.reqSkillLv}`,
+      reqOk ? '#f8fafc' : '#fca5a5'
+    );
   }
 
   ctx.restore();
@@ -2673,9 +2695,7 @@ function drawGroundDrops25D(ctx, areaId) {
     ctx.font = 'bold 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(ic.glyph, 0, 1.5);
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.fillText(`${drop.qty}x ${drop.item}`, 0, -13);
+    drawPillTag25D(ctx, 0, -14, `${drop.qty}x ${drop.item}`, '#f8fafc');
     ctx.restore();
   }
 }
@@ -2692,10 +2712,7 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
     ctx.ellipse(0, 9 - bobOffset, 14, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${mob.respawnSec}s`, 0, -4);
+    drawPillTag25D(ctx, 0, -4, `${mob.respawnSec}s`, '#94a3b8');
     ctx.restore();
     return;
   }
@@ -2773,10 +2790,13 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.fillRect(2, -6, 3, 3);
 
   const unlocked = state.combatLv >= (mob.reqCombatLv || 1);
-  ctx.fillStyle = unlocked ? '#f8fafc' : '#fca5a5';
-  ctx.font = 'bold 8.5px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`${mob.name} [T${mob.tier}•${mob.style}]`, 0, -30);
+  drawPillTag25D(
+    ctx,
+    0,
+    -30,
+    `${mob.name} [T${mob.tier}•${mob.style}]`,
+    unlocked ? '#f8fafc' : '#fca5a5'
+  );
 
   const barW = 36;
   const hpPct = Math.max(0, Math.min(1, mob.hp / mob.maxHp));
@@ -2915,7 +2935,7 @@ function screenToWorld(clientX, clientY) {
   const sy = clientY - rect.top;
   return {
     wx: state.player.x + (sx - rect.width * 0.5) / state.zoom,
-    wy: state.player.y + (sy - rect.height * 0.5) / state.zoom
+    wy: state.player.y + (sy - rect.height * 0.46) / state.zoom
   };
 }
 
@@ -3033,7 +3053,7 @@ function drawField(nowMs = performance.now()) {
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
-  ctx.translate(w * 0.5, h * 0.5);
+  ctx.translate(w * 0.5, h * 0.46);
   ctx.scale(state.zoom, state.zoom);
   ctx.translate(-state.player.x, -state.player.y);
 

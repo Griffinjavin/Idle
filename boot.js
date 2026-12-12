@@ -160,7 +160,7 @@ quickFoodBtn.style.cssText =
 const quickPotBtn = document.createElement('button');
 quickPotBtn.type = 'button';
 quickPotBtn.textContent = 'Pot (0)';
-quickUseBtn.style.cssText =
+quickPotBtn.style.cssText =
   'padding:3px 6px;border-radius:5px;border:1px solid #f43f5e;background:#4c0519;color:#fda4af;font-weight:700;font-size:10px;';
 
 quickUseBar.append(quickFoodBtn, quickPotBtn);
@@ -241,38 +241,38 @@ const TOWN_LANDMARKS = [
 
 const ZONE_EDGE_PORTALS = {
   sunveil_town: [
-    { targetAreaId: 'whisper_woods', label: 'North Gate: Whisper Woods', x: 600, y: 360, color: '#38b26f' },
-    { targetAreaId: 'sunveil_quarry', label: 'East Gate: Sunveil Quarry', x: 840, y: 600, color: '#60a5fa' },
-    { targetAreaId: 'sunveil_creek', label: 'South Gate: Sunveil Creek', x: 600, y: 840, color: '#22d3ee' },
-    { targetAreaId: 'iron_crag', label: 'West Trail: Iron Crag (Combat)', x: 360, y: 600, color: '#f87171' }
+    { targetAreaId: 'whisper_woods', label: 'North Gate: Whisper Woods', x: 600, y: 240, color: '#38b26f' },
+    { targetAreaId: 'sunveil_quarry', label: 'East Gate: Sunveil Quarry', x: 960, y: 600, color: '#60a5fa' },
+    { targetAreaId: 'sunveil_creek', label: 'South Gate: Sunveil Creek', x: 600, y: 960, color: '#22d3ee' },
+    { targetAreaId: 'iron_crag', label: 'West Trail: Iron Crag (Combat)', x: 240, y: 600, color: '#f87171' }
   ],
   whisper_woods: [
-    { targetAreaId: 'sunveil_town', label: 'South Gate: Sunveil Town', x: 600, y: 830, color: '#e5b84b' }
+    { targetAreaId: 'sunveil_town', label: 'South Gate: Sunveil Town', x: 600, y: 950, color: '#e5b84b' }
   ],
   sunveil_quarry: [
-    { targetAreaId: 'sunveil_town', label: 'West Gate: Sunveil Town', x: 370, y: 600, color: '#e5b84b' }
+    { targetAreaId: 'sunveil_town', label: 'West Gate: Sunveil Town', x: 250, y: 600, color: '#e5b84b' }
   ],
   sunveil_creek: [
-    { targetAreaId: 'sunveil_town', label: 'North Gate: Sunveil Town', x: 600, y: 370, color: '#e5b84b' }
+    { targetAreaId: 'sunveil_town', label: 'North Gate: Sunveil Town', x: 600, y: 250, color: '#e5b84b' }
   ],
   iron_crag: [
-    { targetAreaId: 'sunveil_town', label: 'East Trail: Sunveil Town', x: 840, y: 600, color: '#e5b84b' },
-    { targetAreaId: 'ridge_outpost', label: 'North Ridge: Ridge Slayers', x: 600, y: 350, color: '#f87171' }
+    { targetAreaId: 'sunveil_town', label: 'East Trail: Sunveil Town', x: 950, y: 600, color: '#e5b84b' },
+    { targetAreaId: 'ridge_outpost', label: 'North Ridge: Ridge Slayers', x: 600, y: 230, color: '#f87171' }
   ],
   ridge_outpost: [
-    { targetAreaId: 'iron_crag', label: 'South Trail: Iron Crag', x: 600, y: 840, color: '#94a3b8' },
-    { targetAreaId: 'titan_sanctum', label: 'North Gate: Titan Sanctum', x: 600, y: 350, color: '#e879f9' }
+    { targetAreaId: 'iron_crag', label: 'South Trail: Iron Crag', x: 600, y: 960, color: '#94a3b8' },
+    { targetAreaId: 'titan_sanctum', label: 'North Gate: Titan Sanctum', x: 600, y: 230, color: '#e879f9' }
   ],
   titan_sanctum: [
-    { targetAreaId: 'ridge_outpost', label: 'South Gate: Ridge Slayers', x: 600, y: 840, color: '#f87171' },
-    { targetAreaId: 'aether_spires', label: 'East Rift: Aether Spires', x: 845, y: 600, color: '#38bdf8' }
+    { targetAreaId: 'ridge_outpost', label: 'South Gate: Ridge Slayers', x: 600, y: 960, color: '#f87171' },
+    { targetAreaId: 'aether_spires', label: 'East Rift: Aether Spires', x: 960, y: 600, color: '#38bdf8' }
   ],
   aether_spires: [
-    { targetAreaId: 'titan_sanctum', label: 'West Rift: Titan Sanctum', x: 355, y: 600, color: '#e879f9' },
-    { targetAreaId: 'astral_nexus', label: 'North Spire: Astral Nexus', x: 600, y: 350, color: '#f472b6' }
+    { targetAreaId: 'titan_sanctum', label: 'West Rift: Titan Sanctum', x: 240, y: 600, color: '#e879f9' },
+    { targetAreaId: 'astral_nexus', label: 'North Spire: Astral Nexus', x: 600, y: 230, color: '#f472b6' }
   ],
   astral_nexus: [
-    { targetAreaId: 'aether_spires', label: 'South Spire: Aether Spires', x: 600, y: 840, color: '#38bdf8' }
+    { targetAreaId: 'aether_spires', label: 'South Spire: Aether Spires', x: 600, y: 960, color: '#38bdf8' }
   ]
 };
 
@@ -847,21 +847,37 @@ function expandMobPool(baseList, totalCount, areaPrefix) {
   const nonBosses = baseList.filter((m) => !m.isBoss);
   const bosses = baseList.filter((m) => m.isBoss);
 
+  // Full-map 1200x1200 sector grid (playable bounds 220..980) with boss placed cleanly in north-west sanctum
+  const mapCoords = [
+    { x: 260, y: 280 },
+    { x: 920, y: 290 },
+    { x: 270, y: 880 },
+    { x: 910, y: 890 },
+    { x: 430, y: 340 },
+    { x: 770, y: 350 },
+    { x: 350, y: 580 },
+    { x: 850, y: 590 },
+    { x: 440, y: 840 },
+    { x: 760, y: 830 },
+    { x: 520, y: 420 },
+    { x: 690, y: 760 }
+  ];
+
   for (let i = 0; i < totalCount; i++) {
     const isBossSlot = i === totalCount - 1 && bosses.length > 0;
     const tpl = isBossSlot
       ? bosses[0]
       : nonBosses[i % Math.max(1, nonBosses.length)];
-    const angle = (i / Math.max(1, totalCount - (bosses.length > 0 ? 1 : 0))) * Math.PI * 2 + 0.35;
-    const tierRing = tpl.isBoss ? 52 : 130 + ((tpl.tier || 3) % 3) * 52 + (i % 2) * 32;
-    const x = Math.round(600 + Math.cos(angle) * tierRing);
-    const y = Math.round(580 + Math.sin(angle) * (tierRing * 0.78));
+    const spot = isBossSlot
+      ? { x: 600, y: 290 }
+      : mapCoords[i % mapCoords.length];
+
     out.push({
       ...tpl,
       id: `${areaPrefix}_mob_${i + 1}`,
       name: tpl.name,
-      x,
-      y
+      x: spot.x,
+      y: spot.y
     });
   }
   return out;
@@ -1248,16 +1264,33 @@ function rollDepletionCharges() {
 }
 
 const NODE_DEFS = [
-  { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Rune Essence Rock (T1)', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.74, color: '#38bdf8', x: 520, y: 555 },
-  { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Copper Vein (T1)', item: 'Copper Ore', xp: 32, swingMs: 3600, catchChance: 0.7, color: '#d97706', x: 685, y: 560 },
-  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Iron Outcrop (T2)', item: 'Iron Ore', xp: 45, swingMs: 4100, catchChance: 0.65, color: '#94a3b8', x: 540, y: 690 },
-  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Pine Tree (T1)', item: 'Pine Logs', xp: 28, swingMs: 3100, catchChance: 0.75, color: '#15803d', x: 515, y: 555 },
-  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Oak Tree (T2)', item: 'Oak Logs', xp: 34, swingMs: 3700, catchChance: 0.7, color: '#2e7d4b', x: 685, y: 560 },
-  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', tier: 3, reqSkillLv: 30, reqToolTier: 2, label: 'Willow Tree (T3)', item: 'Willow Logs', xp: 48, swingMs: 4200, catchChance: 0.65, color: '#65a30d', x: 665, y: 690 },
-  { id: 'ww_tree_d', areaId: 'whisper_woods', kind: 'tree', tier: 5, reqSkillLv: 65, reqToolTier: 4, label: 'Yew Tree (T5)', item: 'Yew Logs', xp: 88, swingMs: 4800, catchChance: 0.6, color: '#ca8a04', x: 495, y: 685 },
-  { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Trout Riffle (T1)', item: 'Creek Trout', xp: 28, swingMs: 3500, catchChance: 0.76, color: '#22d3ee', x: 520, y: 555 },
-  { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', tier: 2, reqSkillLv: 20, reqToolTier: 1, label: 'Bass Pool (T2)', item: 'Lake Bass', xp: 42, swingMs: 4200, catchChance: 0.68, color: '#38bdf8', x: 685, y: 560 },
-  { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', tier: 6, reqSkillLv: 70, reqToolTier: 1, label: 'Abyssal Trench (T6)', item: 'Abyssal Eel', xp: 96, swingMs: 5000, catchChance: 0.6, color: '#818cf8', x: 665, y: 690 }
+  // Sunveil Quarry (7 nodes spread across map)
+  { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Rune Essence Rock (T1)', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.74, color: '#38bdf8', x: 340, y: 340 },
+  { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Copper Vein (T1)', item: 'Copper Ore', xp: 32, swingMs: 3600, catchChance: 0.7, color: '#d97706', x: 820, y: 330 },
+  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Iron Outcrop (T2)', item: 'Iron Ore', xp: 45, swingMs: 4100, catchChance: 0.65, color: '#94a3b8', x: 360, y: 820 },
+  { id: 'sq_rock_d', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Rune Essence Vein (T1)', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.74, color: '#38bdf8', x: 840, y: 830 },
+  { id: 'sq_rock_e', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Copper Node (T1)', item: 'Copper Ore', xp: 32, swingMs: 3600, catchChance: 0.7, color: '#d97706', x: 450, y: 470 },
+  { id: 'sq_rock_f', areaId: 'sunveil_quarry', kind: 'rock', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Iron Vein (T2)', item: 'Iron Ore', xp: 45, swingMs: 4100, catchChance: 0.65, color: '#94a3b8', x: 750, y: 470 },
+  { id: 'sq_rock_g', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Essence Cluster (T1)', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.74, color: '#38bdf8', x: 460, y: 740 },
+
+  // Whisper Woods (8 nodes spread across map)
+  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Pine Tree (T1)', item: 'Pine Logs', xp: 28, swingMs: 3100, catchChance: 0.75, color: '#15803d', x: 320, y: 320 },
+  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Oak Tree (T2)', item: 'Oak Logs', xp: 34, swingMs: 3700, catchChance: 0.7, color: '#2e7d4b', x: 860, y: 320 },
+  { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', tier: 3, reqSkillLv: 30, reqToolTier: 2, label: 'Willow Tree (T3)', item: 'Willow Logs', xp: 48, swingMs: 4200, catchChance: 0.65, color: '#65a30d', x: 340, y: 840 },
+  { id: 'ww_tree_d', areaId: 'whisper_woods', kind: 'tree', tier: 5, reqSkillLv: 65, reqToolTier: 4, label: 'Yew Tree (T5)', item: 'Yew Logs', xp: 88, swingMs: 4800, catchChance: 0.6, color: '#ca8a04', x: 860, y: 840 },
+  { id: 'ww_tree_e', areaId: 'whisper_woods', kind: 'tree', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Timber Pine (T1)', item: 'Pine Logs', xp: 28, swingMs: 3100, catchChance: 0.75, color: '#15803d', x: 440, y: 450 },
+  { id: 'ww_tree_f', areaId: 'whisper_woods', kind: 'tree', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Grove Oak (T2)', item: 'Oak Logs', xp: 34, swingMs: 3700, catchChance: 0.7, color: '#2e7d4b', x: 760, y: 450 },
+  { id: 'ww_tree_g', areaId: 'whisper_woods', kind: 'tree', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Edge Pine (T1)', item: 'Pine Logs', xp: 28, swingMs: 3100, catchChance: 0.75, color: '#15803d', x: 450, y: 740 },
+  { id: 'ww_tree_h', areaId: 'whisper_woods', kind: 'tree', tier: 3, reqSkillLv: 30, reqToolTier: 2, label: 'River Willow (T3)', item: 'Willow Logs', xp: 48, swingMs: 4200, catchChance: 0.65, color: '#65a30d', x: 750, y: 740 },
+
+  // Sunveil Creek (7 fishing spots spread along banks & pools)
+  { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Trout Riffle (T1)', item: 'Creek Trout', xp: 28, swingMs: 3500, catchChance: 0.76, color: '#22d3ee', x: 330, y: 330 },
+  { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', tier: 2, reqSkillLv: 20, reqToolTier: 1, label: 'Bass Pool (T2)', item: 'Lake Bass', xp: 42, swingMs: 4200, catchChance: 0.68, color: '#38bdf8', x: 850, y: 340 },
+  { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', tier: 6, reqSkillLv: 70, reqToolTier: 1, label: 'Abyssal Trench (T6)', item: 'Abyssal Eel', xp: 96, swingMs: 5000, catchChance: 0.6, color: '#818cf8', x: 850, y: 830 },
+  { id: 'sc_fish_d', areaId: 'sunveil_creek', kind: 'fish', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'North Trout Eddy (T1)', item: 'Creek Trout', xp: 28, swingMs: 3500, catchChance: 0.76, color: '#22d3ee', x: 450, y: 460 },
+  { id: 'sc_fish_e', areaId: 'sunveil_creek', kind: 'fish', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'East Trout Bend (T1)', item: 'Creek Trout', xp: 28, swingMs: 3500, catchChance: 0.76, color: '#22d3ee', x: 750, y: 460 },
+  { id: 'sc_fish_f', areaId: 'sunveil_creek', kind: 'fish', tier: 2, reqSkillLv: 20, reqToolTier: 1, label: 'West Bass Deep (T2)', item: 'Lake Bass', xp: 42, swingMs: 4200, catchChance: 0.68, color: '#38bdf8', x: 350, y: 820 },
+  { id: 'sc_fish_g', areaId: 'sunveil_creek', kind: 'fish', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'South Trout Shoal (T1)', item: 'Creek Trout', xp: 28, swingMs: 3500, catchChance: 0.76, color: '#22d3ee', x: 460, y: 740 }
 ];
 
 function getMasteryPerkBonus(skillName) {
@@ -1433,12 +1466,14 @@ function createFreshState() {
     runicChest: null,
     targetMobId: null,
     sceneryTrees: [
-      { x: 420, y: 465, s: 1.05 },
-      { x: 785, y: 460, s: 0.95 },
-      { x: 420, y: 715, s: 1.0 },
-      { x: 790, y: 725, s: 1.1 },
-      { x: 345, y: 590, s: 0.9 },
-      { x: 845, y: 600, s: 1.05 }
+      { x: 260, y: 270, s: 1.05 },
+      { x: 920, y: 275, s: 0.95 },
+      { x: 270, y: 900, s: 1.0 },
+      { x: 910, y: 895, s: 1.1 },
+      { x: 520, y: 310, s: 0.9 },
+      { x: 690, y: 870, s: 1.05 },
+      { x: 300, y: 600, s: 1.0 },
+      { x: 900, y: 600, s: 0.95 }
     ],
     groundDrops: [],
     targetNodeId: null,
@@ -1545,8 +1580,8 @@ function syncMobsForArea(areaId) {
   });
   state.runicChest = {
     areaId,
-    x: 470,
-    y: 485,
+    x: 340,
+    y: 340,
     available: true,
     cooldownSec: 0
   };
@@ -4196,8 +4231,8 @@ function drawField(nowMs = performance.now()) {
   ctx.lineWidth = 24;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(430, 720);
-  ctx.quadraticCurveTo(600, 615, 770, 510);
+  ctx.moveTo(260, 920);
+  ctx.quadraticCurveTo(600, 600, 940, 280);
   ctx.stroke();
 
   if (state.player.moving) {
@@ -4228,8 +4263,8 @@ function drawField(nowMs = performance.now()) {
   }
 
   for (let i = 0; i < 6; i++) {
-    const mx = 420 + ((timeSec * 18 + i * 75) % 420);
-    const my = 460 + Math.sin(timeSec * 1.6 + i) * 35 + i * 32;
+    const mx = 280 + ((timeSec * 22 + i * 115) % 640);
+    const my = 280 + Math.sin(timeSec * 1.6 + i) * 45 + i * 95;
     ctx.fillStyle = area.accent || '#e5b84b';
     ctx.globalAlpha = 0.22;
     ctx.beginPath();
@@ -4628,76 +4663,46 @@ setInterval(() => {
           const goldDrop = (mob.goldBase + Math.floor(Math.random() * 14)) * rareMult;
           const combatXpGain = (34 + (mob.tier || 1) * 14) * rareMult;
           state.gold += goldDrop;
-          addGroundLoot(area.id, mob.lootItem, rareMult, mob.x, mob.y);
+          addGroundLoot(area.id, mob.lootItem, 1, mob.x, mob.y);
+          spawnPopup(`+${goldDrop}g • +1 ${mob.lootItem}`, '#e5b84b', mob.x, mob.y - 44);
+          awardCombatStyleXp(combatXpGain);
 
           if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0) {
-            const dropChance = mob.isBoss ? 0.48 : mob.isRare ? 0.34 : 0.22;
-            if (Math.random() <= dropChance) {
-              const gearDrop =
-                mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
-              addGroundLoot(area.id, gearDrop, 1, mob.x, mob.y);
-              spawnPopup(`GEAR DROP: ${gearDrop}!`, '#fde047', mob.x, mob.y - 54);
-              addChat('World', `${mob.name} dropped ${gearDrop}!`);
+            const dropChance = mob.isBoss ? 0.45 : mob.isRare ? 0.3 : 0.16;
+            if (Math.random() < dropChance) {
+              const pickedGear = mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
+              addGroundLoot(area.id, pickedGear, 1, mob.x, mob.y);
+              spawnPopup(`DROP: ${pickedGear}!`, '#38bdf8', mob.x, mob.y - 58);
+              addChat('World', `${mob.name} dropped ${pickedGear}!`);
             }
           }
 
-          if (mob.rareDrop && Math.random() < (mob.isBoss ? 0.35 : 0.12)) {
+          if (mob.rareDrop && Math.random() < (mob.isRare ? 0.35 : 0.18)) {
             addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
-            spawnPopup(`RARE: ${mob.rareDrop}!`, '#e879f9', mob.x, mob.y - 68);
-            addChat('World', `RARE DROP! ${mob.name} dropped ${mob.rareDrop}!`);
+            spawnPopup(`RARE: ${mob.rareDrop}!`, '#e879f9', mob.x, mob.y - 72);
+            addChat('World', `Rare drop from ${mob.name}: ${mob.rareDrop}!`);
           }
 
-          spawnPopup(`+${goldDrop}g • +1 ${mob.lootItem}`, '#facc15', mob.x, mob.y - 38);
-          addChat('Near', `${mob.name} defeated! +${goldDrop}g & ${rareMult}x ${mob.lootItem}.`);
-          awardCombatStyleXp(combatXpGain);
-
-          if (state.slayerTask && state.slayerTask.areaId === area.id) {
+          if (state.actionName === 'Bounty Hunt' && state.slayerTask.kills < state.slayerTask.targetCount) {
             state.slayerTask.kills += 1;
+            awardSkillXp('Slayer', 24);
             if (state.slayerTask.kills >= state.slayerTask.targetCount) {
               state.slayerStreak += 1;
-              const streakBonusGold =
-                state.slayerTask.bonusGold +
-                state.slayerStreak * 15 * (getSkillLv('Slayer') >= 120 ? 2 : 1);
-              state.gold += streakBonusGold;
-              addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
+              const streakBonus = state.slayerStreak * 15;
+              const totalBonusGold = state.slayerTask.bonusGold + streakBonus;
               awardSkillXp('Slayer', state.slayerTask.bonusXp);
-              spawnPopup(
-                `SLAYER COMPLETE! +${streakBonusGold}g`,
-                '#fde047',
-                state.player.x,
-                state.player.y - 52
-              );
+              state.gold += totalBonusGold;
+              addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
               addChat(
                 'World',
-                `Slayer Streak ${state.slayerStreak}! +${state.slayerTask.bonusXp} Slayer XP, +${streakBonusGold}g & ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
+                `Slayer Contract #${state.slayerStreak} complete! +${state.slayerTask.bonusXp} Slayer XP, +${totalBonusGold}g, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}.`
               );
               assignNextSlayerTask();
             }
           }
 
-          if (state.actionName === 'Bounty Hunt') {
-            awardSkillXp('Slayer', 26);
-          }
-
-          mob.respawnSec = mob.isBoss ? 12 : 6;
-          const anchorX = state.combatAnchorX ?? state.player.x;
-          const anchorY = state.combatAnchorY ?? state.player.y;
-          const nearbyAlive = state.areaMobs
-            .filter(
-              (m) =>
-                m.respawnSec <= 0 &&
-                state.combatLv >= (m.reqCombatLv || 1) &&
-                Math.hypot(m.x - anchorX, m.y - anchorY) <= COMBAT_LEASH_RADIUS + getCombatRadius()
-            )
-            .sort((a, b) => distToPlayer(a) - distToPlayer(b));
-
-          if (nearbyAlive.length > 0) {
-            const nextAlive = nearbyAlive[0];
-            state.targetMobId = nextAlive.id;
-            if (distToPlayer(nextAlive) > getCombatRadius() + 14) {
-              walkNextTo(nextAlive, Math.max(28, getCombatRadius() - 20));
-            }
-          }
+          mob.respawnSec = mob.isBoss ? 8 : 5;
+          state.lockedTarget = true;
         }
       }
     }
@@ -4707,25 +4712,23 @@ setInterval(() => {
   syncHud();
 }, 1000);
 
-let lastFrameTime = performance.now();
+let lastFrameMs = performance.now();
 
-function stepFrame(nowMs) {
-  const dt = Math.min(0.05, (nowMs - lastFrameTime) / 1000);
-  const dtMs = dt * 1000;
-  lastFrameTime = nowMs;
+function frameLoop(nowMs) {
+  const dtMs = Math.max(0, Math.min(250, nowMs - lastFrameMs));
+  const dtSec = dtMs / 1000;
+  lastFrameMs = nowMs;
 
   if (state.player.moving) {
     const dx = state.player.targetX - state.player.x;
     const dy = state.player.targetY - state.player.y;
     const dist = Math.hypot(dx, dy);
-
-    if (dist <= 3) {
+    const step = PLAYER_SPEED * dtSec;
+    if (dist <= step || dist < 1) {
       state.player.x = state.player.targetX;
       state.player.y = state.player.targetY;
       state.player.moving = false;
-      syncHud();
     } else {
-      const step = Math.min(dist, PLAYER_SPEED * dt);
       state.player.x += (dx / dist) * step;
       state.player.y += (dy / dist) * step;
     }
@@ -4734,9 +4737,10 @@ function stepFrame(nowMs) {
   stepMap1Gather(dtMs);
   stepBossTelegraph(dtMs);
   drawField(nowMs);
-  requestAnimationFrame(stepFrame);
+  requestAnimationFrame(frameLoop);
 }
 
 openStartCharacterSetupIfNeeded();
 syncHud();
-requestAnimationFrame(stepFrame);
+drawField(performance.now());
+requestAnimationFrame(frameLoop);

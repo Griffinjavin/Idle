@@ -156,8 +156,9 @@ quickUseBar.append(quickFoodBtn, quickPotBtn);
 rightHudStack.append(zoomBar, activityBar, styleBar, abilityBar, quickUseBar);
 worldStage?.appendChild(rightHudStack);
 
-const SAVE_KEY = 'idlemmo_save_v36';
+const SAVE_KEY = 'idlemmo_save_v37';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v36',
   'idlemmo_save_v35',
   'idlemmo_save_v34',
   'idlemmo_save_v33',
@@ -749,50 +750,78 @@ const PRODUCTION_RECIPES = [
   }
 ];
 
-// Substantially increased Mob HP across all 8 tiers so fights take multiple hits & strategy
+function expandMobPool(baseList, totalCount, areaPrefix) {
+  const out = [];
+  for (let i = 0; i < totalCount; i++) {
+    const tpl = baseList[i % baseList.length];
+    const angle = (i / totalCount) * Math.PI * 2;
+    const radius = tpl.isBoss ? 65 : 105 + (i % 3) * 48;
+    const x = Math.round(600 + Math.cos(angle) * radius);
+    const y = Math.round(560 + Math.sin(angle) * (radius * 0.72));
+    out.push({
+      ...tpl,
+      id: `${areaPrefix}_mob_${i + 1}`,
+      name: tpl.isBoss && i >= baseList.length ? `${tpl.name} #${i + 1}` : tpl.name,
+      x,
+      y
+    });
+  }
+  return out;
+}
+
+// Combat mobs are ONLY in dedicated combat grounds (skilling areas have zero mobs)
+// Each combat ground has 8–12 spawns so crowded rooms never starve players
 const AREA_MOB_ROSTER = {
-  whisper_woods: [
-    { id: 'ww_mob_1', name: 'Briar Sapling', archetype: 'stalker', style: 'Melee', tier: 1, reqCombatLv: 1, isBoss: false, hp: 95, maxHp: 95, atk: 5, lootItem: 'Pine Logs', goldBase: 7, x: 540, y: 485 },
-    { id: 'ww_mob_2', name: 'Woodland Stalker', archetype: 'stalker', style: 'Range', tier: 2, reqCombatLv: 15, isBoss: false, hp: 165, maxHp: 165, atk: 8, lootItem: 'Oak Logs', goldBase: 11, x: 645, y: 495 },
-    { id: 'ww_mob_3', name: 'Ancient Treant', archetype: 'golem', style: 'Magic', tier: 4, reqCombatLv: 55, isBoss: false, hp: 310, maxHp: 310, atk: 13, lootItem: 'Yew Logs', goldBase: 18, x: 595, y: 440 }
-  ],
-  sunveil_quarry: [
-    { id: 'sq_mob_1', name: 'Pebble Crawler', archetype: 'golem', style: 'Melee', tier: 1, reqCombatLv: 1, isBoss: false, hp: 115, maxHp: 115, atk: 6, lootItem: 'Copper Ore', goldBase: 9, x: 545, y: 485 },
-    { id: 'sq_mob_2', name: 'Quarry Golem', archetype: 'golem', style: 'Melee', tier: 3, reqCombatLv: 35, isBoss: false, hp: 245, maxHp: 245, atk: 11, lootItem: 'Iron Ore', goldBase: 15, x: 650, y: 495 },
-    { id: 'sq_mob_3', name: 'Runic Geode', archetype: 'golem', style: 'Magic', tier: 4, reqCombatLv: 60, isBoss: false, hp: 340, maxHp: 340, atk: 14, lootItem: 'Rune Essence', goldBase: 20, x: 595, y: 438 }
-  ],
-  sunveil_creek: [
-    { id: 'sc_mob_1', name: 'Creek Serpent', archetype: 'serpent', style: 'Range', tier: 2, reqCombatLv: 15, isBoss: false, hp: 160, maxHp: 160, atk: 8, lootItem: 'Creek Trout', goldBase: 11, x: 550, y: 485 },
-    { id: 'sc_mob_2', name: 'Tidal Siren', archetype: 'serpent', style: 'Magic', tier: 4, reqCombatLv: 65, isBoss: false, hp: 360, maxHp: 360, atk: 15, lootItem: 'Lake Bass', goldBase: 21, x: 650, y: 495 },
-    { id: 'sc_mob_3', name: 'Abyssal Leviathan', archetype: 'serpent', style: 'Magic', tier: 6, reqCombatLv: 130, isBoss: false, hp: 560, maxHp: 560, atk: 21, lootItem: 'Abyssal Eel', goldBase: 35, x: 595, y: 438 }
-  ],
-  iron_crag: [
-    { id: 'ic_mob_1', name: 'Ironclaw Drake', archetype: 'wyvern', style: 'Melee', tier: 3, reqCombatLv: 40, isBoss: false, hp: 280, maxHp: 280, atk: 12, lootItem: 'Iron Ore', goldBase: 17, x: 540, y: 485 },
-    { id: 'ic_mob_2', name: 'Mithril Sentinel', archetype: 'golem', style: 'Range', tier: 5, reqCombatLv: 95, isBoss: false, hp: 480, maxHp: 480, atk: 17, lootItem: 'Mithril Ore', goldBase: 28, x: 655, y: 495 },
-    { id: 'ic_mob_3', name: 'Crag Titan (Boss)', archetype: 'golem', style: 'Melee', tier: 5, reqCombatLv: 110, isBoss: true, hp: 720, maxHp: 720, atk: 19, lootItem: 'Titan Core', rareDrop: 'Wyvern Scale', goldBase: 48, x: 595, y: 435 }
-  ],
-  ridge_outpost: [
-    { id: 'ro_mob_1', name: 'Adamant Ravager', archetype: 'stalker', style: 'Melee', tier: 5, reqCombatLv: 100, isBoss: false, hp: 510, maxHp: 510, atk: 18, lootItem: 'Adamant Ore', goldBase: 29, x: 535, y: 485 },
-    { id: 'ro_mob_2', name: 'Elder Wyvern', archetype: 'wyvern', style: 'Range', tier: 6, reqCombatLv: 140, isBoss: false, hp: 640, maxHp: 640, atk: 21, lootItem: 'Wyvern Scale', goldBase: 36, x: 660, y: 495 },
-    { id: 'ro_mob_3', name: 'Dragonic Archmage', archetype: 'wyvern', style: 'Magic', tier: 7, reqCombatLv: 185, isBoss: false, hp: 820, maxHp: 820, atk: 24, lootItem: 'Rune Essence', goldBase: 48, x: 595, y: 435 }
-  ],
-  titan_sanctum: [
-    { id: 'ts_mob_1', name: 'Dragonic Herald', archetype: 'wyvern', style: 'Melee', tier: 7, reqCombatLv: 190, isBoss: false, hp: 880, maxHp: 880, atk: 25, lootItem: 'Aetherite Ore', goldBase: 52, x: 535, y: 485 },
-    { id: 'ts_mob_2', name: 'Aetherite Weaver', archetype: 'golem', style: 'Magic', tier: 8, reqCombatLv: 220, isBoss: false, hp: 1020, maxHp: 1020, atk: 27, lootItem: 'Aetherite Ore', goldBase: 60, x: 660, y: 495 },
-    { id: 'ts_mob_3', name: 'Sunveil Wyvern Lord (Boss)', archetype: 'wyvern', style: 'Magic', tier: 8, reqCombatLv: 235, isBoss: true, hp: 1380, maxHp: 1380, atk: 30, lootItem: 'Titan Core', rareDrop: 'Wyvern Scale', goldBase: 95, x: 595, y: 432 }
-  ],
-  aether_spires: [
-    { id: 'as_mob_1', name: 'Astral Wisp', archetype: 'serpent', style: 'Magic', tier: 7, reqCombatLv: 195, isBoss: false, hp: 920, maxHp: 920, atk: 25, lootItem: 'Astral Shard', goldBase: 56, x: 540, y: 485 },
-    { id: 'as_mob_2', name: 'Aetherite Stalker', archetype: 'stalker', style: 'Range', tier: 8, reqCombatLv: 225, isBoss: false, hp: 1080, maxHp: 1080, atk: 28, lootItem: 'Aetherite Ore', goldBase: 64, x: 655, y: 495 }
-  ],
-  astral_nexus: [
-    { id: 'an_mob_1', name: 'Celestial Wyvern', archetype: 'wyvern', style: 'Range', tier: 8, reqCombatLv: 230, isBoss: false, hp: 1150, maxHp: 1150, atk: 29, lootItem: 'Ancient Logs', goldBase: 70, x: 535, y: 485 },
-    { id: 'an_mob_2', name: 'Astral Sovereign (Boss)', archetype: 'wyvern', style: 'Magic', tier: 8, reqCombatLv: 245, isBoss: true, hp: 1680, maxHp: 1680, atk: 34, lootItem: 'Titan Core', rareDrop: 'Astral Shard', goldBase: 120, x: 600, y: 432 }
-  ]
+  whisper_woods: [],
+  sunveil_quarry: [],
+  sunveil_creek: [],
+  iron_crag: expandMobPool(
+    [
+      { name: 'Ironclaw Drake', archetype: 'wyvern', style: 'Melee', tier: 3, reqCombatLv: 1, isBoss: false, hp: 260, maxHp: 260, atk: 11, lootItem: 'Iron Ore', goldBase: 16 },
+      { name: 'Mithril Sentinel', archetype: 'golem', style: 'Range', tier: 5, reqCombatLv: 85, isBoss: false, hp: 460, maxHp: 460, atk: 16, lootItem: 'Mithril Ore', goldBase: 27 },
+      { name: 'Crag Titan (Boss)', archetype: 'golem', style: 'Melee', tier: 5, reqCombatLv: 105, isBoss: true, hp: 700, maxHp: 700, atk: 19, lootItem: 'Titan Core', rareDrop: 'Wyvern Scale', goldBase: 48 }
+    ],
+    9,
+    'ic'
+  ),
+  ridge_outpost: expandMobPool(
+    [
+      { name: 'Adamant Ravager', archetype: 'stalker', style: 'Melee', tier: 5, reqCombatLv: 95, isBoss: false, hp: 500, maxHp: 500, atk: 18, lootItem: 'Adamant Ore', goldBase: 29 },
+      { name: 'Elder Wyvern', archetype: 'wyvern', style: 'Range', tier: 6, reqCombatLv: 135, isBoss: false, hp: 640, maxHp: 640, atk: 21, lootItem: 'Wyvern Scale', goldBase: 36 },
+      { name: 'Dragonic Archmage', archetype: 'wyvern', style: 'Magic', tier: 7, reqCombatLv: 180, isBoss: false, hp: 820, maxHp: 820, atk: 24, lootItem: 'Rune Essence', goldBase: 48 }
+    ],
+    10,
+    'ro'
+  ),
+  titan_sanctum: expandMobPool(
+    [
+      { name: 'Dragonic Herald', archetype: 'wyvern', style: 'Melee', tier: 7, reqCombatLv: 185, isBoss: false, hp: 880, maxHp: 880, atk: 25, lootItem: 'Aetherite Ore', goldBase: 52 },
+      { name: 'Aetherite Weaver', archetype: 'golem', style: 'Magic', tier: 8, reqCombatLv: 215, isBoss: false, hp: 1020, maxHp: 1020, atk: 27, lootItem: 'Aetherite Ore', goldBase: 60 },
+      { name: 'Sunveil Wyvern Lord (Boss)', archetype: 'wyvern', style: 'Magic', tier: 8, reqCombatLv: 230, isBoss: true, hp: 1380, maxHp: 1380, atk: 30, lootItem: 'Titan Core', rareDrop: 'Wyvern Scale', goldBase: 95 }
+    ],
+    10,
+    'ts'
+  ),
+  aether_spires: expandMobPool(
+    [
+      { name: 'Astral Wisp', archetype: 'serpent', style: 'Magic', tier: 7, reqCombatLv: 190, isBoss: false, hp: 920, maxHp: 920, atk: 25, lootItem: 'Astral Shard', goldBase: 56 },
+      { name: 'Aetherite Stalker', archetype: 'stalker', style: 'Range', tier: 8, reqCombatLv: 220, isBoss: false, hp: 1080, maxHp: 1080, atk: 28, lootItem: 'Aetherite Ore', goldBase: 64 }
+    ],
+    9,
+    'as'
+  ),
+  astral_nexus: expandMobPool(
+    [
+      { name: 'Celestial Wyvern', archetype: 'wyvern', style: 'Range', tier: 8, reqCombatLv: 225, isBoss: false, hp: 1150, maxHp: 1150, atk: 29, lootItem: 'Ancient Logs', goldBase: 70 },
+      { name: 'Astral Sovereign (Boss)', archetype: 'wyvern', style: 'Magic', tier: 8, reqCombatLv: 240, isBoss: true, hp: 1680, maxHp: 1680, atk: 34, lootItem: 'Titan Core', rareDrop: 'Astral Shard', goldBase: 120 }
+    ],
+    12,
+    'an'
+  )
 };
 
 const SLAYER_CONTRACTS = [
-  { areaId: 'whisper_woods', label: 'Woodland Stalkers (T2)', targetCount: 6, bonusXp: 85, bonusGold: 40, bonusItem: 'Oak Logs', bonusQty: 4 },
+  { areaId: 'iron_crag', label: 'Ironclaw Drakes (T3)', targetCount: 6, bonusXp: 95, bonusGold: 45, bonusItem: 'Iron Ore', bonusQty: 4 },
   { areaId: 'iron_crag', label: 'Crag Titans (T5 Boss)', targetCount: 3, bonusXp: 195, bonusGold: 95, bonusItem: 'Titan Core', bonusQty: 1 },
   { areaId: 'ridge_outpost', label: 'Elder Wyverns (T6)', targetCount: 5, bonusXp: 165, bonusGold: 75, bonusItem: 'Wyvern Scale', bonusQty: 2 },
   { areaId: 'titan_sanctum', label: 'Sunveil Wyvern Lords (T8 Boss)', targetCount: 3, bonusXp: 280, bonusGold: 145, bonusItem: 'Titan Core', bonusQty: 2 },
@@ -864,27 +893,27 @@ const ZONES = [
     id: 'sunveil_crossing',
     name: 'Sunveil Crossing',
     subAreas: [
-      { id: 'sunveil_town', name: 'Sunveil Town', tierRange: 'Safe', safe: true, ground: '#1d3126', turf: '#253d30', path: '#5c4b36', accent: '#e5b84b' },
-      { id: 'whisper_woods', name: 'Whisper Woods', tierRange: 'T1–T5', safe: false, ground: '#16291f', turf: '#1f382b', path: '#4f412e', accent: '#38b26f' },
-      { id: 'sunveil_quarry', name: 'Sunveil Quarry', tierRange: 'T1–T3', safe: false, ground: '#222730', turf: '#2c333f', path: '#4a453e', accent: '#60a5fa' },
-      { id: 'sunveil_creek', name: 'Sunveil Creek', tierRange: 'T1–T6', safe: false, ground: '#132736', turf: '#1b364a', path: '#4b4437', accent: '#22d3ee' }
+      { id: 'sunveil_town', name: 'Sunveil Town', tierRange: 'Safe Hub', safe: true, ground: '#1d3126', turf: '#253d30', path: '#5c4b36', accent: '#e5b84b' },
+      { id: 'whisper_woods', name: 'Whisper Woods (Skilling)', tierRange: 'T1–T5 • No Mobs', safe: false, ground: '#16291f', turf: '#1f382b', path: '#4f412e', accent: '#38b26f' },
+      { id: 'sunveil_quarry', name: 'Sunveil Quarry (Skilling)', tierRange: 'T1–T3 • No Mobs', safe: false, ground: '#222730', turf: '#2c333f', path: '#4a453e', accent: '#60a5fa' },
+      { id: 'sunveil_creek', name: 'Sunveil Creek (Skilling)', tierRange: 'T1–T6 • No Mobs', safe: false, ground: '#132736', turf: '#1b364a', path: '#4b4437', accent: '#22d3ee' }
     ]
   },
   {
     id: 'timberline_ridge',
-    name: 'Timberline Iron Ridge',
+    name: 'Timberline Iron Ridge (Combat)',
     subAreas: [
-      { id: 'iron_crag', name: 'Iron Crag', tierRange: 'T2–T5', safe: false, ground: '#1b2029', turf: '#262d38', path: '#4b4338', accent: '#94a3b8' },
-      { id: 'ridge_outpost', name: 'Ridge Slayers', tierRange: 'T5–T8', safe: false, ground: '#2b1c1c', turf: '#382424', path: '#543c32', accent: '#f87171' },
-      { id: 'titan_sanctum', name: 'Titan Sanctum', tierRange: 'T7–T8', safe: false, ground: '#24152b', turf: '#341e3d', path: '#57364c', accent: '#e879f9' }
+      { id: 'iron_crag', name: 'Iron Crag (9 Mobs)', tierRange: 'T2–T5 • Combat', safe: false, ground: '#1b2029', turf: '#262d38', path: '#4b4338', accent: '#94a3b8' },
+      { id: 'ridge_outpost', name: 'Ridge Slayers (10 Mobs)', tierRange: 'T5–T8 • Combat', safe: false, ground: '#2b1c1c', turf: '#382424', path: '#543c32', accent: '#f87171' },
+      { id: 'titan_sanctum', name: 'Titan Sanctum (10 Mobs)', tierRange: 'T7–T8 • Combat', safe: false, ground: '#24152b', turf: '#341e3d', path: '#57364c', accent: '#e879f9' }
     ]
   },
   {
     id: 'astral_reach',
-    name: 'Astral Reach',
+    name: 'Astral Reach (Combat)',
     subAreas: [
-      { id: 'aether_spires', name: 'Aether Spires', tierRange: 'T7–T8', safe: false, ground: '#161b33', turf: '#20284a', path: '#3f4c7a', accent: '#38bdf8' },
-      { id: 'astral_nexus', name: 'Astral Nexus', tierRange: 'T8 Boss', safe: false, ground: '#241638', turf: '#342052', path: '#593b7a', accent: '#f472b6' }
+      { id: 'aether_spires', name: 'Aether Spires (9 Mobs)', tierRange: 'T7–T8 • Combat', safe: false, ground: '#161b33', turf: '#20284a', path: '#3f4c7a', accent: '#38bdf8' },
+      { id: 'astral_nexus', name: 'Astral Nexus (12 Mobs)', tierRange: 'T8 Boss • Combat', safe: false, ground: '#241638', turf: '#342052', path: '#593b7a', accent: '#f472b6' }
     ]
   }
 ];
@@ -913,17 +942,10 @@ const NODE_DEFS = [
   { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Rune Essence Rock (T1)', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.74, color: '#38bdf8', x: 520, y: 555 },
   { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Copper Vein (T1)', item: 'Copper Ore', xp: 32, swingMs: 3600, catchChance: 0.7, color: '#d97706', x: 685, y: 560 },
   { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', tier: 2, reqSkillLv: 10, reqToolTier: 1, label: 'Iron Outcrop (T2)', item: 'Iron Ore', xp: 45, swingMs: 4100, catchChance: 0.65, color: '#94a3b8', x: 540, y: 690 },
-  { id: 'ic_rock_a', areaId: 'iron_crag', kind: 'rock', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Iron Vein (T2)', item: 'Iron Ore', xp: 52, swingMs: 4200, catchChance: 0.64, color: '#94a3b8', x: 515, y: 550 },
-  { id: 'ic_rock_b', areaId: 'iron_crag', kind: 'rock', tier: 4, reqSkillLv: 50, reqToolTier: 3, label: 'Mithril Seam (T4)', item: 'Mithril Ore', xp: 82, swingMs: 4700, catchChance: 0.6, color: '#60a5fa', x: 690, y: 560 },
-  { id: 'ic_rock_c', areaId: 'iron_crag', kind: 'rock', tier: 5, reqSkillLv: 75, reqToolTier: 4, label: 'Adamant Vein (T5)', item: 'Adamant Ore', xp: 112, swingMs: 5100, catchChance: 0.58, color: '#34d399', x: 550, y: 695 },
-  { id: 'ts_rock_a', areaId: 'titan_sanctum', kind: 'rock', tier: 8, reqSkillLv: 95, reqToolTier: 6, label: 'Aetherite Monolith (T8)', item: 'Aetherite Ore', xp: 185, swingMs: 5600, catchChance: 0.55, color: '#e879f9', x: 475, y: 640 },
-  { id: 'as_rock_a', areaId: 'aether_spires', kind: 'rock', tier: 8, reqSkillLv: 95, reqToolTier: 6, label: 'Astral Aetherite Spire (T8)', item: 'Aetherite Ore', xp: 195, swingMs: 5400, catchChance: 0.58, color: '#38bdf8', x: 530, y: 560 },
-  { id: 'as_rock_b', areaId: 'aether_spires', kind: 'rock', tier: 7, reqSkillLv: 80, reqToolTier: 5, label: 'Astral Essence Node (T7)', item: 'Rune Essence', xp: 155, swingMs: 4900, catchChance: 0.62, color: '#c084fc', x: 685, y: 575 },
   { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Pine Tree (T1)', item: 'Pine Logs', xp: 28, swingMs: 3100, catchChance: 0.75, color: '#15803d', x: 515, y: 555 },
   { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', tier: 2, reqSkillLv: 10, reqToolTier: 1, label: 'Oak Tree (T2)', item: 'Oak Logs', xp: 34, swingMs: 3700, catchChance: 0.7, color: '#2e7d4b', x: 685, y: 560 },
   { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', tier: 3, reqSkillLv: 25, reqToolTier: 2, label: 'Willow Tree (T3)', item: 'Willow Logs', xp: 48, swingMs: 4200, catchChance: 0.65, color: '#65a30d', x: 665, y: 690 },
   { id: 'ww_tree_d', areaId: 'whisper_woods', kind: 'tree', tier: 5, reqSkillLv: 65, reqToolTier: 4, label: 'Yew Tree (T5)', item: 'Yew Logs', xp: 88, swingMs: 4800, catchChance: 0.6, color: '#ca8a04', x: 495, y: 685 },
-  { id: 'ro_tree_a', areaId: 'ridge_outpost', kind: 'tree', tier: 8, reqSkillLv: 100, reqToolTier: 6, label: 'Sunveil Ancient Tree (T8)', item: 'Ancient Logs', xp: 175, swingMs: 5400, catchChance: 0.56, color: '#c084fc', x: 470, y: 640 },
   { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Trout Riffle (T1)', item: 'Creek Trout', xp: 28, swingMs: 3500, catchChance: 0.76, color: '#22d3ee', x: 520, y: 555 },
   { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', tier: 2, reqSkillLv: 20, reqToolTier: 1, label: 'Bass Pool (T2)', item: 'Lake Bass', xp: 42, swingMs: 4200, catchChance: 0.68, color: '#38bdf8', x: 685, y: 560 },
   { id: 'sc_fish_c', areaId: 'sunveil_creek', kind: 'fish', tier: 6, reqSkillLv: 70, reqToolTier: 1, label: 'Abyssal Trench (T6)', item: 'Abyssal Eel', xp: 96, swingMs: 5000, catchChance: 0.6, color: '#818cf8', x: 665, y: 690 }
@@ -1030,20 +1052,20 @@ const state = {
   gold: 100,
   zoom: 1,
   gatherProgressMs: 0,
-  bossTelegraph: null, // { mobId, x, y, radius, timeLeftMs, totalMs, damage }
+  bossTelegraph: null,
   buffs: {
     accuracySec: 0,
     hasteSec: 0
   },
   slayerTask: {
     index: 0,
-    areaId: 'whisper_woods',
-    label: 'Woodland Stalkers (T2)',
+    areaId: 'iron_crag',
+    label: 'Ironclaw Drakes (T3)',
     kills: 0,
     targetCount: 6,
-    bonusXp: 85,
-    bonusGold: 40,
-    bonusItem: 'Oak Logs',
+    bonusXp: 95,
+    bonusGold: 45,
+    bonusItem: 'Iron Ore',
     bonusQty: 4
   },
   gear: {
@@ -1101,6 +1123,12 @@ const state = {
   offlineSummary: null
 };
 
+function getSimulatedRoomCount(areaId) {
+  if (areaId === 'sunveil_town') return 4;
+  if (areaId === 'iron_crag' || areaId === 'ridge_outpost') return 8;
+  return 5;
+}
+
 function isCombatModeActive() {
   return state.actionName === 'Combat' || state.actionName === 'Bounty Hunt';
 }
@@ -1150,7 +1178,7 @@ function addGroundLoot(areaId, itemName, qty, wx, wy) {
 }
 
 function syncMobsForArea(areaId) {
-  const roster = AREA_MOB_ROSTER[areaId] || AREA_MOB_ROSTER.ridge_outpost;
+  const roster = AREA_MOB_ROSTER[areaId] || [];
   state.areaMobs = roster.map((tpl) => ({
     ...tpl,
     hp: tpl.maxHp,
@@ -1165,7 +1193,7 @@ function syncMobsForArea(areaId) {
 
 function getActiveMob() {
   if (!Array.isArray(state.areaMobs) || state.areaMobs.length === 0) {
-    syncMobsForArea(state.areaId);
+    return null;
   }
   let mob = state.areaMobs.find((m) => m.id === state.targetMobId);
   if (!mob) {
@@ -1320,8 +1348,8 @@ quickPotBtn.addEventListener('click', () => {
 
 specialBtn.addEventListener('click', () => {
   const { area } = getCurrentArea();
-  if (area.safe) {
-    addChat('Near', 'Leave Sunveil Town before using combat specials.');
+  if (area.safe || state.areaMobs.length === 0) {
+    addChat('Near', 'Travel to a Combat area (Iron Crag, Ridge Slayers, etc.) to fight mobs.');
     return;
   }
   if (state.specialCdSec > 0) {
@@ -1445,7 +1473,7 @@ function applyOfflineProgress(saved) {
       xpText: `+${totalXp.toLocaleString()} ${saved.actionName} XP`,
       goldGain: 0
     };
-  } else {
+  } else if (state.areaMobs.length > 0) {
     const kills = Math.max(1, Math.floor(elapsedSec / 9));
     const weaponTier = state.gear.weaponTier;
     const goldGain = kills * (8 + weaponTier * 4);
@@ -2153,14 +2181,21 @@ function resetPlayerToSpawn() {
 function openBestiaryCodex() {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
   modalTitle.textContent = 'Bestiary & Resource Codex (T1–T8)';
-  const allMobs = Object.entries(AREA_MOB_ROSTER).flatMap(([areaId, list]) =>
-    list.map((m) => ({ ...m, areaId }))
-  );
+  const uniqueMobs = [];
+  const seenNames = new Set();
+  for (const [areaId, list] of Object.entries(AREA_MOB_ROSTER)) {
+    for (const m of list) {
+      if (!seenNames.has(m.name)) {
+        seenNames.add(m.name);
+        uniqueMobs.push({ ...m, areaId });
+      }
+    }
+  }
 
   modalBody.innerHTML = `
-    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">8-Tier Monster Bestiary</div>
+    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">8-Tier Monster Bestiary (Combat Grounds Only)</div>
     <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px;">
-      ${allMobs
+      ${uniqueMobs
         .map(
           (m) => `
           <div style="padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;font-size:11px;">
@@ -2174,7 +2209,7 @@ function openBestiaryCodex() {
         )
         .join('')}
     </div>
-    <div style="font-weight:700;color:#38b26f;font-size:12px;margin-bottom:6px;">8-Tier Gathering Nodes</div>
+    <div style="font-weight:700;color:#38b26f;font-size:12px;margin-bottom:6px;">8-Tier Skilling Nodes (Safe From Mobs)</div>
     <div style="display:flex;flex-direction:column;gap:5px;">
       ${NODE_DEFS.map(
         (n) => `
@@ -2628,7 +2663,7 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v36 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">IdleMMO v37 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Auto-Save Active</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & Drop Codex</button>
@@ -2682,7 +2717,14 @@ function syncHud() {
   updateActivityButtons();
   updateQuickUseButtons();
   if (areaLabel) areaLabel.textContent = `${area.name}${area.tierRange ? ` (${area.tierRange})` : ''}`;
-  if (playersHere) playersHere.textContent = 'Players here: 1';
+  if (playersHere) {
+    const aliveMobs = state.areaMobs.filter((m) => m.respawnSec <= 0).length;
+    const roomCount = getSimulatedRoomCount(area.id);
+    playersHere.textContent =
+      state.areaMobs.length > 0
+        ? `Players here: ${roomCount} • Alive: ${aliveMobs}/${state.areaMobs.length}`
+        : `Players here: ${roomCount} • Safe Skilling`;
+  }
   if (activeStatus) {
     const isCombat = isCombatModeActive();
     const mob = getActiveMob();
@@ -2693,7 +2735,7 @@ function syncHud() {
             ? ` [${state.slayerTask.kills}/${state.slayerTask.targetCount}]`
             : '';
         if (mob.respawnSec > 0) {
-          activeStatus.textContent = `${mob.name} ${mob.respawnSec}s${slayerTag}`;
+          activeStatus.textContent = `Next mob in ${mob.respawnSec}s${slayerTag}`;
         } else if (!isNextToMob(mob)) {
           activeStatus.textContent = `Walking to ${mob.name}...`;
         } else {
@@ -2959,7 +3001,6 @@ function drawTownBuilding25D(ctx, b) {
   ctx.ellipse(0, 10, 26, 11, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2.5D Isometric Stone Base
   ctx.fillStyle = '#334155';
   ctx.beginPath();
   ctx.roundRect(-20, -10, 40, 20, 4);
@@ -2968,7 +3009,6 @@ function drawTownBuilding25D(ctx, b) {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Pitched Roof
   ctx.fillStyle = b.roof;
   ctx.beginPath();
   ctx.moveTo(-24, -10);
@@ -2977,7 +3017,6 @@ function drawTownBuilding25D(ctx, b) {
   ctx.closePath();
   ctx.fill();
 
-  // Doorway
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-5, -2, 10, 12);
 
@@ -3284,7 +3323,6 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
   ctx.ellipse(0, 12, 14, 6.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Flowing Cape for T6+ Armor
   if (armorTier >= 6) {
     ctx.fillStyle = armorTier >= 8 ? '#701a75' : '#7f1d1d';
     ctx.beginPath();
@@ -3296,12 +3334,10 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
     ctx.fill();
   }
 
-  // Armored Greaves / Legs
   ctx.fillStyle = armorTier >= 4 ? '#334155' : '#1e293b';
   ctx.fillRect(-6, 3 + stride * 0.4, 4.5, 8);
   ctx.fillRect(1.5, 3 - stride * 0.4, 4.5, 8);
 
-  // Chestplate / Tunic
   ctx.fillStyle = armorTier >= 2 ? '#1e293b' : '#2563eb';
   ctx.beginPath();
   ctx.roundRect(isFemale ? -7 : -8.5, -9, isFemale ? 14 : 17, 14, 4);
@@ -3310,7 +3346,6 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
   ctx.lineWidth = armorTier >= 5 ? 2 : 1.4;
   ctx.stroke();
 
-  // Shoulder Pauldrons for T3+ Armor
   if (armorTier >= 3) {
     ctx.fillStyle = armorColor;
     ctx.beginPath();
@@ -3322,7 +3357,6 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
   ctx.fillStyle = '#b45309';
   ctx.fillRect(-7, 1, 14, 3);
 
-  // Floating Off-Hand Runic Orb for T2+ Off-Hand
   if (offhandTier >= 2) {
     const orbColor = TIER_COLORS[Math.max(0, Math.min(7, offhandTier - 1))];
     ctx.fillStyle = orbColor;
@@ -3333,13 +3367,11 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
 
   drawEquippedTool25D(ctx, swing, state.actionName, isCombat);
 
-  // Head
   ctx.fillStyle = '#f1c27d';
   ctx.beginPath();
   ctx.arc(0, -17, 7.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Hair or Tiered Helm / Hood (T4+)
   if (armorTier >= 4) {
     ctx.fillStyle = armorColor;
     ctx.beginPath();
@@ -3348,7 +3380,6 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
     ctx.fillRect(-7.5, -19, 2.2, 5);
     ctx.fillRect(5.3, -19, 2.2, 5);
     if (armorTier >= 7) {
-      // Helm Crest Plume
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
       ctx.ellipse(0, -27, 2.5, 4.5, 0, 0, Math.PI * 2);
@@ -3393,7 +3424,6 @@ canvas?.addEventListener('pointerup', (e) => {
   const isDoubleTap = now - lastTapMs < 350;
   lastTapMs = now;
 
-  // Interactive Sunveil Town Buildings
   if (area.safe) {
     const tappedBuilding = TOWN_LANDMARKS.find((b) => Math.hypot(b.x - wx, b.y - wy) <= 34);
     if (tappedBuilding) {
@@ -3685,6 +3715,10 @@ primaryBtn?.addEventListener('click', () => {
     state.gatherProgressMs = 0;
   } else {
     const chosenAct = state.selectedActivity || 'Woodcutting';
+    if (chosenAct === 'Combat' && state.areaMobs.length === 0) {
+      addChat('Near', `${area.name} is a skilling-only area. Travel to Iron Crag or Ridge Slayers to fight mobs.`);
+      return;
+    }
     state.running = true;
     state.actionName = chosenAct;
     state.gatherProgressMs = 0;
@@ -3710,9 +3744,9 @@ primaryBtn?.addEventListener('click', () => {
 });
 
 bountyBtn?.addEventListener('click', () => {
-  const targetAreaId = state.slayerTask?.areaId || 'whisper_woods';
+  const targetAreaId = state.slayerTask?.areaId || 'iron_crag';
   const parentZone =
-    ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId)) || ZONES[0];
+    ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId)) || ZONES[1];
   state.zoneId = parentZone.id;
   state.areaId = targetAreaId;
   state.selectedActivity = 'Combat';
@@ -3896,7 +3930,6 @@ setInterval(() => {
       } else {
         tryAutoConsumeConsumables('combat');
         const { hitBonus, defenseBonus } = getGearStats();
-        // Balanced player damage so fights span multiple rounds
         const baseDmg = 8 + hitBonus + Math.floor(state.combatLv * 0.45);
 
         let styleBonus = 1;
@@ -3949,7 +3982,6 @@ setInterval(() => {
 
         if (mob.hp > 0) {
           mob.attackCount = (mob.attackCount || 0) + 1;
-          // Boss Telegraph Slam on every 3rd boss swing
           if (mob.isBoss && mob.attackCount % 3 === 0 && !state.bossTelegraph) {
             const slamDmg = Math.max(12, Math.round((mob.atk || 18) * 2.1));
             state.bossTelegraph = {
@@ -3999,9 +4031,20 @@ setInterval(() => {
             addChat('Near', `Boss Rare Drop: 1x ${mob.rareDrop}!`);
           }
 
-          mob.respawnSec = mob.isBoss ? 7 : 4;
+          mob.respawnSec = mob.isBoss ? 5 : 3;
           spawnPopup(`+${goldDrop}g • +${dropQty} ${dropItem}`, '#e5b84b');
           addChat('Near', `Defeated ${mob.name}! Loot: ${goldDrop}g & ${dropQty}x ${dropItem}.`);
+
+          // Immediately switch to next alive mob in the room if available
+          const nextAlive = state.areaMobs.find(
+            (m) => m.id !== mob.id && m.respawnSec <= 0 && state.combatLv >= (m.reqCombatLv || 1)
+          );
+          if (nextAlive) {
+            state.targetMobId = nextAlive.id;
+            if (!isNextToMob(nextAlive)) {
+              walkNextTo(nextAlive, Math.max(28, getCombatRadius() - 20));
+            }
+          }
 
           if (state.actionName === 'Bounty Hunt') {
             state.slayerTask.kills += 1;
@@ -4030,7 +4073,7 @@ setInterval(() => {
         }
       }
     } else if (!isGathering && mob && mob.respawnSec > 0) {
-      spawnPopup(`Mob respawning (${mob.respawnSec}s)...`, '#94a3b8');
+      spawnPopup(`Next mob in ${mob.respawnSec}s...`, '#94a3b8');
     }
 
     saveProgress();

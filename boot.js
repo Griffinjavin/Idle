@@ -8,6 +8,7 @@ const canvas = document.getElementById('field-canvas');
 const areaLabel = document.getElementById('area-label');
 const playersHere = document.getElementById('players-here');
 const activeStatus = document.getElementById('active-status');
+const pinnedRecipePill = document.getElementById('pinned-recipe-pill');
 
 const mapBtn = document.getElementById('open-map-btn');
 const primaryBtn = document.getElementById('primary-action-btn');
@@ -49,7 +50,7 @@ zoomOutBtn.style.cssText =
 const zoomLabel = document.createElement('span');
 zoomLabel.textContent = '100%';
 zoomLabel.style.cssText =
-  'min-width:34px;text-align:center;color:#e5b84b;font-weight:700;font-size:10px;';
+  'min-width:32px;text-align:center;color:#e5b84b;font-weight:700;font-size:10px;';
 
 const zoomInBtn = document.createElement('button');
 zoomInBtn.type = 'button';
@@ -57,7 +58,14 @@ zoomInBtn.textContent = '+';
 zoomInBtn.style.cssText =
   'width:22px;height:22px;border-radius:5px;border:1px solid #384b63;background:#233042;color:#f1f5f9;font-weight:700;font-size:13px;line-height:1;';
 
-zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn);
+const centerCamBtn = document.createElement('button');
+centerCamBtn.id = 'center-cam-btn';
+centerCamBtn.type = 'button';
+centerCamBtn.textContent = 'Recenter';
+centerCamBtn.style.cssText =
+  'padding:0 6px;height:22px;border-radius:5px;border:1px solid #38bdf8;background:#0c4a6e;color:#bae6fd;font-weight:700;font-size:9px;line-height:1;';
+
+zoomBar.append(zoomOutBtn, zoomLabel, zoomInBtn, centerCamBtn);
 
 // Explicit Activity Selector
 const activityBar = document.createElement('div');
@@ -105,8 +113,9 @@ for (const styleName of COMBAT_STYLES) {
   b.addEventListener('click', () => {
     state.combatStyle = styleName;
     updateCombatStyleButtons();
+    updateAbilityButtons();
     saveProgress();
-    addChat('Near', `Combat style switched to ${styleName}.`);
+    addChat('Near', `Combat style switched to ${styleName} (no ammo required).`);
   });
   styleBtns[styleName] = b;
   styleBar.appendChild(b);
@@ -156,8 +165,9 @@ quickUseBar.append(quickFoodBtn, quickPotBtn);
 rightHudStack.append(zoomBar, activityBar, styleBar, abilityBar, quickUseBar);
 worldStage?.appendChild(rightHudStack);
 
-const SAVE_KEY = 'idlemmo_save_v38';
+const SAVE_KEY = 'idlemmo_save_v39';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v38',
   'idlemmo_save_v37',
   'idlemmo_save_v36',
   'idlemmo_save_v35',
@@ -189,7 +199,7 @@ const MAX_OFFLINE_SEC = 4 * 60 * 60;
 const DEFAULT_GATHER_SWING_MS = 3400;
 const NEXT_TO_GATHER_DIST = 64;
 const NEXT_TO_MELEE_DIST = 64;
-const NEXT_TO_RANGED_MAGIC_DIST = 190;
+const NEXT_TO_RANGED_MAGIC_DIST = 195;
 const STAND_NEXT_STOP_DIST = 28;
 const NODE_RESPAWN_SEC = 6;
 
@@ -223,7 +233,45 @@ const TOWN_LANDMARKS = [
   { id: 'town_forge', name: 'Forge & Hearth', sub: 'Craft & Cook', x: 520, y: 665, color: '#38bdf8', roof: '#1e3a8a' }
 ];
 
+const ZONE_EDGE_PORTALS = {
+  sunveil_town: [
+    { targetAreaId: 'whisper_woods', label: 'North Gate: Whisper Woods', x: 600, y: 360, color: '#38b26f' },
+    { targetAreaId: 'sunveil_quarry', label: 'East Gate: Sunveil Quarry', x: 840, y: 600, color: '#60a5fa' },
+    { targetAreaId: 'sunveil_creek', label: 'South Gate: Sunveil Creek', x: 600, y: 840, color: '#22d3ee' },
+    { targetAreaId: 'iron_crag', label: 'West Trail: Iron Crag (Combat)', x: 360, y: 600, color: '#f87171' }
+  ],
+  whisper_woods: [
+    { targetAreaId: 'sunveil_town', label: 'South Gate: Sunveil Town', x: 600, y: 830, color: '#e5b84b' }
+  ],
+  sunveil_quarry: [
+    { targetAreaId: 'sunveil_town', label: 'West Gate: Sunveil Town', x: 370, y: 600, color: '#e5b84b' }
+  ],
+  sunveil_creek: [
+    { targetAreaId: 'sunveil_town', label: 'North Gate: Sunveil Town', x: 600, y: 370, color: '#e5b84b' }
+  ],
+  iron_crag: [
+    { targetAreaId: 'sunveil_town', label: 'East Trail: Sunveil Town', x: 840, y: 600, color: '#e5b84b' },
+    { targetAreaId: 'ridge_outpost', label: 'North Ridge: Ridge Slayers', x: 600, y: 350, color: '#f87171' }
+  ],
+  ridge_outpost: [
+    { targetAreaId: 'iron_crag', label: 'South Trail: Iron Crag', x: 600, y: 840, color: '#94a3b8' },
+    { targetAreaId: 'titan_sanctum', label: 'North Gate: Titan Sanctum', x: 600, y: 350, color: '#e879f9' }
+  ],
+  titan_sanctum: [
+    { targetAreaId: 'ridge_outpost', label: 'South Gate: Ridge Slayers', x: 600, y: 840, color: '#f87171' },
+    { targetAreaId: 'aether_spires', label: 'East Rift: Aether Spires', x: 845, y: 600, color: '#38bdf8' }
+  ],
+  aether_spires: [
+    { targetAreaId: 'titan_sanctum', label: 'West Rift: Titan Sanctum', x: 355, y: 600, color: '#e879f9' },
+    { targetAreaId: 'astral_nexus', label: 'North Spire: Astral Nexus', x: 600, y: 350, color: '#f472b6' }
+  ],
+  astral_nexus: [
+    { targetAreaId: 'aether_spires', label: 'South Spire: Aether Spires', x: 600, y: 840, color: '#38bdf8' }
+  ]
+};
+
 const MARKET_ITEMS = [
+  { item: 'Upgrade Shard', price: 35, bg: '#312e81', fg: '#c4b5fd', isMat: false },
   { item: 'Rune Essence', price: 12, bg: '#0c4a6e', fg: '#7dd3fc', isMat: true },
   { item: 'Pine Logs', price: 10, bg: '#14532d', fg: '#86efac', isMat: true },
   { item: 'Oak Logs', price: 15, bg: '#e5b84b', fg: '#111827', isMat: true },
@@ -244,6 +292,7 @@ const MARKET_ITEMS = [
 ];
 
 const ITEM_ICONS = {
+  'Upgrade Shard': { glyph: '❖', bg: '#312e81', fg: '#c4b5fd', cat: 'Materials' },
   'Rune Essence': { glyph: '✦', bg: '#0c4a6e', fg: '#7dd3fc', cat: 'Materials' },
   'Copper Ore': { glyph: '◆', bg: '#78350f', fg: '#fbbf24', cat: 'Materials' },
   'Iron Ore': { glyph: '◆', bg: '#334155', fg: '#e2e8f0', cat: 'Materials' },
@@ -275,8 +324,6 @@ const ITEM_ICONS = {
   'Willow Longbow': { glyph: '🏹', bg: '#365314', fg: '#a3e635', cat: 'Gear' },
   'Magic Bow': { glyph: '🏹', bg: '#1e1b4b', fg: '#818cf8', cat: 'Gear' },
   'Aetherite Bow': { glyph: '🏹', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
-  'Wooden Arrows': { glyph: '➶', bg: '#451a03', fg: '#fde68a', cat: 'Gear' },
-  'Runic Arrows': { glyph: '➶', bg: '#1e1b4b', fg: '#c7d2fe', cat: 'Gear' },
   'Runic Focus': { glyph: '🔮', bg: '#312e81', fg: '#c4b5fd', cat: 'Gear' },
   'Astral Staff': { glyph: '🔮', bg: '#4c1d95', fg: '#f5d0fe', cat: 'Gear' },
   'Essence Ring': { glyph: '💍', bg: '#0f766e', fg: '#5eead4', cat: 'Gear' },
@@ -322,6 +369,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 28,
     costText: '2 Copper Ore',
+    reqs: [['Copper Ore', 2]],
     canCraft: (bag, count = 1) => (bag['Copper Ore'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
       bag['Copper Ore'] -= 2 * count;
@@ -335,6 +383,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 44,
     costText: '2 Iron Ore',
+    reqs: [['Iron Ore', 2]],
     canCraft: (bag, count = 1) => (bag['Iron Ore'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
       bag['Iron Ore'] -= 2 * count;
@@ -348,6 +397,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 68,
     costText: '2 Iron Ore + 1 Rune Essence',
+    reqs: [['Iron Ore', 2], ['Rune Essence', 1]],
     canCraft: (bag, count = 1) =>
       (bag['Iron Ore'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 1 * count,
     consume: (bag, count = 1) => {
@@ -363,6 +413,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 95,
     costText: '2 Mithril Ore + 2 Rune Essence',
+    reqs: [['Mithril Ore', 2], ['Rune Essence', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Mithril Ore'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -378,6 +429,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 130,
     costText: '2 Adamant Ore + 3 Rune Essence',
+    reqs: [['Adamant Ore', 2], ['Rune Essence', 3]],
     canCraft: (bag, count = 1) =>
       (bag['Adamant Ore'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 3 * count,
     consume: (bag, count = 1) => {
@@ -393,6 +445,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 175,
     costText: '2 Adamant Bar + 4 Rune Essence',
+    reqs: [['Adamant Bar', 2], ['Rune Essence', 4]],
     canCraft: (bag, count = 1) =>
       (bag['Adamant Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 4 * count,
     consume: (bag, count = 1) => {
@@ -408,6 +461,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 230,
     costText: '2 Runic Bar + 5 Rune Essence',
+    reqs: [['Runic Bar', 2], ['Rune Essence', 5]],
     canCraft: (bag, count = 1) =>
       (bag['Runic Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 5 * count,
     consume: (bag, count = 1) => {
@@ -423,6 +477,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 300,
     costText: '2 Aetherite Ore + 6 Rune Essence',
+    reqs: [['Aetherite Ore', 2], ['Rune Essence', 6]],
     canCraft: (bag, count = 1) =>
       (bag['Aetherite Ore'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 6 * count,
     consume: (bag, count = 1) => {
@@ -438,6 +493,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 75,
     costText: '2 Iron Bar + 2 Copper Ore',
+    reqs: [['Iron Bar', 2], ['Copper Ore', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Iron Bar'] || 0) >= 2 * count && (bag['Copper Ore'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -459,6 +515,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 260,
     costText: '2 Dragonic Bar + 2 Wyvern Scale',
+    reqs: [['Dragonic Bar', 2], ['Wyvern Scale', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Dragonic Bar'] || 0) >= 2 * count && (bag['Wyvern Scale'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -478,6 +535,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 350,
     costText: '2 Aetherite Bar + 2 Astral Shard + 1 Titan Core',
+    reqs: [['Aetherite Bar', 2], ['Astral Shard', 2], ['Titan Core', 1]],
     canCraft: (bag, count = 1) =>
       (bag['Aetherite Bar'] || 0) >= 2 * count &&
       (bag['Astral Shard'] || 0) >= 2 * count &&
@@ -500,6 +558,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 75,
     costText: '2 Oak Logs + 2 Willow Logs',
+    reqs: [['Oak Logs', 2], ['Willow Logs', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Oak Logs'] || 0) >= 2 * count && (bag['Willow Logs'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -520,6 +579,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 75,
     costText: '4 Rune Essence + 2 Willow Logs',
+    reqs: [['Rune Essence', 4], ['Willow Logs', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Rune Essence'] || 0) >= 4 * count && (bag['Willow Logs'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -540,6 +600,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 32,
     costText: '2 Oak Logs',
+    reqs: [['Oak Logs', 2]],
     canCraft: (bag, count = 1) => (bag['Oak Logs'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
       bag['Oak Logs'] -= 2 * count;
@@ -553,6 +614,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 56,
     costText: '2 Willow Logs + 1 Oak Logs',
+    reqs: [['Willow Logs', 2], ['Oak Logs', 1]],
     canCraft: (bag, count = 1) =>
       (bag['Willow Logs'] || 0) >= 2 * count && (bag['Oak Logs'] || 0) >= 1 * count,
     consume: (bag, count = 1) => {
@@ -568,6 +630,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 120,
     costText: '2 Yew Logs + 2 Mithril Bar',
+    reqs: [['Yew Logs', 2], ['Mithril Bar', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Yew Logs'] || 0) >= 2 * count && (bag['Mithril Bar'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -583,39 +646,12 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 220,
     costText: '2 Ancient Logs + 2 Aetherite Bar',
+    reqs: [['Ancient Logs', 2], ['Aetherite Bar', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Ancient Logs'] || 0) >= 2 * count && (bag['Aetherite Bar'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
       bag['Ancient Logs'] -= 2 * count;
       bag['Aetherite Bar'] -= 2 * count;
-    }
-  },
-  {
-    id: 'fletch_arrows',
-    skill: 'Fletching',
-    title: 'Fletch Wooden Arrows (x10)',
-    outItem: 'Wooden Arrows',
-    outQty: 10,
-    xp: 24,
-    costText: '1 Pine Logs',
-    canCraft: (bag, count = 1) => (bag['Pine Logs'] || 0) >= 1 * count,
-    consume: (bag, count = 1) => {
-      bag['Pine Logs'] -= 1 * count;
-    }
-  },
-  {
-    id: 'fletch_runic_arrows',
-    skill: 'Fletching',
-    title: 'Fletch Runic Arrows (x15)',
-    outItem: 'Runic Arrows',
-    outQty: 15,
-    xp: 90,
-    costText: '1 Runic Bar + 2 Rune Essence',
-    canCraft: (bag, count = 1) =>
-      (bag['Runic Bar'] || 0) >= 1 * count && (bag['Rune Essence'] || 0) >= 2 * count,
-    consume: (bag, count = 1) => {
-      bag['Runic Bar'] -= 1 * count;
-      bag['Rune Essence'] -= 2 * count;
     }
   },
   {
@@ -626,6 +662,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 26,
     costText: '1 Creek Trout',
+    reqs: [['Creek Trout', 1]],
     canCraft: (bag, count = 1) => (bag['Creek Trout'] || 0) >= 1 * count,
     consume: (bag, count = 1) => {
       bag['Creek Trout'] -= 1 * count;
@@ -639,6 +676,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 48,
     costText: '1 Lake Bass + 1 Oak Logs',
+    reqs: [['Lake Bass', 1], ['Oak Logs', 1]],
     canCraft: (bag, count = 1) =>
       (bag['Lake Bass'] || 0) >= 1 * count && (bag['Oak Logs'] || 0) >= 1 * count,
     consume: (bag, count = 1) => {
@@ -654,6 +692,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 85,
     costText: '1 Abyssal Eel + 2 Willow Logs',
+    reqs: [['Abyssal Eel', 1], ['Willow Logs', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Abyssal Eel'] || 0) >= 1 * count && (bag['Willow Logs'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -669,6 +708,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 55,
     costText: '3 Rune Essence + 1 Creek Trout',
+    reqs: [['Rune Essence', 3], ['Creek Trout', 1]],
     canCraft: (bag, count = 1) =>
       (bag['Rune Essence'] || 0) >= 3 * count && (bag['Creek Trout'] || 0) >= 1 * count,
     consume: (bag, count = 1) => {
@@ -684,6 +724,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 60,
     costText: '3 Rune Essence + 1 Willow Logs',
+    reqs: [['Rune Essence', 3], ['Willow Logs', 1]],
     canCraft: (bag, count = 1) =>
       (bag['Rune Essence'] || 0) >= 3 * count && (bag['Willow Logs'] || 0) >= 1 * count,
     consume: (bag, count = 1) => {
@@ -699,6 +740,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 40,
     costText: '3 Rune Essence + 2 Oak Logs',
+    reqs: [['Rune Essence', 3], ['Oak Logs', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Rune Essence'] || 0) >= 3 * count && (bag['Oak Logs'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -714,6 +756,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 165,
     costText: '2 Runic Bar + 4 Rune Essence',
+    reqs: [['Runic Bar', 2], ['Rune Essence', 4]],
     canCraft: (bag, count = 1) =>
       (bag['Runic Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 4 * count,
     consume: (bag, count = 1) => {
@@ -729,6 +772,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 42,
     costText: '3 Rune Essence + 2 Copper Ore',
+    reqs: [['Rune Essence', 3], ['Copper Ore', 2]],
     canCraft: (bag, count = 1) =>
       (bag['Rune Essence'] || 0) >= 3 * count && (bag['Copper Ore'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
@@ -744,6 +788,7 @@ const PRODUCTION_RECIPES = [
     outQty: 1,
     xp: 210,
     costText: '2 Dragonic Bar + 4 Rune Essence',
+    reqs: [['Dragonic Bar', 2], ['Rune Essence', 4]],
     canCraft: (bag, count = 1) =>
       (bag['Dragonic Bar'] || 0) >= 2 * count && (bag['Rune Essence'] || 0) >= 4 * count,
     consume: (bag, count = 1) => {
@@ -755,16 +800,22 @@ const PRODUCTION_RECIPES = [
 
 function expandMobPool(baseList, totalCount, areaPrefix) {
   const out = [];
+  const nonBosses = baseList.filter((m) => !m.isBoss);
+  const bosses = baseList.filter((m) => m.isBoss);
+
   for (let i = 0; i < totalCount; i++) {
-    const tpl = baseList[i % baseList.length];
-    const angle = (i / totalCount) * Math.PI * 2;
-    const radius = tpl.isBoss ? 65 : 105 + (i % 3) * 48;
-    const x = Math.round(600 + Math.cos(angle) * radius);
-    const y = Math.round(560 + Math.sin(angle) * (radius * 0.72));
+    const isBossSlot = i === totalCount - 1 && bosses.length > 0;
+    const tpl = isBossSlot
+      ? bosses[0]
+      : nonBosses[i % Math.max(1, nonBosses.length)];
+    const angle = (i / Math.max(1, totalCount - (bosses.length > 0 ? 1 : 0))) * Math.PI * 2 + 0.35;
+    const tierRing = tpl.isBoss ? 52 : 130 + ((tpl.tier || 3) % 3) * 52 + (i % 2) * 32;
+    const x = Math.round(600 + Math.cos(angle) * tierRing);
+    const y = Math.round(580 + Math.sin(angle) * (tierRing * 0.78));
     out.push({
       ...tpl,
       id: `${areaPrefix}_mob_${i + 1}`,
-      name: tpl.isBoss && i >= baseList.length ? `${tpl.name} #${i + 1}` : tpl.name,
+      name: tpl.name,
       x,
       y
     });
@@ -854,12 +905,12 @@ const SKILL_UNLOCKS = {
     { lv: 250, name: 'Ascended Cap (Lv 250): Maximum Combat Mastery' }
   ],
   Range: [
-    { lv: 1, name: 'Oak Shortbow & Wooden Arrows' },
-    { lv: 75, name: 'Magic Bow & Runic Arrows' },
+    { lv: 1, name: 'Ammo-Free Ranged Volley & Oak Shortbow' },
+    { lv: 75, name: 'Magic Bow & Piercing Shots' },
     { lv: 120, name: 'Aetherite Bow (Max Range Cap)' }
   ],
   Magic: [
-    { lv: 1, name: 'Runic Spark (Consumes 1 Rune Essence for +45% Hit)' },
+    { lv: 1, name: 'Ammo-Free Runic Spark & Arcane Bolts' },
     { lv: 75, name: 'Astral Staff & Arcane Surge' },
     { lv: 120, name: 'Sunveil Cataclysm (Max Magic Cap)' }
   ],
@@ -1053,6 +1104,9 @@ const state = {
   maxHp: 100,
   gold: 100,
   zoom: 1,
+  cameraPanX: 0,
+  cameraPanY: 0,
+  pinnedRecipeId: null,
   gatherProgressMs: 0,
   bossTelegraph: null,
   buffs: {
@@ -1107,6 +1161,7 @@ const state = {
   },
   skills: createDefaultSkills(),
   areaMobs: [],
+  runicChest: null,
   targetMobId: null,
   sceneryTrees: [
     { x: 420, y: 465, s: 1.05 },
@@ -1183,17 +1238,31 @@ function addGroundLoot(areaId, itemName, qty, wx, wy) {
 function syncMobsForArea(areaId) {
   if (SKILLING_AREA_IDS.has(areaId) || areaId === 'sunveil_town') {
     state.areaMobs = [];
+    state.runicChest = null;
     state.targetMobId = null;
     state.bossTelegraph = null;
     return;
   }
   const roster = AREA_MOB_ROSTER[areaId] || [];
-  state.areaMobs = roster.map((tpl) => ({
-    ...tpl,
-    hp: tpl.maxHp,
-    respawnSec: 0,
-    attackCount: 0
-  }));
+  state.areaMobs = roster.map((tpl, idx) => {
+    const isRare = !tpl.isBoss && idx === 0;
+    return {
+      ...tpl,
+      name: isRare ? `Rare ${tpl.name}` : tpl.name,
+      isRare,
+      hp: isRare ? Math.round(tpl.maxHp * 1.35) : tpl.maxHp,
+      maxHp: isRare ? Math.round(tpl.maxHp * 1.35) : tpl.maxHp,
+      respawnSec: 0,
+      attackCount: 0
+    };
+  });
+  state.runicChest = {
+    areaId,
+    x: 470,
+    y: 485,
+    available: true,
+    cooldownSec: 0
+  };
   state.bossTelegraph = null;
   const unlocked =
     state.areaMobs.find((m) => state.combatLv >= (m.reqCombatLv || 1)) || state.areaMobs[0];
@@ -1320,6 +1389,23 @@ function updateQuickUseButtons() {
   if (quickPotBtn) quickPotBtn.textContent = `Pot (${potCount})`;
 }
 
+function updatePinnedRecipePill() {
+  if (!pinnedRecipePill) return;
+  if (!state.pinnedRecipeId) {
+    pinnedRecipePill.classList.add('hidden');
+    pinnedRecipePill.textContent = '';
+    return;
+  }
+  const rec = PRODUCTION_RECIPES.find((r) => r.id === state.pinnedRecipeId);
+  if (!rec || !Array.isArray(rec.reqs)) {
+    pinnedRecipePill.classList.add('hidden');
+    return;
+  }
+  const parts = rec.reqs.map(([mat, need]) => `${mat} ${state.bag[mat] || 0}/${need}`);
+  pinnedRecipePill.textContent = `Pin: ${rec.outItem} • ${parts.join(' • ')}`;
+  pinnedRecipePill.classList.remove('hidden');
+}
+
 quickFoodBtn.addEventListener('click', () => {
   for (const [foodName, healAmt] of Object.entries(FOOD_HEAL_VALUES)) {
     if ((state.bag[foodName] || 0) > 0 && state.hp < state.maxHp) {
@@ -1376,8 +1462,9 @@ specialBtn.addEventListener('click', () => {
   const { hitBonus } = getGearStats();
   const specDmg = Math.round((18 + hitBonus * 1.45 + state.combatLv * 0.65) * 1.75);
   mob.hp = Math.max(0, mob.hp - specDmg);
-  spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#facc15');
-  spawnPopup(`SPECIAL -${specDmg}!`, '#facc15', mob.x, mob.y - 42);
+  const specColor = state.combatStyle === 'Magic' ? '#c084fc' : '#facc15';
+  spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, specColor);
+  spawnPopup(`CRIT SPECIAL -${specDmg}!`, specColor, mob.x, mob.y - 42);
   addChat('Near', `Unleashed ${specialBtn.textContent} for ${specDmg} damage!`);
   updateAbilityButtons();
   syncHud();
@@ -1420,6 +1507,7 @@ function saveProgress() {
       hp: state.hp,
       maxHp: state.maxHp,
       gold: state.gold,
+      pinnedRecipeId: state.pinnedRecipeId,
       buffs: state.buffs,
       slayerTask: state.slayerTask,
       gear: state.gear,
@@ -1545,6 +1633,9 @@ function loadProgress() {
     if (typeof saved.combatLv === 'number') state.combatLv = saved.combatLv;
     if (typeof saved.combatXp === 'number') state.combatXp = saved.combatXp;
     if (typeof saved.gold === 'number') state.gold = saved.gold;
+    if (typeof saved.pinnedRecipeId === 'string' || saved.pinnedRecipeId === null) {
+      state.pinnedRecipeId = saved.pinnedRecipeId;
+    }
     if (saved.buffs && typeof saved.buffs === 'object') {
       state.buffs = { ...state.buffs, ...saved.buffs };
     }
@@ -1580,6 +1671,7 @@ updateActivityButtons();
 updateCombatStyleButtons();
 updateAbilityButtons();
 updateQuickUseButtons();
+updatePinnedRecipePill();
 syncMobsForArea(state.areaId);
 applyOfflineProgress(loadedSave);
 
@@ -1780,6 +1872,11 @@ function setZoom(nextZoom) {
 
 zoomOutBtn.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
 zoomInBtn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
+centerCamBtn.addEventListener('click', () => {
+  state.cameraPanX = 0;
+  state.cameraPanY = 0;
+  spawnPopup('Camera Centered', '#38bdf8');
+});
 
 canvas?.addEventListener(
   'wheel',
@@ -1815,6 +1912,25 @@ function getCurrentArea() {
   const zone = ZONES.find((z) => z.id === state.zoneId) || ZONES[0];
   const area = zone.subAreas.find((a) => a.id === state.areaId) || zone.subAreas[0];
   return { zone, area };
+}
+
+function travelToArea(targetAreaId) {
+  const foundZone = ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId));
+  if (!foundZone) return;
+  state.zoneId = foundZone.id;
+  state.areaId = targetAreaId;
+  state.running = false;
+  state.actionName = null;
+  state.lockedTarget = true;
+  state.gatherProgressMs = 0;
+  state.cameraPanX = 0;
+  state.cameraPanY = 0;
+  syncMobsForArea(state.areaId);
+  resetPlayerToSpawn();
+  const { area } = getCurrentArea();
+  saveProgress();
+  addChat('Near', `Traveled to ${area.name}.`);
+  syncHud();
 }
 
 function addChat(tag, text) {
@@ -1988,10 +2104,23 @@ function equipBagItem(itemName) {
   if (spec.style && COMBAT_STYLES.includes(spec.style)) {
     state.combatStyle = spec.style;
     updateCombatStyleButtons();
+    updateAbilityButtons();
   }
   recalculateMaxHp();
   saveProgress();
   addChat('Near', `Equipped ${itemName} (${getTierLabel(state.gear[spec.slot])}).`);
+  syncHud();
+}
+
+function salvageBagItem(itemName) {
+  const spec = EQUIPPABLE_ITEMS[itemName];
+  if (!spec || (state.bag[itemName] || 0) <= 0) return;
+  state.bag[itemName] -= 1;
+  const shards = Math.max(1, spec.tier * 2);
+  addItemToBag('Upgrade Shard', shards);
+  awardSkillXp('Smithing', spec.tier * 20);
+  addChat('Near', `Salvaged ${itemName} for +${shards} Upgrade Shards.`);
+  saveProgress();
   syncHud();
 }
 
@@ -2010,12 +2139,14 @@ function loadPreset(styleName) {
   if (!p) {
     state.combatStyle = styleName;
     updateCombatStyleButtons();
+    updateAbilityButtons();
     addChat('Near', `Switched style to ${styleName} (no saved preset yet).`);
     return;
   }
   state.combatStyle = p.combatStyle;
   state.gear = { ...state.gear, ...p.gear };
   updateCombatStyleButtons();
+  updateAbilityButtons();
   recalculateMaxHp();
   saveProgress();
   addChat('Near', `Loaded ${styleName} gear preset!`);
@@ -2183,6 +2314,8 @@ function resetPlayerToSpawn() {
   state.player.targetX = 600;
   state.player.targetY = 600;
   state.player.moving = false;
+  state.cameraPanX = 0;
+  state.cameraPanY = 0;
   state.gatherProgressMs = 0;
   state.bossTelegraph = null;
 }
@@ -2453,13 +2586,15 @@ function renderDrawerContent() {
       ${PRODUCTION_RECIPES.map((rec) => {
         const ok1 = rec.canCraft(state.bag, 1);
         const ok5 = rec.canCraft(state.bag, 5);
+        const isPinned = state.pinnedRecipeId === rec.id;
         return `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;margin-top:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid ${isPinned ? '#e5b84b' : '#2c3b4e'};margin-top:6px;">
             <div>
               <div style="font-weight:700;font-size:12px;color:#f8fafc;">${rec.title} <span style="color:#94a3b8;font-size:10px;">(${rec.skill})</span></div>
               <div style="font-size:11px;color:#94a3b8;">${rec.costText} • +${rec.xp} XP</div>
             </div>
             <div style="display:flex;gap:4px;">
+              <button data-pinrecipe="${rec.id}" type="button" style="padding:6px 7px;border-radius:7px;border:1px solid #38bdf8;background:${isPinned ? '#0c4a6e' : '#1b2532'};color:#bae6fd;font-weight:700;font-size:10px;">${isPinned ? 'Pinned' : 'Pin'}</button>
               <button data-craft="${rec.id}" data-count="1" type="button" ${ok1 ? '' : 'disabled'} style="padding:6px 9px;border:none;border-radius:7px;background:${ok1 ? '#e5b84b' : '#334155'};color:${ok1 ? '#0f172a' : '#64748b'};font-weight:700;font-size:11px;">
                 Make
               </button>
@@ -2492,6 +2627,16 @@ function renderDrawerContent() {
       state.autoCounterStyle = !state.autoCounterStyle;
       saveProgress();
       renderDrawerContent();
+    });
+
+    drawerBody.querySelectorAll('[data-pinrecipe]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rid = btn.dataset.pinrecipe;
+        state.pinnedRecipeId = state.pinnedRecipeId === rid ? null : rid;
+        updatePinnedRecipePill();
+        saveProgress();
+        renderDrawerContent();
+      });
     });
 
     drawerBody.querySelectorAll('[data-gearslot]').forEach((btn) => {
@@ -2548,7 +2693,8 @@ function renderDrawerContent() {
                 if (healVal) {
                   actionBtn = `<button data-eat="${item}" type="button" style="margin-left:8px;padding:3px 8px;border:none;border-radius:6px;background:#38b26f;color:#071926;font-weight:700;font-size:11px;">Eat (+${healVal} HP)</button>`;
                 } else if (eqSpec) {
-                  actionBtn = `<button data-equip="${item}" type="button" style="margin-left:8px;padding:3px 8px;border:none;border-radius:6px;background:#e5b84b;color:#0f172a;font-weight:700;font-size:11px;">Equip T${eqSpec.tier}</button>`;
+                  const shardGain = Math.max(1, eqSpec.tier * 2);
+                  actionBtn = `<div style="display:flex;gap:4px;"><button data-equip="${item}" type="button" style="padding:3px 8px;border:none;border-radius:6px;background:#e5b84b;color:#0f172a;font-weight:700;font-size:11px;">Equip T${eqSpec.tier}</button><button data-salvage="${item}" type="button" style="padding:3px 7px;border:1px solid #818cf8;border-radius:6px;background:#1e1b4b;color:#c7d2fe;font-weight:700;font-size:10px;">Salvage (+${shardGain}❖)</button></div>`;
                 }
                 return `<div class="sub-text" style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;"><span style="display:flex;align-items:center;">${renderItemBadge25D(item)}<strong>${item}</strong>: ${qty}</span>${actionBtn}</div>`;
               })
@@ -2583,6 +2729,10 @@ function renderDrawerContent() {
 
     drawerBody.querySelectorAll('[data-equip]').forEach((btn) => {
       btn.addEventListener('click', () => equipBagItem(btn.dataset.equip));
+    });
+
+    drawerBody.querySelectorAll('[data-salvage]').forEach((btn) => {
+      btn.addEventListener('click', () => salvageBagItem(btn.dataset.salvage));
     });
 
     drawerBody.querySelectorAll('[data-eat]').forEach((btn) => {
@@ -2672,8 +2822,8 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v38 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
-      <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Auto-Save Active</p>
+      <p class="sub-text">IdleMMO v39 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Ammo-Free Range & Magic • Auto-Save Active</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & Drop Codex</button>
         <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
@@ -2704,6 +2854,8 @@ function renderDrawerContent() {
       state.actionName = null;
       state.lockedTarget = true;
       state.gatherProgressMs = 0;
+      state.cameraPanX = 0;
+      state.cameraPanY = 0;
       state.hp = state.maxHp;
       syncMobsForArea(state.areaId);
       resetPlayerToSpawn();
@@ -2731,6 +2883,7 @@ function syncHud() {
 
   updateActivityButtons();
   updateQuickUseButtons();
+  updatePinnedRecipePill();
   if (areaLabel) areaLabel.textContent = `${area.name}${area.tierRange ? ` (${area.tierRange})` : ''}`;
   if (playersHere) {
     const aliveMobs = state.areaMobs.filter((m) => m.respawnSec <= 0).length;
@@ -3047,6 +3200,51 @@ function drawTownBuilding25D(ctx, b) {
   ctx.restore();
 }
 
+function drawZonePortals25D(ctx, areaId, timeSec) {
+  const portals = ZONE_EDGE_PORTALS[areaId] || [];
+  for (const p of portals) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const pulse = 1 + Math.sin(timeSec * 4) * 0.1;
+    ctx.strokeStyle = p.color || '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 18 * pulse, 9 * pulse, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 14, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawPillTag25D(ctx, 0, -14, p.label, p.color || '#bae6fd');
+    ctx.restore();
+  }
+}
+
+function drawRunicChest25D(ctx, chest, timeSec) {
+  if (!chest || chest.areaId !== state.areaId) return;
+  ctx.save();
+  ctx.translate(chest.x, chest.y);
+  if (!chest.available) {
+    drawPillTag25D(ctx, 0, -10, `Chest ${chest.cooldownSec}s`, '#94a3b8');
+    ctx.restore();
+    return;
+  }
+  const glow = 0.75 + Math.sin(timeSec * 5) * 0.25;
+  ctx.fillStyle = '#78350f';
+  ctx.beginPath();
+  ctx.roundRect(-12, -8, 24, 14, 3);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(250, 204, 21, ${glow})`;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(-2, -3, 4, 4);
+  drawPillTag25D(ctx, 0, -18, 'Runic Chest', '#fde047');
+  ctx.restore();
+}
+
 function drawZoneLandmark25D(ctx, areaId, timeSec) {
   ctx.save();
   if (areaId === 'sunveil_town') {
@@ -3153,7 +3351,7 @@ function drawGroundDrops25D(ctx, areaId) {
 function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   ctx.save();
   ctx.translate(mob.x, mob.y + bobOffset);
-  const scale = mob.isBoss ? 1.32 : mob.tier >= 5 ? 1.12 : 1.0;
+  const scale = mob.isBoss ? 1.32 : mob.isRare ? 1.18 : mob.tier >= 5 ? 1.12 : 1.0;
   ctx.scale(scale, scale);
 
   if (mob.respawnSec > 0) {
@@ -3165,6 +3363,14 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
     drawPillTag25D(ctx, 0, -4, `${mob.respawnSec}s`, '#94a3b8');
     ctx.restore();
     return;
+  }
+
+  if (mob.isRare) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 19, 8.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   if (isTarget) {
@@ -3184,13 +3390,15 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
   const arch = mob.archetype || 'stalker';
   const bodyFill = mob.isBoss
     ? '#581c87'
-    : arch === 'golem'
-      ? '#475569'
-      : arch === 'wyvern'
-        ? '#7f1d1d'
-        : arch === 'serpent'
-          ? '#155e75'
-          : '#3f3f46';
+    : mob.isRare
+      ? '#713f12'
+      : arch === 'golem'
+        ? '#475569'
+        : arch === 'wyvern'
+          ? '#7f1d1d'
+          : arch === 'serpent'
+            ? '#155e75'
+            : '#3f3f46';
 
   if (arch === 'wyvern') {
     ctx.fillStyle = mob.isBoss ? '#7e22ce' : '#991b1b';
@@ -3245,14 +3453,14 @@ function drawMob25D(ctx, mob, bobOffset = 0, isTarget = false) {
     0,
     -30,
     `${mob.name} [T${mob.tier}•${mob.style}]`,
-    unlocked ? '#f8fafc' : '#fca5a5'
+    mob.isRare ? '#fde047' : unlocked ? '#f8fafc' : '#fca5a5'
   );
 
   const barW = 38;
   const hpPct = Math.max(0, Math.min(1, mob.hp / mob.maxHp));
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-barW / 2, -26, barW, 5);
-  ctx.fillStyle = mob.isBoss ? '#e879f9' : '#ef4444';
+  ctx.fillStyle = mob.isBoss ? '#e879f9' : mob.isRare ? '#facc15' : '#ef4444';
   ctx.fillRect(-barW / 2, -26, barW * hpPct, 5);
 
   ctx.restore();
@@ -3429,18 +3637,59 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
 }
 
 let lastTapMs = 0;
+let isPanning = false;
+let panMoved = false;
+let panStartClientX = 0;
+let panStartClientY = 0;
+let panStartCamX = 0;
+let panStartCamY = 0;
+
+function getCamCenter() {
+  return {
+    cx: state.player.x + state.cameraPanX,
+    cy: state.player.y + state.cameraPanY
+  };
+}
 
 function screenToWorld(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const sx = clientX - rect.left;
   const sy = clientY - rect.top;
+  const { cx, cy } = getCamCenter();
   return {
-    wx: state.player.x + (sx - rect.width * 0.5) / state.zoom,
-    wy: state.player.y + (sy - rect.height * 0.46) / state.zoom
+    wx: cx + (sx - rect.width * 0.5) / state.zoom,
+    wy: cy + (sy - rect.height * 0.46) / state.zoom
   };
 }
 
+canvas?.addEventListener('pointerdown', (e) => {
+  isPanning = true;
+  panMoved = false;
+  panStartClientX = e.clientX;
+  panStartClientY = e.clientY;
+  panStartCamX = state.cameraPanX;
+  panStartCamY = state.cameraPanY;
+});
+
+canvas?.addEventListener('pointermove', (e) => {
+  if (!isPanning) return;
+  const dx = e.clientX - panStartClientX;
+  const dy = e.clientY - panStartClientY;
+  if (Math.hypot(dx, dy) > 6) {
+    panMoved = true;
+  }
+  if (panMoved) {
+    state.cameraPanX = Math.max(-420, Math.min(420, panStartCamX - dx / state.zoom));
+    state.cameraPanY = Math.max(-420, Math.min(420, panStartCamY - dy / state.zoom));
+  }
+});
+
 canvas?.addEventListener('pointerup', (e) => {
+  const wasDrag = panMoved;
+  isPanning = false;
+  panMoved = false;
+  if (wasDrag) return;
+
   const { wx, wy } = screenToWorld(e.clientX, e.clientY);
   const { area } = getCurrentArea();
   const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
@@ -3465,6 +3714,33 @@ canvas?.addEventListener('pointerup', (e) => {
       }
       return;
     }
+  }
+
+  const portals = ZONE_EDGE_PORTALS[area.id] || [];
+  const tappedPortal = portals.find((p) => Math.hypot(p.x - wx, p.y - wy) <= 30);
+  if (tappedPortal) {
+    travelToArea(tappedPortal.targetAreaId);
+    return;
+  }
+
+  if (
+    state.runicChest &&
+    state.runicChest.areaId === area.id &&
+    state.runicChest.available &&
+    Math.hypot(state.runicChest.x - wx, state.runicChest.y - wy) <= 30
+  ) {
+    state.runicChest.available = false;
+    state.runicChest.cooldownSec = 45;
+    const bonusGold = 35 + state.gear.weaponTier * 12;
+    const shards = 2 + Math.floor(state.gear.weaponTier / 3);
+    state.gold += bonusGold;
+    addItemToBag('Upgrade Shard', shards);
+    addItemToBag('Rune Essence', 4);
+    spawnPopup(`CHEST +${bonusGold}g +${shards}❖`, '#fde047', state.runicChest.x, state.runicChest.y - 24);
+    addChat('Near', `Opened Runic Chest: +${bonusGold}g, +${shards} Upgrade Shards, +4 Rune Essence!`);
+    saveProgress();
+    syncHud();
+    return;
   }
 
   const dropIdx = state.groundDrops.findIndex(
@@ -3534,6 +3810,7 @@ canvas?.addEventListener('pointerup', (e) => {
         if (state.autoCounterStyle && tappedMob.style) {
           state.combatStyle = getCounterStyleFor(tappedMob.style);
           updateCombatStyleButtons();
+          updateAbilityButtons();
         }
         state.selectedActivity = 'Combat';
         state.targetMobId = tappedMob.id;
@@ -3549,11 +3826,16 @@ canvas?.addEventListener('pointerup', (e) => {
     }
   }
 
+  walkTo(wx, wy);
   if (isDoubleTap) {
-    walkTo(wx, wy);
-    syncHud();
     lastTapMs = 0;
   }
+  syncHud();
+});
+
+canvas?.addEventListener('pointercancel', () => {
+  isPanning = false;
+  panMoved = false;
 });
 
 let lastW = 0;
@@ -3580,6 +3862,7 @@ function drawField(nowMs = performance.now()) {
   const { area } = getCurrentArea();
   const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
   const timeSec = nowMs / 1000;
+  const { cx, cy } = getCamCenter();
 
   ctx.fillStyle = area.ground || '#141c24';
   ctx.fillRect(0, 0, w, h);
@@ -3587,7 +3870,7 @@ function drawField(nowMs = performance.now()) {
   ctx.save();
   ctx.translate(w * 0.5, h * 0.46);
   ctx.scale(state.zoom, state.zoom);
-  ctx.translate(-state.player.x, -state.player.y);
+  ctx.translate(-cx, -cy);
 
   ctx.strokeStyle = 'rgba(229, 184, 75, 0.25)';
   ctx.lineWidth = 3;
@@ -3611,6 +3894,15 @@ function drawField(nowMs = performance.now()) {
   ctx.stroke();
 
   if (state.player.moving) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(state.player.x, state.player.y + 8);
+    ctx.lineTo(state.player.targetX, state.player.targetY + 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -3619,8 +3911,10 @@ function drawField(nowMs = performance.now()) {
   }
 
   drawZoneLandmark25D(ctx, area.id, timeSec);
+  drawZonePortals25D(ctx, area.id, timeSec);
+  drawRunicChest25D(ctx, state.runicChest, timeSec);
 
-  if (area.id !== 'sunveil_creek') {
+  if (isSkillingOnly && area.id !== 'sunveil_creek') {
     for (const t of state.sceneryTrees) {
       drawTree25D(ctx, t.x, t.y, t.s);
     }
@@ -3831,19 +4125,8 @@ mapBtn?.addEventListener('click', () => {
 
   modalBody.querySelectorAll('.travel-choice').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.zoneId = btn.dataset.zone;
-      state.areaId = btn.dataset.area;
-      state.running = false;
-      state.actionName = null;
-      state.lockedTarget = true;
-      state.gatherProgressMs = 0;
-      syncMobsForArea(state.areaId);
-      resetPlayerToSpawn();
-      const { area } = getCurrentArea();
-      saveProgress();
       modalBackdrop.classList.add('hidden');
-      addChat('Near', `Traveled to ${area.name}. Choose an activity or tap a target.`);
-      syncHud();
+      travelToArea(btn.dataset.area);
     });
   });
 });
@@ -3899,6 +4182,14 @@ setInterval(() => {
   }
   if (state.buffs.accuracySec > 0) state.buffs.accuracySec -= 1;
   if (state.buffs.hasteSec > 0) state.buffs.hasteSec -= 1;
+
+  if (state.runicChest && !state.runicChest.available && state.runicChest.cooldownSec > 0) {
+    state.runicChest.cooldownSec -= 1;
+    if (state.runicChest.cooldownSec <= 0) {
+      state.runicChest.available = true;
+      state.runicChest.cooldownSec = 0;
+    }
+  }
 
   for (let i = state.groundDrops.length - 1; i >= 0; i--) {
     state.groundDrops[i].ttlSec -= 1;
@@ -3978,44 +4269,45 @@ setInterval(() => {
           styleBonus = 1.2;
         }
 
-        let dmg = Math.round(baseDmg * styleBonus);
-        let empoweredMagic = false;
+        const isCrit = Math.random() < 0.16;
+        const critMult = isCrit ? 1.5 : 1;
+        const dmg = Math.round(baseDmg * styleBonus * critMult);
 
         if (state.combatStyle === 'Magic') {
-          if ((state.bag['Rune Essence'] || 0) > 0) {
-            state.bag['Rune Essence'] -= 1;
-            dmg = Math.round(dmg * 1.45);
-            empoweredMagic = true;
-          }
-          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#38bdf8');
+          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#c084fc');
         } else if (state.combatStyle === 'Range') {
-          if ((state.bag['Runic Arrows'] || 0) > 0) {
-            state.bag['Runic Arrows'] -= 1;
-            dmg = Math.round(dmg * 1.45);
-          } else if ((state.bag['Wooden Arrows'] || 0) > 0) {
-            state.bag['Wooden Arrows'] -= 1;
-            dmg = Math.round(dmg * 1.25);
-          }
           spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#4ade80');
         }
 
         mob.hp = Math.max(0, mob.hp - dmg);
         const weaponTier = state.gear.weaponTier;
-        const combatXpGain = 24 + (weaponTier - 1) * 14 + (empoweredMagic ? 12 : 0);
+        const combatXpGain = 24 + (weaponTier - 1) * 14 + (isCrit ? 8 : 0);
         state.combatXp += combatXpGain;
         awardSkillXp('Combat', combatXpGain);
 
         if (state.combatStyle === 'Magic') {
-          awardSkillXp('Magic', empoweredMagic ? 26 : 14);
+          awardSkillXp('Magic', isCrit ? 24 : 18);
         } else if (state.combatStyle === 'Range') {
-          awardSkillXp('Range', 20);
+          awardSkillXp('Range', isCrit ? 24 : 18);
         }
 
         if (state.actionName === 'Bounty Hunt') {
           awardSkillXp('Slayer', 15 + (weaponTier - 1) * 8);
         }
 
-        spawnPopup(`-${dmg} (${state.combatStyle})`, '#f87171', mob.x, mob.y - 34);
+        const hitColor = isCrit
+          ? '#fde047'
+          : state.combatStyle === 'Magic'
+            ? '#c084fc'
+            : state.combatStyle === 'Range'
+              ? '#86efac'
+              : '#f87171';
+        spawnPopup(
+          `${isCrit ? 'CRIT ' : ''}-${dmg} (${state.combatStyle})`,
+          hitColor,
+          mob.x,
+          mob.y - 34
+        );
 
         if (mob.hp > 0) {
           mob.attackCount = (mob.attackCount || 0) + 1;
@@ -4056,12 +4348,20 @@ setInterval(() => {
         } else {
           state.bossTelegraph = null;
           const mobTier = mob.tier || 1;
-          const bossMult = mob.isBoss ? 1.65 : 1;
-          const goldDrop = Math.round(((mob.goldBase || 8) + weaponTier * 4 + mobTier * 3) * bossMult);
+          const specialMult = mob.isBoss ? 1.65 : mob.isRare ? 1.45 : 1;
+          const goldDrop = Math.round(
+            ((mob.goldBase || 8) + weaponTier * 4 + mobTier * 3) * specialMult
+          );
           const dropItem = mob.lootItem || 'Rune Essence';
-          const dropQty = (1 + Math.floor(weaponTier / 3)) * (mob.isBoss ? 2 : 1);
+          const dropQty =
+            (1 + Math.floor(weaponTier / 3)) * (mob.isBoss ? 2 : mob.isRare ? 2 : 1);
           state.gold += goldDrop;
           addGroundLoot(area.id, dropItem, dropQty, mob.x, mob.y);
+
+          if (mob.isRare) {
+            addGroundLoot(area.id, 'Upgrade Shard', 2, mob.x - 10, mob.y);
+            addChat('Near', `Rare Elite bonus: +2 Upgrade Shards!`);
+          }
 
           if (mob.rareDrop) {
             addGroundLoot(area.id, mob.rareDrop, 1, mob.x + 12, mob.y);

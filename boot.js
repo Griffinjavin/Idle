@@ -137,13 +137,13 @@ prayerBtn.textContent = 'Pray: OFF';
 prayerBtn.style.cssText =
   'padding:3px 6px;border-radius:5px;border:1px solid #384b63;background:#1b2532;color:#94a3b8;font-weight:700;font-size:10px;';
 
-const codexQuickBtn = document.createElement('button');
-codexQuickBtn.type = 'button';
-codexQuickBtn.textContent = 'Codex';
-codexQuickBtn.style.cssText =
+const xpFocusBtn = document.createElement('button');
+xpFocusBtn.type = 'button';
+xpFocusBtn.textContent = 'XP: Shared';
+xpFocusBtn.style.cssText =
   'padding:3px 6px;border-radius:5px;border:1px solid #38bdf8;background:#0c4a6e;color:#bae6fd;font-weight:700;font-size:10px;';
 
-abilityBar.append(specialBtn, prayerBtn, codexQuickBtn);
+abilityBar.append(specialBtn, prayerBtn, xpFocusBtn);
 
 const quickUseBar = document.createElement('div');
 quickUseBar.style.cssText =
@@ -165,8 +165,9 @@ quickUseBar.append(quickFoodBtn, quickPotBtn);
 rightHudStack.append(zoomBar, activityBar, styleBar, abilityBar, quickUseBar);
 worldStage?.appendChild(rightHudStack);
 
-const SAVE_KEY = 'idlemmo_save_v39';
+const SAVE_KEY = 'idlemmo_save_v40';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v39',
   'idlemmo_save_v38',
   'idlemmo_save_v37',
   'idlemmo_save_v36',
@@ -185,9 +186,7 @@ const PREV_SAVE_KEYS = [
   'idlemmo_save_v23',
   'idlemmo_save_v22',
   'idlemmo_save_v21',
-  'idlemmo_save_v20',
-  'idlemmo_save_v19',
-  'idlemmo_save_v18'
+  'idlemmo_save_v20'
 ];
 const WORLD_SIZE = 1200;
 const PLAYER_SPEED = 175;
@@ -230,7 +229,7 @@ const TIER_COLORS = [
 const TOWN_LANDMARKS = [
   { id: 'town_bank', name: 'Bank Stash', sub: 'Vault & Presets', x: 515, y: 550, color: '#e5b84b', roof: '#78350f' },
   { id: 'town_slayer', name: 'Slayer Master', sub: 'Pick Contracts', x: 685, y: 550, color: '#f87171', roof: '#7f1d1d' },
-  { id: 'town_forge', name: 'Forge & Hearth', sub: 'Craft & Cook', x: 520, y: 665, color: '#38bdf8', roof: '#1e3a8a' }
+  { id: 'town_forge', name: 'Forge & Hearth', sub: 'Smelt, Craft & Cook', x: 520, y: 665, color: '#38bdf8', roof: '#1e3a8a' }
 ];
 
 const ZONE_EDGE_PORTALS = {
@@ -288,7 +287,24 @@ const MARKET_ITEMS = [
   { item: 'Aetherite Ore', price: 110, bg: '#6d28d9', fg: '#f5d0fe', isMat: true },
   { item: 'Wyvern Scale', price: 85, bg: '#991b1b', fg: '#fecaca', isMat: false },
   { item: 'Astral Shard', price: 125, bg: '#581c87', fg: '#f5d0fe', isMat: false },
-  { item: 'Titan Core', price: 95, bg: '#e879f9', fg: '#0f172a', isMat: false }
+  { item: 'Titan Core', price: 95, bg: '#e879f9', fg: '#0f172a', isMat: false },
+  // Mob-Dropped Gear & Tools (Sellable Spare Drops)
+  { item: 'Iron Blade', price: 45, bg: '#334155', fg: '#e2e8f0', isMat: false },
+  { item: 'Steel Plate', price: 70, bg: '#1e293b', fg: '#cbd5e1', isMat: false },
+  { item: 'Iron Pickaxe', price: 40, bg: '#334155', fg: '#e2e8f0', isMat: false },
+  { item: 'Iron Hatchet', price: 40, bg: '#334155', fg: '#e2e8f0', isMat: false },
+  { item: 'Mithril Blade', price: 120, bg: '#1e3a8a', fg: '#60a5fa', isMat: false },
+  { item: 'Mithril Pickaxe', price: 110, bg: '#1e3a8a', fg: '#60a5fa', isMat: false },
+  { item: 'Mithril Hatchet', price: 110, bg: '#1e3a8a', fg: '#60a5fa', isMat: false },
+  { item: 'Adamant Plate', price: 185, bg: '#065f46', fg: '#34d399', isMat: false },
+  { item: 'Runic Blade', price: 290, bg: '#312e81', fg: '#a5b4fc', isMat: false },
+  { item: 'Runic Pickaxe', price: 260, bg: '#312e81', fg: '#a5b4fc', isMat: false },
+  { item: 'Runic Hatchet', price: 260, bg: '#312e81', fg: '#a5b4fc', isMat: false },
+  { item: 'Dragonic Plate', price: 450, bg: '#7f1d1d', fg: '#fca5a5', isMat: false },
+  { item: 'Dragonic Blade', price: 480, bg: '#7f1d1d', fg: '#f87171', isMat: false },
+  { item: 'Aetherite Blade', price: 750, bg: '#4c1d95', fg: '#f0abfc', isMat: false },
+  { item: 'Aetherite Pickaxe', price: 680, bg: '#4c1d95', fg: '#f0abfc', isMat: false },
+  { item: 'Aetherite Hatchet', price: 680, bg: '#4c1d95', fg: '#f0abfc', isMat: false }
 ];
 
 const ITEM_ICONS = {
@@ -320,22 +336,46 @@ const ITEM_ICONS = {
   'Runic Bar': { glyph: '▬', bg: '#312e81', fg: '#a5b4fc', cat: 'Materials' },
   'Dragonic Bar': { glyph: '▬', bg: '#7f1d1d', fg: '#f87171', cat: 'Materials' },
   'Aetherite Bar': { glyph: '▬', bg: '#4c1d95', fg: '#e879f9', cat: 'Materials' },
+  // Weapons (T1–T8)
+  'Copper Blade': { glyph: '⚔', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
+  'Iron Blade': { glyph: '⚔', bg: '#334155', fg: '#e2e8f0', cat: 'Gear' },
   'Oak Shortbow': { glyph: '🏹', bg: '#3f2e18', fg: '#fbbf24', cat: 'Gear' },
   'Willow Longbow': { glyph: '🏹', bg: '#365314', fg: '#a3e635', cat: 'Gear' },
+  'Mithril Blade': { glyph: '⚔', bg: '#1e3a8a', fg: '#60a5fa', cat: 'Gear' },
+  'Runic Blade': { glyph: '⚔', bg: '#312e81', fg: '#a5b4fc', cat: 'Gear' },
   'Magic Bow': { glyph: '🏹', bg: '#1e1b4b', fg: '#818cf8', cat: 'Gear' },
-  'Aetherite Bow': { glyph: '🏹', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
-  'Runic Focus': { glyph: '🔮', bg: '#312e81', fg: '#c4b5fd', cat: 'Gear' },
   'Astral Staff': { glyph: '🔮', bg: '#4c1d95', fg: '#f5d0fe', cat: 'Gear' },
-  'Essence Ring': { glyph: '💍', bg: '#0f766e', fg: '#5eead4', cat: 'Gear' },
-  'Aetherite Signet': { glyph: '💍', bg: '#581c87', fg: '#f0abfc', cat: 'Gear' },
-  'Melee Plategear': { glyph: '🛡', bg: '#334155', fg: '#f8fafc', cat: 'Gear' },
+  'Dragonic Blade': { glyph: '⚔', bg: '#7f1d1d', fg: '#f87171', cat: 'Gear' },
+  'Aetherite Blade': { glyph: '⚔', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
+  'Aetherite Bow': { glyph: '🏹', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
+  // Armor (T1–T8)
+  'Copper Plate': { glyph: '🛡', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
+  'Steel Plate': { glyph: '🛡', bg: '#334155', fg: '#f8fafc', cat: 'Gear' },
+  'Ranger Brigandine': { glyph: '🎯', bg: '#14532d', fg: '#86efac', cat: 'Gear' },
+  'Adamant Plate': { glyph: '🛡', bg: '#065f46', fg: '#34d399', cat: 'Gear' },
+  'Mystic Robes': { glyph: '✨', bg: '#312e81', fg: '#c4b5fd', cat: 'Gear' },
   'Dragonic Plate': { glyph: '🛡', bg: '#7f1d1d', fg: '#fca5a5', cat: 'Gear' },
   'Aetherite Regalia': { glyph: '👑', bg: '#581c87', fg: '#f5d0fe', cat: 'Gear' },
-  'Ranger Brigandine': { glyph: '🎯', bg: '#14532d', fg: '#86efac', cat: 'Gear' },
-  'Mystic Robes': { glyph: '✨', bg: '#312e81', fg: '#c4b5fd', cat: 'Gear' },
+  // Off-Hand & Rings
+  'Copper Buckler': { glyph: '🔰', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
+  'Runic Focus': { glyph: '🔮', bg: '#312e81', fg: '#c4b5fd', cat: 'Gear' },
+  'Titan Core': { glyph: '💠', bg: '#7f1d1d', fg: '#fca5a5', cat: 'Gear' },
+  'Copper Band': { glyph: '💍', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
+  'Essence Ring': { glyph: '💍', bg: '#0f766e', fg: '#5eead4', cat: 'Gear' },
+  'Aetherite Signet': { glyph: '💍', bg: '#581c87', fg: '#f0abfc', cat: 'Gear' },
+  // Pickaxes & Hatchets (T1–T8)
+  'Copper Pickaxe': { glyph: '⛏', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
+  'Iron Pickaxe': { glyph: '⛏', bg: '#334155', fg: '#e2e8f0', cat: 'Gear' },
+  'Mithril Pickaxe': { glyph: '⛏', bg: '#1e3a8a', fg: '#60a5fa', cat: 'Gear' },
+  'Runic Pickaxe': { glyph: '⛏', bg: '#312e81', fg: '#a5b4fc', cat: 'Gear' },
+  'Aetherite Pickaxe': { glyph: '⛏', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
+  'Copper Hatchet': { glyph: '🪓', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
+  'Iron Hatchet': { glyph: '🪓', bg: '#334155', fg: '#e2e8f0', cat: 'Gear' },
+  'Mithril Hatchet': { glyph: '🪓', bg: '#1e3a8a', fg: '#60a5fa', cat: 'Gear' },
+  'Runic Hatchet': { glyph: '🪓', bg: '#312e81', fg: '#a5b4fc', cat: 'Gear' },
+  'Aetherite Hatchet': { glyph: '🪓', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
   'Wyvern Scale': { glyph: '🐉', bg: '#7f1d1d', fg: '#fca5a5', cat: 'Materials' },
-  'Astral Shard': { glyph: '✧', bg: '#4c1d95', fg: '#f5d0fe', cat: 'Materials' },
-  'Titan Core': { glyph: '💠', bg: '#7f1d1d', fg: '#fca5a5', cat: 'Gear' }
+  'Astral Shard': { glyph: '✧', bg: '#4c1d95', fg: '#f5d0fe', cat: 'Materials' }
 };
 
 const FOOD_HEAL_VALUES = {
@@ -344,20 +384,47 @@ const FOOD_HEAL_VALUES = {
   'Wyvern Roast': 95
 };
 
+// Every gear tier is earned from mob drops or high-tier artisan crafting (no +1 button upgrades)
 const EQUIPPABLE_ITEMS = {
-  'Oak Shortbow': { slot: 'weaponTier', tier: 2, style: 'Range' },
-  'Willow Longbow': { slot: 'weaponTier', tier: 3, style: 'Range' },
-  'Magic Bow': { slot: 'weaponTier', tier: 6, style: 'Range' },
-  'Aetherite Bow': { slot: 'weaponTier', tier: 8, style: 'Range' },
-  'Astral Staff': { slot: 'weaponTier', tier: 7, style: 'Magic' },
-  'Melee Plategear': { slot: 'armorTier', tier: 3, style: 'Melee' },
-  'Dragonic Plate': { slot: 'armorTier', tier: 7, style: 'Melee' },
-  'Aetherite Regalia': { slot: 'armorTier', tier: 8, style: 'All' },
-  'Ranger Brigandine': { slot: 'armorTier', tier: 4, style: 'Range' },
-  'Mystic Robes': { slot: 'armorTier', tier: 5, style: 'Magic' },
-  'Runic Focus': { slot: 'offhandTier', tier: 3, style: 'Magic' },
-  'Essence Ring': { slot: 'ringTier', tier: 3, style: 'All' },
-  'Aetherite Signet': { slot: 'ringTier', tier: 8, style: 'All' }
+  'Copper Blade': { slot: 'weaponTier', tier: 1, style: 'Melee', reqSkill: 'Attack', reqLv: 1 },
+  'Iron Blade': { slot: 'weaponTier', tier: 2, style: 'Melee', reqSkill: 'Attack', reqLv: 15 },
+  'Oak Shortbow': { slot: 'weaponTier', tier: 2, style: 'Range', reqSkill: 'Range', reqLv: 15 },
+  'Willow Longbow': { slot: 'weaponTier', tier: 3, style: 'Range', reqSkill: 'Range', reqLv: 30 },
+  'Mithril Blade': { slot: 'weaponTier', tier: 4, style: 'Melee', reqSkill: 'Attack', reqLv: 45 },
+  'Runic Blade': { slot: 'weaponTier', tier: 6, style: 'Melee', reqSkill: 'Attack', reqLv: 75 },
+  'Magic Bow': { slot: 'weaponTier', tier: 6, style: 'Range', reqSkill: 'Range', reqLv: 75 },
+  'Astral Staff': { slot: 'weaponTier', tier: 7, style: 'Magic', reqSkill: 'Magic', reqLv: 90 },
+  'Dragonic Blade': { slot: 'weaponTier', tier: 7, style: 'Melee', reqSkill: 'Attack', reqLv: 90 },
+  'Aetherite Blade': { slot: 'weaponTier', tier: 8, style: 'Melee', reqSkill: 'Attack', reqLv: 105 },
+  'Aetherite Bow': { slot: 'weaponTier', tier: 8, style: 'Range', reqSkill: 'Range', reqLv: 105 },
+
+  'Copper Plate': { slot: 'armorTier', tier: 1, style: 'All', reqSkill: 'Defense', reqLv: 1 },
+  'Steel Plate': { slot: 'armorTier', tier: 3, style: 'Melee', reqSkill: 'Defense', reqLv: 30 },
+  'Ranger Brigandine': { slot: 'armorTier', tier: 4, style: 'Range', reqSkill: 'Defense', reqLv: 45 },
+  'Adamant Plate': { slot: 'armorTier', tier: 5, style: 'Melee', reqSkill: 'Defense', reqLv: 60 },
+  'Mystic Robes': { slot: 'armorTier', tier: 5, style: 'Magic', reqSkill: 'Defense', reqLv: 60 },
+  'Dragonic Plate': { slot: 'armorTier', tier: 7, style: 'Melee', reqSkill: 'Defense', reqLv: 90 },
+  'Aetherite Regalia': { slot: 'armorTier', tier: 8, style: 'All', reqSkill: 'Defense', reqLv: 105 },
+
+  'Copper Buckler': { slot: 'offhandTier', tier: 1, style: 'All', reqSkill: 'Defense', reqLv: 1 },
+  'Runic Focus': { slot: 'offhandTier', tier: 3, style: 'Magic', reqSkill: 'Magic', reqLv: 30 },
+  'Titan Core': { slot: 'offhandTier', tier: 6, style: 'All', reqSkill: 'Defense', reqLv: 75 },
+
+  'Copper Band': { slot: 'ringTier', tier: 1, style: 'All', reqSkill: 'Crafting', reqLv: 1 },
+  'Essence Ring': { slot: 'ringTier', tier: 3, style: 'All', reqSkill: 'Crafting', reqLv: 25 },
+  'Aetherite Signet': { slot: 'ringTier', tier: 8, style: 'All', reqSkill: 'Crafting', reqLv: 95 },
+
+  'Copper Pickaxe': { slot: 'pickaxeTier', tier: 1, reqSkill: 'Mining', reqLv: 1 },
+  'Iron Pickaxe': { slot: 'pickaxeTier', tier: 2, reqSkill: 'Mining', reqLv: 15 },
+  'Mithril Pickaxe': { slot: 'pickaxeTier', tier: 4, reqSkill: 'Mining', reqLv: 45 },
+  'Runic Pickaxe': { slot: 'pickaxeTier', tier: 6, reqSkill: 'Mining', reqLv: 75 },
+  'Aetherite Pickaxe': { slot: 'pickaxeTier', tier: 8, reqSkill: 'Mining', reqLv: 105 },
+
+  'Copper Hatchet': { slot: 'hatchetTier', tier: 1, reqSkill: 'Woodcutting', reqLv: 1 },
+  'Iron Hatchet': { slot: 'hatchetTier', tier: 2, reqSkill: 'Woodcutting', reqLv: 15 },
+  'Mithril Hatchet': { slot: 'hatchetTier', tier: 4, reqSkill: 'Woodcutting', reqLv: 45 },
+  'Runic Hatchet': { slot: 'hatchetTier', tier: 6, reqSkill: 'Woodcutting', reqLv: 75 },
+  'Aetherite Hatchet': { slot: 'hatchetTier', tier: 8, reqSkill: 'Woodcutting', reqLv: 105 }
 };
 
 const PRODUCTION_RECIPES = [
@@ -486,31 +553,25 @@ const PRODUCTION_RECIPES = [
     }
   },
   {
-    id: 'craft_melee_plate',
+    id: 'craft_steel_plate',
     skill: 'Smithing',
-    title: 'Forge Melee Plategear (T3)',
-    outItem: 'Melee Plategear',
+    title: 'Forge Steel Plate (T3 Armor)',
+    outItem: 'Steel Plate',
     outQty: 1,
     xp: 75,
-    costText: '2 Iron Bar + 2 Copper Ore',
-    reqs: [['Iron Bar', 2], ['Copper Ore', 2]],
+    costText: '3 Steel Bar + 2 Copper Ore',
+    reqs: [['Steel Bar', 3], ['Copper Ore', 2]],
     canCraft: (bag, count = 1) =>
-      (bag['Iron Bar'] || 0) >= 2 * count && (bag['Copper Ore'] || 0) >= 2 * count,
+      (bag['Steel Bar'] || 0) >= 3 * count && (bag['Copper Ore'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
-      bag['Iron Bar'] -= 2 * count;
+      bag['Steel Bar'] -= 3 * count;
       bag['Copper Ore'] -= 2 * count;
-    },
-    onCraft: (count = 1) => {
-      if (state.gear.armorTier < 8) {
-        state.gear.armorTier = Math.min(8, state.gear.armorTier + count);
-        recalculateMaxHp();
-      }
     }
   },
   {
     id: 'craft_dragonic_plate',
     skill: 'Smithing',
-    title: 'Forge Dragonic Plate (T7 Boss Gear)',
+    title: 'Forge Dragonic Plate (T7 Boss Armor)',
     outItem: 'Dragonic Plate',
     outQty: 1,
     xp: 260,
@@ -521,16 +582,12 @@ const PRODUCTION_RECIPES = [
     consume: (bag, count = 1) => {
       bag['Dragonic Bar'] -= 2 * count;
       bag['Wyvern Scale'] -= 2 * count;
-    },
-    onCraft: () => {
-      state.gear.armorTier = Math.max(state.gear.armorTier, 7);
-      recalculateMaxHp();
     }
   },
   {
     id: 'craft_aetherite_regalia',
     skill: 'Crafting',
-    title: 'Weave Aetherite Regalia (T8 Boss Gear)',
+    title: 'Weave Aetherite Regalia (T8 Boss Armor)',
     outItem: 'Aetherite Regalia',
     outQty: 1,
     xp: 350,
@@ -544,52 +601,38 @@ const PRODUCTION_RECIPES = [
       bag['Aetherite Bar'] -= 2 * count;
       bag['Astral Shard'] -= 2 * count;
       bag['Titan Core'] -= 1 * count;
-    },
-    onCraft: () => {
-      state.gear.armorTier = 8;
-      recalculateMaxHp();
     }
   },
   {
     id: 'craft_ranger_gear',
     skill: 'Fletching',
-    title: 'Craft Ranger Brigandine (T4)',
+    title: 'Craft Ranger Brigandine (T4 Armor)',
     outItem: 'Ranger Brigandine',
     outQty: 1,
     xp: 75,
-    costText: '2 Oak Logs + 2 Willow Logs',
-    reqs: [['Oak Logs', 2], ['Willow Logs', 2]],
+    costText: '3 Willow Logs + 2 Mithril Bar',
+    reqs: [['Willow Logs', 3], ['Mithril Bar', 2]],
     canCraft: (bag, count = 1) =>
-      (bag['Oak Logs'] || 0) >= 2 * count && (bag['Willow Logs'] || 0) >= 2 * count,
+      (bag['Willow Logs'] || 0) >= 3 * count && (bag['Mithril Bar'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
-      bag['Oak Logs'] -= 2 * count;
-      bag['Willow Logs'] -= 2 * count;
-    },
-    onCraft: (count = 1) => {
-      if (state.gear.weaponTier < 8) {
-        state.gear.weaponTier = Math.min(8, state.gear.weaponTier + count);
-      }
+      bag['Willow Logs'] -= 3 * count;
+      bag['Mithril Bar'] -= 2 * count;
     }
   },
   {
     id: 'craft_mystic_robes',
     skill: 'Crafting',
-    title: 'Weave Mystic Robes (T5)',
+    title: 'Weave Mystic Robes (T5 Armor)',
     outItem: 'Mystic Robes',
     outQty: 1,
-    xp: 75,
-    costText: '4 Rune Essence + 2 Willow Logs',
-    reqs: [['Rune Essence', 4], ['Willow Logs', 2]],
+    xp: 90,
+    costText: '5 Rune Essence + 2 Adamant Bar',
+    reqs: [['Rune Essence', 5], ['Adamant Bar', 2]],
     canCraft: (bag, count = 1) =>
-      (bag['Rune Essence'] || 0) >= 4 * count && (bag['Willow Logs'] || 0) >= 2 * count,
+      (bag['Rune Essence'] || 0) >= 5 * count && (bag['Adamant Bar'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
-      bag['Rune Essence'] -= 4 * count;
-      bag['Willow Logs'] -= 2 * count;
-    },
-    onCraft: (count = 1) => {
-      if (state.gear.offhandTier < 8) {
-        state.gear.offhandTier = Math.min(8, state.gear.offhandTier + count);
-      }
+      bag['Rune Essence'] -= 5 * count;
+      bag['Adamant Bar'] -= 2 * count;
     }
   },
   {
@@ -629,13 +672,13 @@ const PRODUCTION_RECIPES = [
     outItem: 'Magic Bow',
     outQty: 1,
     xp: 120,
-    costText: '2 Yew Logs + 2 Mithril Bar',
-    reqs: [['Yew Logs', 2], ['Mithril Bar', 2]],
+    costText: '2 Yew Logs + 2 Runic Bar',
+    reqs: [['Yew Logs', 2], ['Runic Bar', 2]],
     canCraft: (bag, count = 1) =>
-      (bag['Yew Logs'] || 0) >= 2 * count && (bag['Mithril Bar'] || 0) >= 2 * count,
+      (bag['Yew Logs'] || 0) >= 2 * count && (bag['Runic Bar'] || 0) >= 2 * count,
     consume: (bag, count = 1) => {
       bag['Yew Logs'] -= 2 * count;
-      bag['Mithril Bar'] -= 2 * count;
+      bag['Runic Bar'] -= 2 * count;
     }
   },
   {
@@ -735,7 +778,7 @@ const PRODUCTION_RECIPES = [
   {
     id: 'craft_focus',
     skill: 'Crafting',
-    title: 'Craft Runic Focus (T3)',
+    title: 'Craft Runic Focus (T3 Off-Hand)',
     outItem: 'Runic Focus',
     outQty: 1,
     xp: 40,
@@ -751,7 +794,7 @@ const PRODUCTION_RECIPES = [
   {
     id: 'craft_astral_staff',
     skill: 'Crafting',
-    title: 'Craft Astral Staff (T7)',
+    title: 'Craft Astral Staff (T7 Magic)',
     outItem: 'Astral Staff',
     outQty: 1,
     xp: 165,
@@ -767,7 +810,7 @@ const PRODUCTION_RECIPES = [
   {
     id: 'craft_ring',
     skill: 'Crafting',
-    title: 'Craft Essence Ring (T3)',
+    title: 'Craft Essence Ring (T3 Ring)',
     outItem: 'Essence Ring',
     outQty: 1,
     xp: 42,
@@ -783,7 +826,7 @@ const PRODUCTION_RECIPES = [
   {
     id: 'craft_aetherite_signet',
     skill: 'Crafting',
-    title: 'Craft Aetherite Signet (T8)',
+    title: 'Craft Aetherite Signet (T8 Ring)',
     outItem: 'Aetherite Signet',
     outQty: 1,
     xp: 210,
@@ -823,50 +866,222 @@ function expandMobPool(baseList, totalCount, areaPrefix) {
   return out;
 }
 
-// Combat mobs are ONLY in dedicated combat grounds (skilling areas have zero mobs)
+// Higher-tier mobs drop higher-tier Weapons, Armor, Pickaxes & Hatchets (RuneScape-style)
 const AREA_MOB_ROSTER = {
   whisper_woods: [],
   sunveil_quarry: [],
   sunveil_creek: [],
   iron_crag: expandMobPool(
     [
-      { name: 'Ironclaw Drake', archetype: 'wyvern', style: 'Melee', tier: 3, reqCombatLv: 1, isBoss: false, hp: 260, maxHp: 260, atk: 11, lootItem: 'Iron Ore', goldBase: 16 },
-      { name: 'Mithril Sentinel', archetype: 'golem', style: 'Range', tier: 5, reqCombatLv: 85, isBoss: false, hp: 460, maxHp: 460, atk: 16, lootItem: 'Mithril Ore', goldBase: 27 },
-      { name: 'Crag Titan (Boss)', archetype: 'golem', style: 'Melee', tier: 5, reqCombatLv: 105, isBoss: true, hp: 700, maxHp: 700, atk: 19, lootItem: 'Titan Core', rareDrop: 'Wyvern Scale', goldBase: 48 }
+      {
+        name: 'Ironclaw Drake',
+        archetype: 'wyvern',
+        style: 'Melee',
+        tier: 2,
+        reqCombatLv: 1,
+        isBoss: false,
+        hp: 240,
+        maxHp: 240,
+        atk: 10,
+        lootItem: 'Iron Ore',
+        gearDrops: ['Iron Blade', 'Iron Pickaxe', 'Iron Hatchet'],
+        goldBase: 16
+      },
+      {
+        name: 'Mithril Sentinel',
+        archetype: 'golem',
+        style: 'Range',
+        tier: 4,
+        reqCombatLv: 65,
+        isBoss: false,
+        hp: 460,
+        maxHp: 460,
+        atk: 16,
+        lootItem: 'Mithril Ore',
+        gearDrops: ['Mithril Blade', 'Mithril Pickaxe', 'Mithril Hatchet'],
+        goldBase: 28
+      },
+      {
+        name: 'Crag Titan (Boss)',
+        archetype: 'golem',
+        style: 'Melee',
+        tier: 5,
+        reqCombatLv: 90,
+        isBoss: true,
+        hp: 700,
+        maxHp: 700,
+        atk: 19,
+        lootItem: 'Titan Core',
+        rareDrop: 'Adamant Plate',
+        gearDrops: ['Adamant Plate', 'Mithril Blade'],
+        goldBase: 50
+      }
     ],
     9,
     'ic'
   ),
   ridge_outpost: expandMobPool(
     [
-      { name: 'Adamant Ravager', archetype: 'stalker', style: 'Melee', tier: 5, reqCombatLv: 95, isBoss: false, hp: 500, maxHp: 500, atk: 18, lootItem: 'Adamant Ore', goldBase: 29 },
-      { name: 'Elder Wyvern', archetype: 'wyvern', style: 'Range', tier: 6, reqCombatLv: 135, isBoss: false, hp: 640, maxHp: 640, atk: 21, lootItem: 'Wyvern Scale', goldBase: 36 },
-      { name: 'Dragonic Archmage', archetype: 'wyvern', style: 'Magic', tier: 7, reqCombatLv: 180, isBoss: false, hp: 820, maxHp: 820, atk: 24, lootItem: 'Rune Essence', goldBase: 48 }
+      {
+        name: 'Adamant Ravager',
+        archetype: 'stalker',
+        style: 'Melee',
+        tier: 5,
+        reqCombatLv: 95,
+        isBoss: false,
+        hp: 500,
+        maxHp: 500,
+        atk: 18,
+        lootItem: 'Adamant Ore',
+        gearDrops: ['Adamant Plate', 'Mithril Pickaxe'],
+        goldBase: 30
+      },
+      {
+        name: 'Elder Wyvern',
+        archetype: 'wyvern',
+        style: 'Range',
+        tier: 6,
+        reqCombatLv: 130,
+        isBoss: false,
+        hp: 640,
+        maxHp: 640,
+        atk: 21,
+        lootItem: 'Wyvern Scale',
+        gearDrops: ['Runic Blade', 'Runic Pickaxe', 'Runic Hatchet'],
+        goldBase: 38
+      },
+      {
+        name: 'Dragonic Archmage',
+        archetype: 'wyvern',
+        style: 'Magic',
+        tier: 7,
+        reqCombatLv: 165,
+        isBoss: false,
+        hp: 820,
+        maxHp: 820,
+        atk: 24,
+        lootItem: 'Rune Essence',
+        gearDrops: ['Astral Staff', 'Dragonic Blade'],
+        goldBase: 48
+      }
     ],
     10,
     'ro'
   ),
   titan_sanctum: expandMobPool(
     [
-      { name: 'Dragonic Herald', archetype: 'wyvern', style: 'Melee', tier: 7, reqCombatLv: 185, isBoss: false, hp: 880, maxHp: 880, atk: 25, lootItem: 'Aetherite Ore', goldBase: 52 },
-      { name: 'Aetherite Weaver', archetype: 'golem', style: 'Magic', tier: 8, reqCombatLv: 215, isBoss: false, hp: 1020, maxHp: 1020, atk: 27, lootItem: 'Aetherite Ore', goldBase: 60 },
-      { name: 'Sunveil Wyvern Lord (Boss)', archetype: 'wyvern', style: 'Magic', tier: 8, reqCombatLv: 230, isBoss: true, hp: 1380, maxHp: 1380, atk: 30, lootItem: 'Titan Core', rareDrop: 'Wyvern Scale', goldBase: 95 }
+      {
+        name: 'Dragonic Herald',
+        archetype: 'wyvern',
+        style: 'Melee',
+        tier: 7,
+        reqCombatLv: 175,
+        isBoss: false,
+        hp: 880,
+        maxHp: 880,
+        atk: 25,
+        lootItem: 'Aetherite Ore',
+        gearDrops: ['Dragonic Blade', 'Dragonic Plate'],
+        goldBase: 54
+      },
+      {
+        name: 'Aetherite Weaver',
+        archetype: 'golem',
+        style: 'Magic',
+        tier: 8,
+        reqCombatLv: 205,
+        isBoss: false,
+        hp: 1020,
+        maxHp: 1020,
+        atk: 27,
+        lootItem: 'Aetherite Ore',
+        gearDrops: ['Aetherite Pickaxe', 'Aetherite Hatchet'],
+        goldBase: 62
+      },
+      {
+        name: 'Sunveil Wyvern Lord (Boss)',
+        archetype: 'wyvern',
+        style: 'Magic',
+        tier: 8,
+        reqCombatLv: 220,
+        isBoss: true,
+        hp: 1380,
+        maxHp: 1380,
+        atk: 30,
+        lootItem: 'Titan Core',
+        rareDrop: 'Dragonic Plate',
+        gearDrops: ['Aetherite Blade', 'Dragonic Plate'],
+        goldBase: 98
+      }
     ],
     10,
     'ts'
   ),
   aether_spires: expandMobPool(
     [
-      { name: 'Astral Wisp', archetype: 'serpent', style: 'Magic', tier: 7, reqCombatLv: 190, isBoss: false, hp: 920, maxHp: 920, atk: 25, lootItem: 'Astral Shard', goldBase: 56 },
-      { name: 'Aetherite Stalker', archetype: 'stalker', style: 'Range', tier: 8, reqCombatLv: 220, isBoss: false, hp: 1080, maxHp: 1080, atk: 28, lootItem: 'Aetherite Ore', goldBase: 64 }
+      {
+        name: 'Astral Wisp',
+        archetype: 'serpent',
+        style: 'Magic',
+        tier: 7,
+        reqCombatLv: 185,
+        isBoss: false,
+        hp: 920,
+        maxHp: 920,
+        atk: 25,
+        lootItem: 'Astral Shard',
+        gearDrops: ['Astral Staff', 'Runic Pickaxe'],
+        goldBase: 56
+      },
+      {
+        name: 'Aetherite Stalker',
+        archetype: 'stalker',
+        style: 'Range',
+        tier: 8,
+        reqCombatLv: 210,
+        isBoss: false,
+        hp: 1080,
+        maxHp: 1080,
+        atk: 28,
+        lootItem: 'Aetherite Ore',
+        gearDrops: ['Aetherite Bow', 'Aetherite Pickaxe', 'Aetherite Hatchet'],
+        goldBase: 66
+      }
     ],
     9,
     'as'
   ),
   astral_nexus: expandMobPool(
     [
-      { name: 'Celestial Wyvern', archetype: 'wyvern', style: 'Range', tier: 8, reqCombatLv: 225, isBoss: false, hp: 1150, maxHp: 1150, atk: 29, lootItem: 'Ancient Logs', goldBase: 70 },
-      { name: 'Astral Sovereign (Boss)', archetype: 'wyvern', style: 'Magic', tier: 8, reqCombatLv: 240, isBoss: true, hp: 1680, maxHp: 1680, atk: 34, lootItem: 'Titan Core', rareDrop: 'Astral Shard', goldBase: 120 }
+      {
+        name: 'Celestial Wyvern',
+        archetype: 'wyvern',
+        style: 'Range',
+        tier: 8,
+        reqCombatLv: 220,
+        isBoss: false,
+        hp: 1150,
+        maxHp: 1150,
+        atk: 29,
+        lootItem: 'Ancient Logs',
+        gearDrops: ['Aetherite Bow', 'Aetherite Blade'],
+        goldBase: 72
+      },
+      {
+        name: 'Astral Sovereign (Boss)',
+        archetype: 'wyvern',
+        style: 'Magic',
+        tier: 8,
+        reqCombatLv: 235,
+        isBoss: true,
+        hp: 1680,
+        maxHp: 1680,
+        atk: 34,
+        lootItem: 'Titan Core',
+        rareDrop: 'Aetherite Regalia',
+        gearDrops: ['Aetherite Regalia', 'Aetherite Blade', 'Aetherite Signet'],
+        goldBase: 125
+      }
     ],
     12,
     'an'
@@ -874,48 +1089,61 @@ const AREA_MOB_ROSTER = {
 };
 
 const SLAYER_CONTRACTS = [
-  { areaId: 'iron_crag', label: 'Ironclaw Drakes (T3)', targetCount: 6, bonusXp: 95, bonusGold: 45, bonusItem: 'Iron Ore', bonusQty: 4 },
-  { areaId: 'iron_crag', label: 'Crag Titans (T5 Boss)', targetCount: 3, bonusXp: 195, bonusGold: 95, bonusItem: 'Titan Core', bonusQty: 1 },
-  { areaId: 'ridge_outpost', label: 'Elder Wyverns (T6)', targetCount: 5, bonusXp: 165, bonusGold: 75, bonusItem: 'Wyvern Scale', bonusQty: 2 },
-  { areaId: 'titan_sanctum', label: 'Sunveil Wyvern Lords (T8 Boss)', targetCount: 3, bonusXp: 280, bonusGold: 145, bonusItem: 'Titan Core', bonusQty: 2 },
-  { areaId: 'astral_nexus', label: 'Astral Sovereigns (T8 Boss)', targetCount: 3, bonusXp: 350, bonusGold: 185, bonusItem: 'Astral Shard', bonusQty: 2 }
+  { areaId: 'iron_crag', label: 'Ironclaw Drakes (T2)', targetCount: 6, bonusXp: 95, bonusGold: 45, bonusItem: 'Iron Blade', bonusQty: 1 },
+  { areaId: 'iron_crag', label: 'Crag Titans (T5 Boss)', targetCount: 3, bonusXp: 195, bonusGold: 95, bonusItem: 'Mithril Pickaxe', bonusQty: 1 },
+  { areaId: 'ridge_outpost', label: 'Elder Wyverns (T6)', targetCount: 5, bonusXp: 165, bonusGold: 75, bonusItem: 'Runic Blade', bonusQty: 1 },
+  { areaId: 'titan_sanctum', label: 'Sunveil Wyvern Lords (T8 Boss)', targetCount: 3, bonusXp: 280, bonusGold: 145, bonusItem: 'Dragonic Plate', bonusQty: 1 },
+  { areaId: 'astral_nexus', label: 'Astral Sovereigns (T8 Boss)', targetCount: 3, bonusXp: 350, bonusGold: 185, bonusItem: 'Aetherite Blade', bonusQty: 1 }
 ];
 
 const SKILL_UNLOCKS = {
-  Mining: [
-    { lv: 1, name: 'T1 Rune Essence Rock & Copper Vein (Sunveil Quarry)' },
-    { lv: 50, name: 'Mastery Perk: +10% Mining XP • T4–T5 Mithril & Adamant' },
-    { lv: 95, name: 'T8 Aetherite Monolith (Titan Sanctum & Aether Spires)' },
-    { lv: 120, name: 'Grandmaster Perk: +20% Mining XP & Peak Node Yield' }
+  Attack: [
+    { lv: 1, name: 'Copper Blade (T1) & Melee Accuracy' },
+    { lv: 15, name: 'Iron Blade (T2) • +5% Melee Power' },
+    { lv: 45, name: 'Mithril Blade (T4) • Mastery +10% Attack XP' },
+    { lv: 75, name: 'Runic Blade (T6) • High-Tier Boss Strikes' },
+    { lv: 105, name: 'Aetherite Blade (T8) & Max Cap (Lv 120)' }
   ],
-  Woodcutting: [
-    { lv: 1, name: 'T1–T2 Pine & Oak Trees (Whisper Woods)' },
-    { lv: 50, name: 'Mastery Perk: +10% Woodcutting XP • T3–T5 Willow & Yew' },
-    { lv: 100, name: 'T8 Sunveil Ancient Tree (Ridge Outpost & Astral Nexus)' },
-    { lv: 120, name: 'Grandmaster Perk: +20% Woodcutting XP & Peak Timber' }
-  ],
-  Fishing: [
-    { lv: 1, name: 'T1–T2 Creek Trout & Lake Bass (Sunveil Creek)' },
-    { lv: 70, name: 'T5–T6 Abyssal Eel (Sunveil Creek)' },
-    { lv: 120, name: 'Grandmaster Angler: +20% Fishing XP & Fast Catches' }
-  ],
-  Combat: [
-    { lv: 100, name: 'Veteran Perk: +10% Combat Power & Boss Readiness' },
-    { lv: 200, name: 'Mythic Perk: +20% Combat Power' },
-    { lv: 250, name: 'Ascended Cap (Lv 250): Maximum Combat Mastery' }
+  Defense: [
+    { lv: 1, name: 'Copper Plate (T1) & Base Hitpoints' },
+    { lv: 30, name: 'Steel Plate (T3) • Damage Mitigation' },
+    { lv: 60, name: 'Adamant Plate (T5) & Mystic Robes (T5)' },
+    { lv: 90, name: 'Dragonic Plate (T7) • Boss Tanking' },
+    { lv: 105, name: 'Aetherite Regalia (T8) & Max Cap (Lv 120)' }
   ],
   Range: [
-    { lv: 1, name: 'Ammo-Free Ranged Volley & Oak Shortbow' },
-    { lv: 75, name: 'Magic Bow & Piercing Shots' },
-    { lv: 120, name: 'Aetherite Bow (Max Range Cap)' }
+    { lv: 1, name: 'Ammo-Free Ranged Volley' },
+    { lv: 15, name: 'Oak Shortbow (T2) & Willow Longbow (Lv 30)' },
+    { lv: 75, name: 'Magic Bow (T6) & Piercing Shots' },
+    { lv: 105, name: 'Aetherite Bow (T8) & Max Cap (Lv 120)' }
   ],
   Magic: [
     { lv: 1, name: 'Ammo-Free Runic Spark & Arcane Bolts' },
-    { lv: 75, name: 'Astral Staff & Arcane Surge' },
+    { lv: 30, name: 'Runic Focus (T3 Off-Hand)' },
+    { lv: 90, name: 'Astral Staff (T7) & Arcane Surge' },
     { lv: 120, name: 'Sunveil Cataclysm (Max Magic Cap)' }
   ],
+  Mining: [
+    { lv: 1, name: 'T1 Rune Essence Rock & Copper Vein (Copper Pickaxe)' },
+    { lv: 15, name: 'Equip Iron Pickaxe (T2) • T2 Iron Outcrop' },
+    { lv: 45, name: 'Equip Mithril Pickaxe (T4) • +10% Mining XP at Lv 50' },
+    { lv: 75, name: 'Equip Runic Pickaxe (T6)' },
+    { lv: 105, name: 'Equip Aetherite Pickaxe (T8) • Max Cap (Lv 120)' }
+  ],
+  Woodcutting: [
+    { lv: 1, name: 'T1 Pine Tree (Copper Hatchet)' },
+    { lv: 15, name: 'Equip Iron Hatchet (T2) • T2 Oak & T3 Willow' },
+    { lv: 45, name: 'Equip Mithril Hatchet (T4) • T5 Yew at Lv 65' },
+    { lv: 75, name: 'Equip Runic Hatchet (T6)' },
+    { lv: 105, name: 'Equip Aetherite Hatchet (T8) • Max Cap (Lv 120)' }
+  ],
+  Fishing: [
+    { lv: 1, name: 'T1–T2 Creek Trout & Lake Bass (Sunveil Creek)' },
+    { lv: 70, name: 'T6 Abyssal Trench (Abyssal Eel)' },
+    { lv: 120, name: 'Grandmaster Angler: +20% Fishing XP & Fast Catches' }
+  ],
   Slayer: [
-    { lv: 1, name: 'Slayer Contracts, Streak Bonuses & Bounty Payouts' },
+    { lv: 1, name: 'Slayer Contracts, Streak Bonuses & Gear Bounties' },
     { lv: 60, name: 'Elder Wyverns & Boss Hunts' },
     { lv: 120, name: 'Grandmaster Slayer: Double Streak Gold Bonus' }
   ],
@@ -957,7 +1185,7 @@ const ZONES = [
     name: 'Timberline Iron Ridge (Combat)',
     subAreas: [
       { id: 'iron_crag', name: 'Iron Crag (9 Mobs)', tierRange: 'T2–T5 • Combat', safe: false, ground: '#1b2029', turf: '#262d38', path: '#4b4338', accent: '#94a3b8' },
-      { id: 'ridge_outpost', name: 'Ridge Slayers (10 Mobs)', tierRange: 'T5–T8 • Combat', safe: false, ground: '#2b1c1c', turf: '#382424', path: '#543c32', accent: '#f87171' },
+      { id: 'ridge_outpost', name: 'Ridge Slayers (10 Mobs)', tierRange: 'T5–T7 • Combat', safe: false, ground: '#2b1c1c', turf: '#382424', path: '#543c32', accent: '#f87171' },
       { id: 'titan_sanctum', name: 'Titan Sanctum (10 Mobs)', tierRange: 'T7–T8 • Combat', safe: false, ground: '#24152b', turf: '#341e3d', path: '#57364c', accent: '#e879f9' }
     ]
   },
@@ -973,18 +1201,46 @@ const ZONES = [
 
 function createDefaultSkills() {
   return [
+    { name: 'Attack', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Defense', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Range', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
+    { name: 'Magic', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Mining', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Woodcutting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Fishing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Combat', lv: 1, xp: 0, totalXp: 0, maxLv: 250 },
-    { name: 'Range', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
-    { name: 'Magic', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Slayer', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Smithing', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Fletching', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Cooking', lv: 1, xp: 0, totalXp: 0, maxLv: 120 },
     { name: 'Crafting', lv: 1, xp: 0, totalXp: 0, maxLv: 120 }
   ];
+}
+
+function getSkillLv(name) {
+  const s = state.skills.find((x) => x.name === name);
+  return s ? s.lv : 1;
+}
+
+// RuneScape-style Combat Level derived from Attack, Defense, Range & Magic (Caps at 250)
+function calculateCombatLevel() {
+  const atk = getSkillLv('Attack');
+  const def = getSkillLv('Defense');
+  const rng = getSkillLv('Range');
+  const mag = getSkillLv('Magic');
+  const highestOffense = Math.max(atk, rng, mag);
+  const raw = 1 + (def - 1) * 0.85 + (highestOffense - 1) * 1.245;
+  return Math.max(1, Math.min(250, Math.floor(raw)));
+}
+
+function syncCombatLevel() {
+  const prev = state.combatLv;
+  const next = calculateCombatLevel();
+  state.combatLv = next;
+  recalculateMaxHp();
+  if (next > prev) {
+    state.hp = state.maxHp;
+    addChat('World', `Combat Level increased to Lv ${next}! (Atk ${getSkillLv('Attack')} / Def ${getSkillLv('Defense')} / Rng ${getSkillLv('Range')} / Mag ${getSkillLv('Magic')})`);
+  }
 }
 
 function rollDepletionCharges() {
@@ -994,10 +1250,10 @@ function rollDepletionCharges() {
 const NODE_DEFS = [
   { id: 'sq_rock_a', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Rune Essence Rock (T1)', item: 'Rune Essence', xp: 30, swingMs: 3200, catchChance: 0.74, color: '#38bdf8', x: 520, y: 555 },
   { id: 'sq_rock_b', areaId: 'sunveil_quarry', kind: 'rock', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Copper Vein (T1)', item: 'Copper Ore', xp: 32, swingMs: 3600, catchChance: 0.7, color: '#d97706', x: 685, y: 560 },
-  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', tier: 2, reqSkillLv: 10, reqToolTier: 1, label: 'Iron Outcrop (T2)', item: 'Iron Ore', xp: 45, swingMs: 4100, catchChance: 0.65, color: '#94a3b8', x: 540, y: 690 },
+  { id: 'sq_rock_c', areaId: 'sunveil_quarry', kind: 'rock', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Iron Outcrop (T2)', item: 'Iron Ore', xp: 45, swingMs: 4100, catchChance: 0.65, color: '#94a3b8', x: 540, y: 690 },
   { id: 'ww_tree_c', areaId: 'whisper_woods', kind: 'tree', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Pine Tree (T1)', item: 'Pine Logs', xp: 28, swingMs: 3100, catchChance: 0.75, color: '#15803d', x: 515, y: 555 },
-  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', tier: 2, reqSkillLv: 10, reqToolTier: 1, label: 'Oak Tree (T2)', item: 'Oak Logs', xp: 34, swingMs: 3700, catchChance: 0.7, color: '#2e7d4b', x: 685, y: 560 },
-  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', tier: 3, reqSkillLv: 25, reqToolTier: 2, label: 'Willow Tree (T3)', item: 'Willow Logs', xp: 48, swingMs: 4200, catchChance: 0.65, color: '#65a30d', x: 665, y: 690 },
+  { id: 'ww_tree_a', areaId: 'whisper_woods', kind: 'tree', tier: 2, reqSkillLv: 15, reqToolTier: 2, label: 'Oak Tree (T2)', item: 'Oak Logs', xp: 34, swingMs: 3700, catchChance: 0.7, color: '#2e7d4b', x: 685, y: 560 },
+  { id: 'ww_tree_b', areaId: 'whisper_woods', kind: 'tree', tier: 3, reqSkillLv: 30, reqToolTier: 2, label: 'Willow Tree (T3)', item: 'Willow Logs', xp: 48, swingMs: 4200, catchChance: 0.65, color: '#65a30d', x: 665, y: 690 },
   { id: 'ww_tree_d', areaId: 'whisper_woods', kind: 'tree', tier: 5, reqSkillLv: 65, reqToolTier: 4, label: 'Yew Tree (T5)', item: 'Yew Logs', xp: 88, swingMs: 4800, catchChance: 0.6, color: '#ca8a04', x: 495, y: 685 },
   { id: 'sc_fish_a', areaId: 'sunveil_creek', kind: 'fish', tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Trout Riffle (T1)', item: 'Creek Trout', xp: 28, swingMs: 3500, catchChance: 0.76, color: '#22d3ee', x: 520, y: 555 },
   { id: 'sc_fish_b', areaId: 'sunveil_creek', kind: 'fish', tier: 2, reqSkillLv: 20, reqToolTier: 1, label: 'Bass Pool (T2)', item: 'Lake Bass', xp: 42, swingMs: 4200, catchChance: 0.68, color: '#38bdf8', x: 685, y: 560 },
@@ -1014,8 +1270,7 @@ function getMasteryPerkBonus(skillName) {
 }
 
 function checkNodeRequirements(node, actionName) {
-  const skillObj = state.skills.find((s) => s.name === actionName);
-  const lv = skillObj ? skillObj.lv : 1;
+  const lv = getSkillLv(actionName);
   const toolTier =
     actionName === 'Mining'
       ? state.gear.pickaxeTier
@@ -1029,7 +1284,7 @@ function checkNodeRequirements(node, actionName) {
   }
   if (actionName !== 'Fishing' && toolTier < reqTool) {
     const toolName = actionName === 'Mining' ? 'Pickaxe' : 'Hatchet';
-    return { ok: false, reason: `Requires T${reqTool} ${toolName} (You: T${toolTier})` };
+    return { ok: false, reason: `Requires T${reqTool} ${toolName} drop (You: T${toolTier})` };
   }
   return { ok: true, reason: '' };
 }
@@ -1049,8 +1304,7 @@ function getNodeSwingMs(node, actionName) {
 }
 
 function getNodeCatchChance(node, actionName) {
-  const skillObj = state.skills.find((s) => s.name === actionName);
-  const lv = skillObj ? skillObj.lv : 1;
+  const lv = getSkillLv(actionName);
   const toolTier =
     actionName === 'Mining'
       ? state.gear.pickaxeTier
@@ -1090,6 +1344,7 @@ const state = {
   running: false,
   actionName: null,
   combatStyle: 'Melee',
+  combatXpFocus: 'Shared', // 'Attack' | 'Defense' | 'Shared'
   autoCounterStyle: false,
   autoEatThreshold: 0.6,
   prayerActive: false,
@@ -1098,8 +1353,7 @@ const state = {
   bagFilter: 'All',
   slayerStreak: 0,
   combatLv: 1,
-  combatXp: 0,
-  totalSkillLv: 11,
+  totalSkillLv: 12,
   hp: 100,
   maxHp: 100,
   gold: 100,
@@ -1116,21 +1370,27 @@ const state = {
   slayerTask: {
     index: 0,
     areaId: 'iron_crag',
-    label: 'Ironclaw Drakes (T3)',
+    label: 'Ironclaw Drakes (T2)',
     kills: 0,
     targetCount: 6,
     bonusXp: 95,
     bonusGold: 45,
-    bonusItem: 'Iron Ore',
-    bonusQty: 4
+    bonusItem: 'Iron Blade',
+    bonusQty: 1
   },
   gear: {
     weaponTier: 1,
+    weaponName: 'Copper Blade',
     armorTier: 1,
+    armorName: 'Copper Plate',
     offhandTier: 1,
+    offhandName: 'Copper Buckler',
     ringTier: 1,
+    ringName: 'Copper Band',
     pickaxeTier: 1,
-    hatchetTier: 1
+    pickaxeName: 'Copper Pickaxe',
+    hatchetTier: 1,
+    hatchetName: 'Copper Hatchet'
   },
   presets: {
     Melee: null,
@@ -1145,6 +1405,12 @@ const state = {
     moving: false
   },
   bag: {
+    'Copper Blade': 1,
+    'Copper Plate': 1,
+    'Copper Buckler': 1,
+    'Copper Band': 1,
+    'Copper Pickaxe': 1,
+    'Copper Hatchet': 1,
     'Rune Essence': 6,
     'Pine Logs': 4,
     'Oak Logs': 6,
@@ -1292,7 +1558,8 @@ function getActiveMob() {
 
 function recalculateMaxHp() {
   const { defenseBonus } = getGearStats();
-  const nextMax = 100 + (state.combatLv - 1) * 8 + defenseBonus * 2;
+  const defLv = getSkillLv('Defense');
+  const nextMax = 100 + (defLv - 1) * 12 + defenseBonus * 2;
   state.maxHp = nextMax;
   if (state.hp > state.maxHp) state.hp = state.maxHp;
 }
@@ -1375,6 +1642,15 @@ function updateAbilityButtons() {
     prayerBtn.style.background = state.prayerActive ? '#1e3a8a' : '#1b2532';
     prayerBtn.style.color = state.prayerActive ? '#93c5fd' : '#94a3b8';
     prayerBtn.style.borderColor = state.prayerActive ? '#60a5fa' : '#384b63';
+  }
+  if (xpFocusBtn) {
+    const shortFocus =
+      state.combatXpFocus === 'Attack'
+        ? 'Atk'
+        : state.combatXpFocus === 'Defense'
+          ? 'Def'
+          : 'Shared';
+    xpFocusBtn.textContent = `XP: ${shortFocus}`;
   }
 }
 
@@ -1460,7 +1736,8 @@ specialBtn.addEventListener('click', () => {
   state.specialCdSec = 10;
   updateActivityButtons();
   const { hitBonus } = getGearStats();
-  const specDmg = Math.round((18 + hitBonus * 1.45 + state.combatLv * 0.65) * 1.75);
+  const offenseLv = getActiveOffenseSkillLv();
+  const specDmg = Math.round((18 + hitBonus * 1.45 + offenseLv * 1.1) * 1.75);
   mob.hp = Math.max(0, mob.hp - specDmg);
   const specColor = state.combatStyle === 'Magic' ? '#c084fc' : '#facc15';
   spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, specColor);
@@ -1481,7 +1758,14 @@ prayerBtn.addEventListener('click', () => {
   addChat('Near', `Runic Prayer ${state.prayerActive ? 'activated (+25% Dmg/Def)' : 'deactivated'}.`);
 });
 
-codexQuickBtn.addEventListener('click', () => openBestiaryCodex());
+xpFocusBtn.addEventListener('click', () => {
+  const order = ['Shared', 'Attack', 'Defense'];
+  const next = order[(order.indexOf(state.combatXpFocus) + 1) % order.length];
+  state.combatXpFocus = next;
+  updateAbilityButtons();
+  saveProgress();
+  addChat('Near', `Combat XP Focus set to ${next}.`);
+});
 
 function saveProgress() {
   try {
@@ -1495,6 +1779,7 @@ function saveProgress() {
       running: state.running,
       actionName: state.actionName,
       combatStyle: state.combatStyle,
+      combatXpFocus: state.combatXpFocus,
       autoCounterStyle: state.autoCounterStyle,
       autoEatThreshold: state.autoEatThreshold,
       prayerActive: state.prayerActive,
@@ -1502,7 +1787,6 @@ function saveProgress() {
       bagFilter: state.bagFilter,
       slayerStreak: state.slayerStreak,
       combatLv: state.combatLv,
-      combatXp: state.combatXp,
       totalSkillLv: state.totalSkillLv,
       hp: state.hp,
       maxHp: state.maxHp,
@@ -1523,6 +1807,41 @@ function saveProgress() {
   } catch {
     // ignore storage errors
   }
+}
+
+function awardCombatStyleXp(baseXp) {
+  if (state.combatStyle === 'Range') {
+    if (state.combatXpFocus === 'Defense') {
+      awardSkillXp('Range', Math.round(baseXp * 0.6));
+      awardSkillXp('Defense', Math.round(baseXp * 0.4));
+    } else if (state.combatXpFocus === 'Shared') {
+      awardSkillXp('Range', Math.round(baseXp * 0.75));
+      awardSkillXp('Defense', Math.round(baseXp * 0.25));
+    } else {
+      awardSkillXp('Range', baseXp);
+    }
+  } else if (state.combatStyle === 'Magic') {
+    if (state.combatXpFocus === 'Defense') {
+      awardSkillXp('Magic', Math.round(baseXp * 0.6));
+      awardSkillXp('Defense', Math.round(baseXp * 0.4));
+    } else if (state.combatXpFocus === 'Shared') {
+      awardSkillXp('Magic', Math.round(baseXp * 0.75));
+      awardSkillXp('Defense', Math.round(baseXp * 0.25));
+    } else {
+      awardSkillXp('Magic', baseXp);
+    }
+  } else {
+    // Melee trains Attack and/or Defense
+    if (state.combatXpFocus === 'Attack') {
+      awardSkillXp('Attack', baseXp);
+    } else if (state.combatXpFocus === 'Defense') {
+      awardSkillXp('Defense', baseXp);
+    } else {
+      awardSkillXp('Attack', Math.ceil(baseXp * 0.5));
+      awardSkillXp('Defense', Math.ceil(baseXp * 0.5));
+    }
+  }
+  syncCombatLevel();
 }
 
 function applyOfflineProgress(saved) {
@@ -1576,22 +1895,15 @@ function applyOfflineProgress(saved) {
     const goldGain = kills * (8 + weaponTier * 4);
     const combatXpGain = kills * (28 + (weaponTier - 1) * 14);
     state.gold += goldGain;
-    state.combatXp += combatXpGain;
-    awardSkillXp('Combat', combatXpGain);
+    awardCombatStyleXp(combatXpGain);
     if (saved.actionName === 'Bounty Hunt') {
       awardSkillXp('Slayer', kills * 15);
-    }
-    while (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
-      state.combatXp -= state.combatLv * 100;
-      state.combatLv += 1;
-      recalculateMaxHp();
-      state.hp = state.maxHp;
     }
     state.offlineSummary = {
       elapsedSec,
       activity: saved.actionName,
       detail: `${kills} Monsters Defeated`,
-      xpText: `+${combatXpGain.toLocaleString()} Combat XP`,
+      xpText: `+${combatXpGain.toLocaleString()} Combat Style XP`,
       goldGain
     };
   }
@@ -1624,14 +1936,15 @@ function loadProgress() {
     if (saved.combatStyle && COMBAT_STYLES.includes(saved.combatStyle)) {
       state.combatStyle = saved.combatStyle;
     }
+    if (['Attack', 'Defense', 'Shared'].includes(saved.combatXpFocus)) {
+      state.combatXpFocus = saved.combatXpFocus;
+    }
     if (typeof saved.autoCounterStyle === 'boolean') state.autoCounterStyle = saved.autoCounterStyle;
     if (typeof saved.autoEatThreshold === 'number') state.autoEatThreshold = saved.autoEatThreshold;
     if (typeof saved.prayerActive === 'boolean') state.prayerActive = saved.prayerActive;
     if (typeof saved.autoLoot === 'boolean') state.autoLoot = saved.autoLoot;
     if (typeof saved.bagFilter === 'string') state.bagFilter = saved.bagFilter;
     if (typeof saved.slayerStreak === 'number') state.slayerStreak = saved.slayerStreak;
-    if (typeof saved.combatLv === 'number') state.combatLv = saved.combatLv;
-    if (typeof saved.combatXp === 'number') state.combatXp = saved.combatXp;
     if (typeof saved.gold === 'number') state.gold = saved.gold;
     if (typeof saved.pinnedRecipeId === 'string' || saved.pinnedRecipeId === null) {
       state.pinnedRecipeId = saved.pinnedRecipeId;
@@ -1650,12 +1963,19 @@ function loadProgress() {
     if (typeof saved.targetMobId === 'string') state.targetMobId = saved.targetMobId;
     if (typeof saved.lockedTarget === 'boolean') state.lockedTarget = saved.lockedTarget;
     if (Array.isArray(saved.skills)) {
+      const legacyCombat = saved.skills.find((s) => s.name === 'Combat');
       state.skills = createDefaultSkills().map((def) => {
         const match = saved.skills.find((s) => s.name === def.name);
-        return match ? { ...def, ...match } : def;
+        if (match) return { ...def, ...match, maxLv: 120 };
+        if ((def.name === 'Attack' || def.name === 'Defense') && legacyCombat) {
+          const migratedLv = Math.max(1, Math.min(120, Math.ceil(legacyCombat.lv / 2)));
+          return { ...def, lv: migratedLv };
+        }
+        return def;
       });
     }
     state.totalSkillLv = state.skills.reduce((sum, s) => sum + s.lv, 0);
+    state.combatLv = calculateCombatLevel();
     recalculateMaxHp();
     if (typeof saved.hp === 'number') {
       state.hp = Math.max(1, Math.min(state.maxHp, saved.hp));
@@ -1983,124 +2303,58 @@ function getTierLabel(tier) {
   return `T${tier} ${TIER_NAMES[idx]}`;
 }
 
-function getUpgradeCost(currentTier) {
-  return currentTier * 4;
+function getActiveOffenseSkillLv() {
+  if (state.combatStyle === 'Range') return getSkillLv('Range');
+  if (state.combatStyle === 'Magic') return getSkillLv('Magic');
+  return getSkillLv('Attack');
 }
 
 function getGearStats() {
   const prayerMult = state.prayerActive ? 1.25 : 1;
   const accuracyMult = state.buffs.accuracySec > 0 ? 1.25 : 1;
-  const combatMasteryMult = 1 + getMasteryPerkBonus('Combat');
+  const offenseLv = getActiveOffenseSkillLv();
+  const defenseLv = getSkillLv('Defense');
+  const offenseMastery =
+    state.combatStyle === 'Range'
+      ? getMasteryPerkBonus('Range')
+      : state.combatStyle === 'Magic'
+        ? getMasteryPerkBonus('Magic')
+        : getMasteryPerkBonus('Attack');
+
   const hitBonus = Math.round(
-    (state.gear.weaponTier * 4 + (state.gear.offhandTier - 1) * 3) *
+    (state.gear.weaponTier * 5 + (state.gear.offhandTier - 1) * 3 + offenseLv * 0.45) *
       prayerMult *
       accuracyMult *
-      combatMasteryMult
+      (1 + offenseMastery)
   );
   const defenseBonus = Math.round(
-    (state.gear.armorTier * 5 + (state.gear.offhandTier - 1) * 2) * prayerMult
+    (state.gear.armorTier * 5 + (state.gear.offhandTier - 1) * 2 + defenseLv * 0.4) * prayerMult
   );
   const xpBoostPct = (state.gear.ringTier - 1) * 10;
   return { hitBonus, defenseBonus, xpBoostPct };
 }
 
-const UPGRADE_RECIPES = {
-  weaponTier: {
-    label: 'Runic Blade',
-    skill: 'Crafting',
-    mats: (c) => [
-      ['Rune Essence', c],
-      ['Copper Ore', c]
-    ]
-  },
-  armorTier: {
-    label: 'Plate Armor',
-    skill: 'Smithing',
-    mats: (c) => [
-      ['Copper Ore', c],
-      ['Iron Ore', Math.max(0, c - 4)]
-    ]
-  },
-  offhandTier: {
-    label: 'Arcane Focus',
-    skill: 'Crafting',
-    mats: (c) => [
-      ['Rune Essence', c],
-      ['Willow Logs', Math.max(0, c - 4)]
-    ]
-  },
-  ringTier: {
-    label: 'Runic Ring',
-    skill: 'Crafting',
-    mats: (c) => [
-      ['Rune Essence', c],
-      ['Oak Logs', c]
-    ]
-  },
-  pickaxeTier: {
-    label: 'Pickaxe',
-    skill: 'Smithing',
-    mats: (c) => [
-      ['Copper Ore', c],
-      ['Oak Logs', c]
-    ]
-  },
-  hatchetTier: {
-    label: 'Hatchet',
-    skill: 'Smithing',
-    mats: (c) => [
-      ['Copper Ore', c],
-      ['Oak Logs', c]
-    ]
-  }
-};
+function equipBagItem(itemName) {
+  const spec = EQUIPPABLE_ITEMS[itemName];
+  if (!spec || (state.bag[itemName] || 0) <= 0) return;
 
-function getRecipeCostText(slot, currentTier) {
-  const recipe = UPGRADE_RECIPES[slot];
-  if (!recipe) return '';
-  const c = getUpgradeCost(currentTier);
-  const parts = recipe
-    .mats(c)
-    .filter(([, qty]) => qty > 0)
-    .map(([name, qty]) => `${qty} ${name}`);
-  return `Cost: ${parts.join(' + ')}`;
-}
-
-function upgradeGear(slot) {
-  const currentTier = state.gear[slot];
-  const recipe = UPGRADE_RECIPES[slot];
-  if (!recipe || currentTier >= 8) {
-    addChat('World', 'Already at max Tier 8!');
-    return;
-  }
-  const c = getUpgradeCost(currentTier);
-  const reqs = recipe.mats(c).filter(([, qty]) => qty > 0);
-
-  for (const [mat, qty] of reqs) {
-    if ((state.bag[mat] || 0) < qty) {
-      addChat('World', `Missing materials (${getRecipeCostText(slot, currentTier)}).`);
+  if (spec.reqSkill && spec.reqLv) {
+    const curLv = getSkillLv(spec.reqSkill);
+    if (curLv < spec.reqLv) {
+      addChat('World', `Cannot equip ${itemName}: requires ${spec.reqSkill} Lv ${spec.reqLv} (You: Lv ${curLv}).`);
+      spawnPopup(`Need ${spec.reqSkill} Lv ${spec.reqLv}`, '#f87171');
       return;
     }
   }
 
-  for (const [mat, qty] of reqs) {
-    state.bag[mat] -= qty;
-  }
+  state.gear[spec.slot] = spec.tier;
+  if (spec.slot === 'weaponTier') state.gear.weaponName = itemName;
+  if (spec.slot === 'armorTier') state.gear.armorName = itemName;
+  if (spec.slot === 'offhandTier') state.gear.offhandName = itemName;
+  if (spec.slot === 'ringTier') state.gear.ringName = itemName;
+  if (spec.slot === 'pickaxeTier') state.gear.pickaxeName = itemName;
+  if (spec.slot === 'hatchetTier') state.gear.hatchetName = itemName;
 
-  state.gear[slot] += 1;
-  recalculateMaxHp();
-  awardSkillXp(recipe.skill, 45 * currentTier);
-  addChat('World', `Upgraded ${recipe.label} to ${getTierLabel(state.gear[slot])}!`);
-  saveProgress();
-  syncHud();
-}
-
-function equipBagItem(itemName) {
-  const spec = EQUIPPABLE_ITEMS[itemName];
-  if (!spec || (state.bag[itemName] || 0) <= 0) return;
-  if (state.gear[spec.slot] < spec.tier) {
-    state.gear[spec.slot] = spec.tier;
-  }
   if (spec.style && COMBAT_STYLES.includes(spec.style)) {
     state.combatStyle = spec.style;
     updateCombatStyleButtons();
@@ -2108,7 +2362,7 @@ function equipBagItem(itemName) {
   }
   recalculateMaxHp();
   saveProgress();
-  addChat('Near', `Equipped ${itemName} (${getTierLabel(state.gear[spec.slot])}).`);
+  addChat('Near', `Equipped ${itemName} (${getTierLabel(spec.tier)}).`);
   syncHud();
 }
 
@@ -2165,9 +2419,6 @@ function runProductionRecipe(recipeId, count = 1) {
   const totalOut = rec.outQty * qtyBatches;
   const totalXp = rec.xp * qtyBatches;
   addItemToBag(rec.outItem, totalOut);
-  if (typeof rec.onCraft === 'function') {
-    rec.onCraft(qtyBatches);
-  }
   awardSkillXp(rec.skill, totalXp);
   addChat('World', `Created ${totalOut}x ${rec.outItem} (+${totalXp} ${rec.skill} XP).`);
   saveProgress();
@@ -2322,7 +2573,7 @@ function resetPlayerToSpawn() {
 
 function openBestiaryCodex() {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
-  modalTitle.textContent = 'Bestiary & Resource Codex (T1–T8)';
+  modalTitle.textContent = 'Bestiary & Gear Drop Codex (T1–T8)';
   const uniqueMobs = [];
   const seenNames = new Set();
   for (const [areaId, list] of Object.entries(AREA_MOB_ROSTER)) {
@@ -2335,20 +2586,21 @@ function openBestiaryCodex() {
   }
 
   modalBody.innerHTML = `
-    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">8-Tier Monster Bestiary (Combat Grounds Only)</div>
+    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">8-Tier Monster Bestiary (Gear & Tool Drops)</div>
     <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px;">
       ${uniqueMobs
-        .map(
-          (m) => `
+        .map((m) => {
+          const drops = [m.lootItem, ...(m.gearDrops || [])].join(', ');
+          return `
           <div style="padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;font-size:11px;">
             <div style="display:flex;justify-content:space-between;font-weight:700;color:#f8fafc;">
               <span>${m.name} (T${m.tier} • ${m.style})</span>
               <span style="color:#e5b84b;">Combat Lv ${m.reqCombatLv}+</span>
             </div>
-            <div style="color:#94a3b8;margin-top:2px;">HP: ${m.maxHp} • Drops: ${m.lootItem}${m.rareDrop ? ` + ${m.rareDrop}` : ''} & ${m.goldBase}g+</div>
+            <div style="color:#94a3b8;margin-top:2px;">HP: ${m.maxHp} • Drops: ${drops} & ${m.goldBase}g+</div>
           </div>
-        `
-        )
+        `;
+        })
         .join('')}
     </div>
     <div style="font-weight:700;color:#38b26f;font-size:12px;margin-bottom:6px;">8-Tier Skilling Nodes (Safe From Mobs)</div>
@@ -2382,7 +2634,7 @@ function openSkillInspector(skillName) {
       <div style="font-size:12px;color:#94a3b8;">Current Progress</div>
       <div style="font-weight:700;color:#e5b84b;margin-top:2px;">${skill.xp} / ${needed} XP (Total: ${skill.totalXp} XP)</div>
     </div>
-    <div style="font-weight:700;color:#f1f5f9;margin-bottom:6px;font-size:13px;">Unlocks & Mastery Perks</div>
+    <div style="font-weight:700;color:#f1f5f9;margin-bottom:6px;font-size:13px;">Unlocks & Gear Requirements</div>
     <div style="display:flex;flex-direction:column;gap:6px;">
       ${unlocks
         .map((u) => {
@@ -2411,7 +2663,7 @@ function buildSkillsView() {
 
   const summary = document.createElement('div');
   summary.style.cssText =
-    'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;font-size:12px;font-weight:700;color:#e5b84b;';
+    'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;font-size:11px;font-weight:700;color:#e5b84b;';
   skillsSummaryEl = summary;
   wrapper.appendChild(summary);
 
@@ -2470,7 +2722,7 @@ function updateSkillsViewInPlace() {
 
   const totalXp = state.skills.reduce((sum, s) => sum + s.totalXp, 0);
   if (skillsSummaryEl) {
-    skillsSummaryEl.innerHTML = `<span>Total Skill Lv: ${state.totalSkillLv}</span><span>Total XP: ${totalXp.toLocaleString()}</span>`;
+    skillsSummaryEl.innerHTML = `<span>Combat Lv: ${state.combatLv}/250</span><span>Skill Lv: ${state.totalSkillLv}</span><span>XP: ${totalXp.toLocaleString()}</span>`;
   }
 
   for (const s of state.skills) {
@@ -2491,28 +2743,12 @@ function renderItemBadge25D(itemName) {
   return `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:${ic.bg};color:${ic.fg};font-size:12px;font-weight:700;margin-right:8px;border:1px solid rgba(255,255,255,0.14);">${ic.glyph}</span>`;
 }
 
-function renderRsGearSlot(slotKey, slotTitle, itemText, statText) {
+function renderRsGearSlot(slotTitle, itemText, statText) {
   return `
-    <button data-gearslot="${slotKey}" type="button" style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #384b63;text-align:center;color:#f8fafc;">
+    <div style="padding:7px 8px;border-radius:8px;background:#16202c;border:1px solid #384b63;text-align:center;color:#f8fafc;">
       <div style="font-size:9px;letter-spacing:0.04em;text-transform:uppercase;color:#94a3b8;font-weight:700;">${slotTitle}</div>
-      <div style="font-size:12px;font-weight:700;color:#e5b84b;margin-top:2px;">${itemText}</div>
+      <div style="font-size:11px;font-weight:700;color:#e5b84b;margin-top:2px;">${itemText}</div>
       <div style="font-size:10px;color:#38b26f;margin-top:1px;">${statText}</div>
-    </button>
-  `;
-}
-
-function renderForgeCard(title, slot, currentTier) {
-  const isMax = currentTier >= 8;
-  const costText = getRecipeCostText(slot, currentTier);
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#1b2532;border:1px solid #2c3b4e;margin-top:6px;">
-      <div>
-        <div style="font-weight:700;font-size:12px;color:#f8fafc;">${title}: <span style="color:#e5b84b;">${getTierLabel(currentTier)}</span></div>
-        <div style="font-size:11px;color:#94a3b8;">${isMax ? 'Max Tier Reached' : costText}</div>
-      </div>
-      <button data-upgrade="${slot}" type="button" ${isMax ? 'disabled' : ''} style="padding:6px 10px;border:none;border-radius:7px;background:${isMax ? '#334155' : '#38b26f'};color:#071926;font-weight:700;font-size:11px;">
-        ${isMax ? 'MAX' : `Upgrade T${currentTier + 1}`}
-      </button>
     </div>
   `;
 }
@@ -2535,9 +2771,12 @@ function renderDrawerContent() {
     const eatPct = Math.round((state.autoEatThreshold || 0.6) * 100);
 
     drawerBody.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span class="sub-text">HP <strong>${state.hp}/${state.maxHp}</strong> • Combat Lv <strong>${state.combatLv}/250</strong> (${state.characterBody} • ${state.combatStyle})</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span class="sub-text">Combat Lv <strong>${state.combatLv}/250</strong> • HP <strong>${state.hp}/${state.maxHp}</strong></span>
         <span class="sub-text">Gold: <strong style="color:#e5b84b;">${state.gold}g</strong></span>
+      </div>
+      <div class="sub-text" style="margin-bottom:6px;">
+        Atk <strong>${getSkillLv('Attack')}</strong> • Def <strong>${getSkillLv('Defense')}</strong> • Rng <strong>${getSkillLv('Range')}</strong> • Mag <strong>${getSkillLv('Magic')}</strong>
       </div>
       <div class="sub-text" style="margin-bottom:8px;">Zone: <strong>${zone.name}</strong> — ${area.name} (${area.tierRange || ''})</div>
 
@@ -2551,7 +2790,7 @@ function renderDrawerContent() {
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span style="font-weight:700;font-size:12px;color:#e5b84b;">Equipment Bar (Tap Slot to Upgrade)</span>
+        <span style="font-weight:700;font-size:12px;color:#e5b84b;">Equipped Gear (Earned from Mob Drops)</span>
         <div style="display:flex;gap:4px;">
           ${COMBAT_STYLES.map(
             (st) => `
@@ -2562,12 +2801,12 @@ function renderDrawerContent() {
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px;">
-        ${renderRsGearSlot('weaponTier', 'Weapon', `${getTierLabel(state.gear.weaponTier)} Blade`, `+${hitBonus} Hit`)}
-        ${renderRsGearSlot('armorTier', 'Armor', `${getTierLabel(state.gear.armorTier)} Plate`, `+${defenseBonus} Def`)}
-        ${renderRsGearSlot('offhandTier', 'Off-Hand', `${getTierLabel(state.gear.offhandTier)} Focus`, `+${(state.gear.offhandTier - 1) * 3} Style`)}
-        ${renderRsGearSlot('ringTier', 'Ring', `${getTierLabel(state.gear.ringTier)} Ring`, `+${xpBoostPct}% XP`)}
-        ${renderRsGearSlot('pickaxeTier', 'Pickaxe', `${getTierLabel(state.gear.pickaxeTier)} Pick`, `${pickYield}x Ore`)}
-        ${renderRsGearSlot('hatchetTier', 'Hatchet', `${getTierLabel(state.gear.hatchetTier)} Axe`, `${axeYield}x Logs`)}
+        ${renderRsGearSlot('Weapon', `${state.gear.weaponName || getTierLabel(state.gear.weaponTier)} (T${state.gear.weaponTier})`, `+${hitBonus} Hit`)}
+        ${renderRsGearSlot('Armor', `${state.gear.armorName || getTierLabel(state.gear.armorTier)} (T${state.gear.armorTier})`, `+${defenseBonus} Def`)}
+        ${renderRsGearSlot('Off-Hand', `${state.gear.offhandName || getTierLabel(state.gear.offhandTier)} (T${state.gear.offhandTier})`, `+${(state.gear.offhandTier - 1) * 3} Style`)}
+        ${renderRsGearSlot('Ring', `${state.gear.ringName || getTierLabel(state.gear.ringTier)} (T${state.gear.ringTier})`, `+${xpBoostPct}% XP`)}
+        ${renderRsGearSlot('Pickaxe', `${state.gear.pickaxeName || getTierLabel(state.gear.pickaxeTier)} (T${state.gear.pickaxeTier})`, `${pickYield}x Ore`)}
+        ${renderRsGearSlot('Hatchet', `${state.gear.hatchetName || getTierLabel(state.gear.hatchetTier)} (T${state.gear.hatchetTier})`, `${axeYield}x Logs`)}
       </div>
 
       <div style="display:flex;gap:4px;margin-bottom:8px;">
@@ -2582,7 +2821,7 @@ function renderDrawerContent() {
         <strong>Slayer Task (Streak ${state.slayerStreak}):</strong> ${state.slayerTask.kills}/${state.slayerTask.targetCount} ${state.slayerTask.label} • Reward: +${state.slayerTask.bonusXp} Slayer XP, +${state.slayerTask.bonusGold}g, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}
       </div>
 
-      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:8px;">Smithing, Fletching, Cooking & Brewing (T1–T8)</div>
+      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:8px;">Smithing, Fletching, Cooking & Brewing</div>
       ${PRODUCTION_RECIPES.map((rec) => {
         const ok1 = rec.canCraft(state.bag, 1);
         const ok5 = rec.canCraft(state.bag, 5);
@@ -2605,14 +2844,6 @@ function renderDrawerContent() {
           </div>
         `;
       }).join('')}
-
-      <div style="font-weight:700;font-size:12px;color:#e5b84b;margin-top:10px;">Smithing & Runic Forge (T1–T8)</div>
-      ${renderForgeCard('Runic Blade', 'weaponTier', state.gear.weaponTier)}
-      ${renderForgeCard('Plate Armor', 'armorTier', state.gear.armorTier)}
-      ${renderForgeCard('Arcane Focus', 'offhandTier', state.gear.offhandTier)}
-      ${renderForgeCard('Runic Ring', 'ringTier', state.gear.ringTier)}
-      ${renderForgeCard('Pickaxe', 'pickaxeTier', state.gear.pickaxeTier)}
-      ${renderForgeCard('Hatchet', 'hatchetTier', state.gear.hatchetTier)}
     `;
 
     document.getElementById('toggle-autoeat-btn')?.addEventListener('click', () => {
@@ -2639,17 +2870,11 @@ function renderDrawerContent() {
       });
     });
 
-    drawerBody.querySelectorAll('[data-gearslot]').forEach((btn) => {
-      btn.addEventListener('click', () => upgradeGear(btn.dataset.gearslot));
-    });
     drawerBody.querySelectorAll('[data-savepreset]').forEach((btn) => {
       btn.addEventListener('click', () => savePreset(btn.dataset.savepreset));
     });
     drawerBody.querySelectorAll('[data-loadpreset]').forEach((btn) => {
       btn.addEventListener('click', () => loadPreset(btn.dataset.loadpreset));
-    });
-    drawerBody.querySelectorAll('[data-upgrade]').forEach((btn) => {
-      btn.addEventListener('click', () => upgradeGear(btn.dataset.upgrade));
     });
     drawerBody.querySelectorAll('[data-craft]').forEach((btn) => {
       btn.addEventListener('click', () =>
@@ -2694,7 +2919,20 @@ function renderDrawerContent() {
                   actionBtn = `<button data-eat="${item}" type="button" style="margin-left:8px;padding:3px 8px;border:none;border-radius:6px;background:#38b26f;color:#071926;font-weight:700;font-size:11px;">Eat (+${healVal} HP)</button>`;
                 } else if (eqSpec) {
                   const shardGain = Math.max(1, eqSpec.tier * 2);
-                  actionBtn = `<div style="display:flex;gap:4px;"><button data-equip="${item}" type="button" style="padding:3px 8px;border:none;border-radius:6px;background:#e5b84b;color:#0f172a;font-weight:700;font-size:11px;">Equip T${eqSpec.tier}</button><button data-salvage="${item}" type="button" style="padding:3px 7px;border:1px solid #818cf8;border-radius:6px;background:#1e1b4b;color:#c7d2fe;font-weight:700;font-size:10px;">Salvage (+${shardGain}❖)</button></div>`;
+                  const isEquipped =
+                    state.gear.weaponName === item ||
+                    state.gear.armorName === item ||
+                    state.gear.offhandName === item ||
+                    state.gear.ringName === item ||
+                    state.gear.pickaxeName === item ||
+                    state.gear.hatchetName === item;
+                  const reqOk = !eqSpec.reqSkill || getSkillLv(eqSpec.reqSkill) >= (eqSpec.reqLv || 1);
+                  const eqLabel = isEquipped
+                    ? 'Equipped'
+                    : reqOk
+                      ? `Equip T${eqSpec.tier}`
+                      : `Lv${eqSpec.reqLv} ${eqSpec.reqSkill.slice(0, 3)}`;
+                  actionBtn = `<div style="display:flex;gap:4px;"><button data-equip="${item}" type="button" style="padding:3px 8px;border:none;border-radius:6px;background:${isEquipped ? '#38b26f' : reqOk ? '#e5b84b' : '#334155'};color:${isEquipped || reqOk ? '#0f172a' : '#94a3b8'};font-weight:700;font-size:11px;">${eqLabel}</button><button data-salvage="${item}" type="button" style="padding:3px 7px;border:1px solid #818cf8;border-radius:6px;background:#1e1b4b;color:#c7d2fe;font-weight:700;font-size:10px;">Salvage (+${shardGain}❖)</button></div>`;
                 }
                 return `<div class="sub-text" style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;"><span style="display:flex;align-items:center;">${renderItemBadge25D(item)}<strong>${item}</strong>: ${qty}</span>${actionBtn}</div>`;
               })
@@ -2822,8 +3060,8 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v39 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
-      <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Ammo-Free Range & Magic • Auto-Save Active</p>
+      <p class="sub-text">IdleMMO v40 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">Combat Lv = Attack + Defense + Range + Magic (Cap 250) • Loot-Only Gear Tiers (T1–T8)</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & Drop Codex</button>
         <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
@@ -2957,11 +3195,24 @@ function syncHud() {
     }
   }
 
-  const needed = state.combatLv * 100;
-  const pct = Math.min(100, Math.round((state.combatXp / needed) * 100));
+  // Bottom bar tracks the active Combat Skill (Attack, Defense, Range, or Magic)
+  const trackedSkillName =
+    state.combatStyle === 'Range'
+      ? 'Range'
+      : state.combatStyle === 'Magic'
+        ? 'Magic'
+        : state.combatXpFocus === 'Defense'
+          ? 'Defense'
+          : 'Attack';
+  const trackedSkill = state.skills.find((s) => s.name === trackedSkillName) || state.skills[0];
+  const needed = trackedSkill.lv * 100;
+  const pct =
+    trackedSkill.lv >= trackedSkill.maxLv
+      ? 100
+      : Math.min(100, Math.round((trackedSkill.xp / needed) * 100));
   if (xpFill) xpFill.style.width = `${pct}%`;
   if (xpText) {
-    xpText.textContent = `Combat Lv ${state.combatLv} • HP ${state.hp}/${state.maxHp} • Skill Lv ${state.totalSkillLv}`;
+    xpText.textContent = `Combat Lv ${state.combatLv} (${trackedSkillName} ${trackedSkill.lv}) • HP ${state.hp}/${state.maxHp}`;
   }
 
   if (state.activeTab && drawer && !drawer.classList.contains('hidden')) {
@@ -3061,7 +3312,7 @@ function drawTree25D(ctx, x, y, scale = 1, node = null, isTarget = false) {
       ctx,
       0,
       -34,
-      reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv}`,
+      reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv} / T${node.reqToolTier}`,
       reqOk ? '#f8fafc' : '#fca5a5'
     );
   }
@@ -3121,7 +3372,7 @@ function drawRock25D(ctx, x, y, node = null, isTarget = false) {
       ctx,
       0,
       -17,
-      reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv}`,
+      reqOk ? `T${node.tier} • ${nState.chargesLeft}` : `Lv${node.reqSkillLv} / T${node.reqToolTier}`,
       reqOk ? '#f8fafc' : '#fca5a5'
     );
   }
@@ -4221,159 +4472,166 @@ setInterval(() => {
     }
   }
 
-  if (!state.running && state.hp < state.maxHp) {
-    state.hp = Math.min(state.maxHp, state.hp + 4);
+  const { area } = getCurrentArea();
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+  const isCombat = isCombatModeActive();
+
+  if (area.safe && state.hp < state.maxHp) {
+    state.hp = Math.min(state.maxHp, state.hp + 8);
   }
 
-  if (state.running) {
-    const { area } = getCurrentArea();
-    const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
-    const isGathering =
-      state.actionName === 'Mining' ||
-      state.actionName === 'Woodcutting' ||
-      state.actionName === 'Fishing';
+  if (state.running && !area.safe && !isSkillingOnly && isCombat) {
+    if (state.prayerActive) {
+      if ((state.bag['Rune Essence'] || 0) > 0) {
+        state.bag['Rune Essence'] -= 1;
+      } else {
+        state.prayerActive = false;
+        updateAbilityButtons();
+        addChat('Near', 'Out of Rune Essence! Runic Prayer turned off.');
+      }
+    }
 
-    const mob = isSkillingOnly ? null : getActiveMob();
-    if (!isGathering && !isSkillingOnly && mob && mob.respawnSec <= 0) {
+    const mob = getActiveMob();
+    if (mob && mob.respawnSec <= 0) {
       if (state.combatLv < (mob.reqCombatLv || 1)) {
         state.running = false;
         state.actionName = null;
-        addChat('World', `${mob.name} requires Combat Lv ${mob.reqCombatLv}.`);
+        addChat('World', `${mob.name} requires Combat Lv ${mob.reqCombatLv} (You: Lv ${state.combatLv}).`);
+        saveProgress();
         syncHud();
         return;
       }
 
-      if (state.prayerActive) {
-        if ((state.bag['Rune Essence'] || 0) > 0) {
-          state.bag['Rune Essence'] -= 1;
-        } else {
-          state.prayerActive = false;
+      if (state.autoCounterStyle && mob.style) {
+        const counter = getCounterStyleFor(mob.style);
+        if (state.combatStyle !== counter) {
+          state.combatStyle = counter;
+          updateCombatStyleButtons();
           updateAbilityButtons();
-          addChat('Near', 'Out of Rune Essence — Runic Prayer faded.');
         }
       }
 
       if (!isNextToMob(mob)) {
-        walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+        if (!state.player.moving) {
+          walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+        }
       } else {
-        tryAutoConsumeConsumables('combat');
         const { hitBonus, defenseBonus } = getGearStats();
-        const baseDmg = 8 + hitBonus + Math.floor(state.combatLv * 0.45);
-
-        let styleBonus = 1;
+        let styleMult = 1;
         if (
           (state.combatStyle === 'Melee' && mob.style === 'Range') ||
           (state.combatStyle === 'Range' && mob.style === 'Magic') ||
           (state.combatStyle === 'Magic' && mob.style === 'Melee')
         ) {
-          styleBonus = 1.2;
+          styleMult = 1.25;
         }
-
-        const isCrit = Math.random() < 0.16;
-        const critMult = isCrit ? 1.5 : 1;
-        const dmg = Math.round(baseDmg * styleBonus * critMult);
-
-        if (state.combatStyle === 'Magic') {
-          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#c084fc');
-        } else if (state.combatStyle === 'Range') {
-          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#4ade80');
-        }
-
-        mob.hp = Math.max(0, mob.hp - dmg);
-        const weaponTier = state.gear.weaponTier;
-        const combatXpGain = 24 + (weaponTier - 1) * 14 + (isCrit ? 8 : 0);
-        state.combatXp += combatXpGain;
-        awardSkillXp('Combat', combatXpGain);
-
-        if (state.combatStyle === 'Magic') {
-          awardSkillXp('Magic', isCrit ? 24 : 18);
-        } else if (state.combatStyle === 'Range') {
-          awardSkillXp('Range', isCrit ? 24 : 18);
-        }
-
-        if (state.actionName === 'Bounty Hunt') {
-          awardSkillXp('Slayer', 15 + (weaponTier - 1) * 8);
-        }
-
-        const hitColor = isCrit
-          ? '#fde047'
-          : state.combatStyle === 'Magic'
-            ? '#c084fc'
-            : state.combatStyle === 'Range'
-              ? '#86efac'
-              : '#f87171';
-        spawnPopup(
-          `${isCrit ? 'CRIT ' : ''}-${dmg} (${state.combatStyle})`,
-          hitColor,
-          mob.x,
-          mob.y - 34
+        const playerHit = Math.round(
+          (14 + hitBonus + Math.floor(Math.random() * 14)) * styleMult
         );
+        mob.hp = Math.max(0, mob.hp - playerHit);
+        spawnPopup(`-${playerHit}`, '#ef4444', mob.x, mob.y - 34);
 
-        if (mob.hp > 0) {
-          mob.attackCount = (mob.attackCount || 0) + 1;
-          if (mob.isBoss && mob.attackCount % 3 === 0 && !state.bossTelegraph) {
-            const slamDmg = Math.max(12, Math.round((mob.atk || 18) * 2.1));
-            state.bossTelegraph = {
-              mobId: mob.id,
-              x: state.player.x,
-              y: state.player.y,
-              radius: 46,
-              timeLeftMs: 1500,
-              totalMs: 1500,
-              damage: slamDmg
-            };
-            addChat('Near', `${mob.name} is charging a Slam! Double-tap away!`);
-          } else {
-            const mobHit = Math.max(
-              1,
-              Math.round((mob.atk || 6) - Math.floor(defenseBonus * 0.4))
-            );
-            state.hp = Math.max(0, state.hp - mobHit);
-            spawnPopup(`-${mobHit} HP`, '#ef4444');
-            tryAutoConsumeConsumables('combat');
-          }
+        if (state.combatStyle === 'Range') {
+          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#4ade80');
+        } else if (state.combatStyle === 'Magic') {
+          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#c084fc');
+        }
 
-          if (state.hp <= 0) {
-            state.running = false;
-            state.actionName = null;
-            state.slayerStreak = 0;
-            state.bossTelegraph = null;
-            state.zoneId = 'sunveil_crossing';
-            state.areaId = 'sunveil_town';
-            state.hp = state.maxHp;
-            syncMobsForArea(state.areaId);
-            resetPlayerToSpawn();
-            addChat('World', 'Knocked out! Recovered back in Sunveil Town.');
-          }
-        } else {
+        mob.attackCount = (mob.attackCount || 0) + 1;
+        if (mob.isBoss && mob.attackCount % 4 === 0 && !state.bossTelegraph) {
+          state.bossTelegraph = {
+            x: state.player.x,
+            y: state.player.y,
+            radius: 56,
+            timeLeftMs: 2200,
+            totalMs: 2200,
+            damage: Math.round(mob.atk * 2.1)
+          };
+          addChat('Near', `${mob.name} winds up a Slam! Tap away to dodge.`);
+        }
+
+        const rawMobHit = Math.max(2, mob.atk - Math.floor(defenseBonus * 0.45));
+        const mobHit = state.prayerActive ? Math.max(1, Math.floor(rawMobHit * 0.75)) : rawMobHit;
+        state.hp = Math.max(0, state.hp - mobHit);
+        tryAutoConsumeConsumables('combat');
+
+        if (state.hp === 0) {
+          state.running = false;
+          state.actionName = null;
+          state.prayerActive = false;
           state.bossTelegraph = null;
-          const mobTier = mob.tier || 1;
-          const specialMult = mob.isBoss ? 1.65 : mob.isRare ? 1.45 : 1;
-          const goldDrop = Math.round(
-            ((mob.goldBase || 8) + weaponTier * 4 + mobTier * 3) * specialMult
-          );
-          const dropItem = mob.lootItem || 'Rune Essence';
-          const dropQty =
-            (1 + Math.floor(weaponTier / 3)) * (mob.isBoss ? 2 : mob.isRare ? 2 : 1);
+          updateAbilityButtons();
+          state.zoneId = 'sunveil_crossing';
+          state.areaId = 'sunveil_town';
+          state.hp = Math.round(state.maxHp * 0.5);
+          syncMobsForArea(state.areaId);
+          resetPlayerToSpawn();
+          addChat('World', 'Defeated! Returned safely to Sunveil Town.');
+          saveProgress();
+          syncHud();
+          return;
+        }
+
+        if (mob.hp === 0) {
+          const rareMult = mob.isRare ? 2 : 1;
+          const goldDrop = (mob.goldBase + Math.floor(Math.random() * 14)) * rareMult;
+          const combatXpGain = (34 + (mob.tier || 1) * 14) * rareMult;
           state.gold += goldDrop;
-          addGroundLoot(area.id, dropItem, dropQty, mob.x, mob.y);
+          addGroundLoot(area.id, mob.lootItem, rareMult, mob.x, mob.y);
 
-          if (mob.isRare) {
-            addGroundLoot(area.id, 'Upgrade Shard', 2, mob.x - 10, mob.y);
-            addChat('Near', `Rare Elite bonus: +2 Upgrade Shards!`);
+          // Higher-level mobs drop higher-tier Weapons, Armor, Pickaxes & Hatchets
+          if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0) {
+            const dropChance = mob.isBoss ? 0.48 : mob.isRare ? 0.34 : 0.22;
+            if (Math.random() <= dropChance) {
+              const gearDrop =
+                mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
+              addGroundLoot(area.id, gearDrop, 1, mob.x, mob.y);
+              spawnPopup(`GEAR DROP: ${gearDrop}!`, '#fde047', mob.x, mob.y - 54);
+              addChat('World', `${mob.name} dropped ${gearDrop}!`);
+            }
           }
 
-          if (mob.rareDrop) {
-            addGroundLoot(area.id, mob.rareDrop, 1, mob.x + 12, mob.y);
-            addChat('Near', `Boss Rare Drop: 1x ${mob.rareDrop}!`);
+          if (mob.rareDrop && Math.random() < (mob.isBoss ? 0.35 : 0.12)) {
+            addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
+            spawnPopup(`RARE: ${mob.rareDrop}!`, '#e879f9', mob.x, mob.y - 68);
+            addChat('World', `RARE DROP! ${mob.name} dropped ${mob.rareDrop}!`);
           }
 
-          mob.respawnSec = mob.isBoss ? 5 : 3;
-          spawnPopup(`+${goldDrop}g • +${dropQty} ${dropItem}`, '#e5b84b');
-          addChat('Near', `Defeated ${mob.name}! Loot: ${goldDrop}g & ${dropQty}x ${dropItem}.`);
+          spawnPopup(`+${goldDrop}g • +1 ${mob.lootItem}`, '#facc15', mob.x, mob.y - 38);
+          addChat('Near', `${mob.name} defeated! +${goldDrop}g & ${rareMult}x ${mob.lootItem}.`);
+          awardCombatStyleXp(combatXpGain);
 
+          if (state.slayerTask && state.slayerTask.areaId === area.id) {
+            state.slayerTask.kills += 1;
+            if (state.slayerTask.kills >= state.slayerTask.targetCount) {
+              state.slayerStreak += 1;
+              const streakBonusGold =
+                state.slayerTask.bonusGold +
+                state.slayerStreak * 15 * (getSkillLv('Slayer') >= 120 ? 2 : 1);
+              state.gold += streakBonusGold;
+              addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
+              awardSkillXp('Slayer', state.slayerTask.bonusXp);
+              spawnPopup(
+                `SLAYER COMPLETE! +${streakBonusGold}g`,
+                '#fde047',
+                state.player.x,
+                state.player.y - 52
+              );
+              addChat(
+                'World',
+                `Slayer Streak ${state.slayerStreak}! +${state.slayerTask.bonusXp} Slayer XP, +${streakBonusGold}g & ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
+              );
+              assignNextSlayerTask();
+            }
+          }
+
+          if (state.actionName === 'Bounty Hunt') {
+            awardSkillXp('Slayer', 26);
+          }
+
+          mob.respawnSec = mob.isBoss ? 12 : 6;
           const nextAlive = state.areaMobs.find(
-            (m) => m.id !== mob.id && m.respawnSec <= 0 && state.combatLv >= (m.reqCombatLv || 1)
+            (m) => m.respawnSec <= 0 && state.combatLv >= (m.reqCombatLv || 1)
           );
           if (nextAlive) {
             state.targetMobId = nextAlive.id;
@@ -4381,54 +4639,27 @@ setInterval(() => {
               walkNextTo(nextAlive, Math.max(28, getCombatRadius() - 20));
             }
           }
-
-          if (state.actionName === 'Bounty Hunt') {
-            state.slayerTask.kills += 1;
-            if (state.slayerTask.kills >= state.slayerTask.targetCount) {
-              state.slayerStreak += 1;
-              const streakBonusGold = state.slayerStreak * 15;
-              const c = state.slayerTask;
-              state.gold += c.bonusGold + streakBonusGold;
-              addItemToBag(c.bonusItem, c.bonusQty);
-              awardSkillXp('Slayer', c.bonusXp);
-              addChat(
-                'World',
-                `Slayer Streak x${state.slayerStreak}! Payout: +${c.bonusXp} Slayer XP, +${c.bonusGold + streakBonusGold}g, ${c.bonusQty}x ${c.bonusItem}.`
-              );
-              assignNextSlayerTask();
-            }
-          }
-        }
-
-        if (state.combatXp >= state.combatLv * 100 && state.combatLv < 250) {
-          state.combatXp -= state.combatLv * 100;
-          state.combatLv += 1;
-          recalculateMaxHp();
-          state.hp = state.maxHp;
-          addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
         }
       }
-    } else if (!isGathering && !isSkillingOnly && mob && mob.respawnSec > 0) {
-      spawnPopup(`Next mob in ${mob.respawnSec}s...`, '#94a3b8');
     }
-
-    saveProgress();
-    syncHud();
   }
+
+  saveProgress();
+  syncHud();
 }, 1000);
 
-let lastFrameMs = performance.now();
-let lastHudTickMs = 0;
+let lastFrameTime = performance.now();
 
-function loop(nowMs) {
-  const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+function stepFrame(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastFrameTime) / 1000);
   const dtMs = dt * 1000;
-  lastFrameMs = nowMs;
+  lastFrameTime = nowMs;
 
   if (state.player.moving) {
     const dx = state.player.targetX - state.player.x;
     const dy = state.player.targetY - state.player.y;
     const dist = Math.hypot(dx, dy);
+
     if (dist <= 3) {
       state.player.x = state.player.targetX;
       state.player.y = state.player.targetY;
@@ -4443,17 +4674,10 @@ function loop(nowMs) {
 
   stepMap1Gather(dtMs);
   stepBossTelegraph(dtMs);
-
-  if (nowMs - lastHudTickMs >= 200) {
-    lastHudTickMs = nowMs;
-    syncHud();
-  }
-
   drawField(nowMs);
-  requestAnimationFrame(loop);
+  requestAnimationFrame(stepFrame);
 }
 
-recalculateMaxHp();
-syncHud();
 openStartCharacterSetupIfNeeded();
-requestAnimationFrame(loop);
+syncHud();
+requestAnimationFrame(stepFrame);

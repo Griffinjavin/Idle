@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>IdleMMO — 2.5D Mobile</title>
+    <title>IdleMMO — Sunveil Crossing (v40)</title>
     <style>
       :root {
-        --bg: #0b1118;
+        --bg: #0c121a;
         --panel: #131c27;
         --panel-2: #1b2636;
         --border: #2c3b4e;
@@ -34,7 +34,6 @@
         background: var(--bg);
         color: var(--text);
         font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-        touch-action: manipulation;
       }
 
       #app {
@@ -42,34 +41,28 @@
         flex-direction: column;
         width: 100%;
         height: 100dvh;
-        overflow: hidden;
       }
 
-      /* Top Chat Box (18% height) */
-      #chat-panel {
-        height: 18dvh;
-        min-height: 112px;
-        max-height: 150px;
-        background: rgba(13, 20, 29, 0.96);
+      /* Top Chat Box */
+      #chat-shell {
+        background: var(--panel);
         border-bottom: 1px solid var(--border);
-        display: flex;
-        flex-direction: column;
         padding: 6px 8px;
-        gap: 4px;
-        z-index: 20;
+        flex-shrink: 0;
+        z-index: 25;
       }
 
       #chat-feed {
-        flex: 1;
+        height: 54px;
         overflow-y: auto;
-        font-size: 12px;
-        line-height: 1.3;
-        padding-right: 4px;
+        font-size: 11px;
+        line-height: 1.35;
+        color: #e2e8f0;
+        margin-bottom: 5px;
       }
 
       .chat-line {
         margin-bottom: 2px;
-        word-break: break-word;
       }
 
       .tag-world {
@@ -79,34 +72,38 @@
 
       #chat-controls {
         display: flex;
-        gap: 6px;
-        height: 28px;
+        gap: 5px;
       }
 
-      #chat-channel,
-      #chat-input,
-      #chat-send-btn {
+      #chat-channel {
         background: var(--panel-2);
         color: var(--text);
         border: 1px solid var(--border);
         border-radius: 6px;
-        font-size: 12px;
-      }
-
-      #chat-channel {
-        padding: 0 6px;
+        padding: 4px 6px;
+        font-size: 11px;
+        font-weight: 700;
       }
 
       #chat-input {
         flex: 1;
-        padding: 0 8px;
         min-width: 0;
+        background: #0f172a;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 5px 8px;
+        font-size: 12px;
       }
 
       #chat-send-btn {
+        background: var(--gold);
+        color: #0f172a;
+        border: none;
+        border-radius: 6px;
         padding: 0 10px;
+        font-size: 11px;
         font-weight: 700;
-        color: var(--gold);
       }
 
       /* 2.5D World Stage */
@@ -115,101 +112,105 @@
         flex: 1;
         min-height: 0;
         overflow: hidden;
-        background: #101922;
       }
 
       #field-canvas {
         display: block;
         width: 100%;
         height: 100%;
-        touch-action: none;
       }
 
-      #hud-overlay {
+      #area-hud {
         position: absolute;
-        top: 8px;
+        top: 18px;
         left: 8px;
-        right: 8px;
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        pointer-events: none;
-        gap: 8px;
-      }
-
-      .hud-left-col {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        max-width: 52%;
-      }
-
-      .hud-pill {
+        max-width: 48vw;
         background: rgba(15, 23, 42, 0.86);
         border: 1px solid var(--border);
         border-radius: 8px;
-        padding: 5px 8px;
-        font-size: 11px;
-        line-height: 1.25;
-      }
-
-      .hud-pill strong {
-        color: var(--gold);
-      }
-
-      /* Floating Action Controls */
-      #floating-actions {
-        position: absolute;
-        left: 8px;
-        right: 8px;
-        bottom: 62px;
-        display: flex;
-        gap: 6px;
+        padding: 6px 9px;
+        pointer-events: none;
         z-index: 15;
       }
 
-      .action-btn {
-        flex: 1;
+      #area-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--gold);
+      }
+
+      #players-here,
+      #active-status {
+        font-size: 10px;
+        color: #cbd5e1;
+        margin-top: 2px;
+      }
+
+      #pinned-recipe-pill {
+        margin-top: 4px;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(229, 184, 75, 0.16);
+        border: 1px solid rgba(229, 184, 75, 0.45);
+        color: #fde68a;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      /* Bottom Field Action Controls & XP Bar */
+      #stage-footer {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        z-index: 18;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      #action-row {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr 1fr;
+        gap: 6px;
+      }
+
+      .stage-btn {
         height: 36px;
-        border: 1px solid var(--border);
         border-radius: 8px;
-        background: rgba(20, 30, 43, 0.92);
+        border: 1px solid var(--border);
+        background: rgba(27, 38, 54, 0.94);
         color: var(--text);
         font-size: 12px;
         font-weight: 700;
       }
 
-      .action-btn.primary {
+      #primary-action-btn {
         background: var(--green);
-        color: #071926;
         border-color: #4ade80;
+        color: #061812;
       }
 
-      .action-btn.bounty {
-        background: #3b2d14;
-        color: var(--gold);
-        border-color: #a17c2a;
+      #primary-action-btn:disabled {
+        background: #233042;
+        border-color: var(--border);
+        color: var(--muted);
       }
 
-      /* XP Bar */
-      #xp-wrap {
-        position: absolute;
-        left: 8px;
-        right: 8px;
-        bottom: 42px;
-        height: 14px;
-        background: rgba(11, 17, 24, 0.9);
-        border: 1px solid var(--border);
+      #xp-bar-wrap {
+        position: relative;
+        height: 18px;
         border-radius: 999px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid var(--border);
         overflow: hidden;
-        z-index: 15;
       }
 
       #xp-fill {
         height: 100%;
         width: 0%;
         background: linear-gradient(90deg, #2563eb, #38b26f);
-        transition: width 0.2s ease;
+        transition: width 0.25s ease;
       }
 
       #xp-text {
@@ -220,116 +221,53 @@
         justify-content: center;
         font-size: 10px;
         font-weight: 700;
+        color: #f8fafc;
         text-shadow: 0 1px 2px #000;
-      }
-
-      /* Bottom Tab Bar */
-      #bottom-nav {
-        height: 38px;
-        background: var(--panel);
-        border-top: 1px solid var(--border);
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        z-index: 25;
-      }
-
-      .nav-tab {
-        border: none;
-        background: transparent;
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 700;
-        border-right: 1px solid rgba(44, 59, 78, 0.45);
-      }
-
-      .nav-tab:last-child {
-        border-right: none;
-      }
-
-      .nav-tab.active {
-        color: var(--gold);
-        background: rgba(229, 184, 75, 0.1);
       }
 
       /* Slide-up Tab Drawer */
       #tab-drawer {
         position: absolute;
-        left: 6px;
-        right: 6px;
-        bottom: 42px;
-        max-height: 46dvh;
-        background: rgba(17, 25, 36, 0.97);
+        left: 8px;
+        right: 8px;
+        bottom: 72px;
+        max-height: 54dvh;
+        background: rgba(19, 28, 39, 0.97);
         border: 1px solid var(--border);
         border-radius: 10px;
-        padding: 10px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
         z-index: 30;
-        overflow: hidden;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
       }
 
-      #tab-drawer.hidden,
-      #modal-backdrop.hidden,
-      .hidden {
-        display: none !important;
-      }
-
-      .drawer-header {
+      #drawer-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        padding: 8px 10px;
         border-bottom: 1px solid var(--border);
-        padding-bottom: 6px;
+        flex-shrink: 0;
       }
 
-      .drawer-title {
+      #drawer-title {
         font-size: 13px;
         font-weight: 700;
         color: var(--gold);
       }
 
-      .close-btn {
+      #close-drawer-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
         background: var(--panel-2);
         color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 2px 8px;
-        font-size: 12px;
+        font-weight: 700;
       }
 
       #drawer-body {
-        overflow-y: auto;
-        font-size: 12px;
-        line-height: 1.4;
-      }
-
-      /* Travel / Skill Modal */
-      #modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(5, 9, 14, 0.78);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 12px;
-        z-index: 40;
-      }
-
-      #modal-card {
-        width: 100%;
-        max-width: 420px;
-        max-height: 78dvh;
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      #modal-body {
+        padding: 10px;
         overflow-y: auto;
         font-size: 12px;
       }
@@ -337,16 +275,98 @@
       .sub-text {
         color: var(--muted);
         font-size: 11px;
+        line-height: 1.4;
+      }
+
+      /* Modal */
+      #modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        z-index: 50;
+      }
+
+      #modal-card {
+        width: 100%;
+        max-width: 420px;
+        max-height: 80dvh;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      #modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      #modal-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--gold);
+      }
+
+      #close-modal-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--text);
+        font-weight: 700;
+      }
+
+      #modal-body {
+        padding: 12px;
+        overflow-y: auto;
+        font-size: 12px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Bottom Nav Bar */
+      #bottom-nav {
+        height: 42px;
+        background: var(--panel);
+        border-top: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        flex-shrink: 0;
+        z-index: 25;
+      }
+
+      .nav-tab {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .nav-tab.active {
+        color: var(--gold);
+        background: rgba(229, 184, 75, 0.12);
       }
     </style>
   </head>
   <body>
     <div id="app">
-      <!-- Top Chat Panel -->
-      <header id="chat-panel">
+      <header id="chat-shell">
         <div id="chat-feed">
           <div class="chat-line">
-            <span class="tag-world">[World]</span> Welcome to Sunveil Crossing (v40). Combat Lv scales from Attack, Defense, Range & Magic (Cap 250)!
+            <span class="tag-world">[World]</span> Welcome to Sunveil Crossing (v40). Combat Lv scales from Attack, Defense, Range &amp; Magic (Cap 250)!
           </div>
         </div>
         <div id="chat-controls">
@@ -354,57 +374,42 @@
             <option value="world">World</option>
             <option value="near">Near</option>
           </select>
-          <input
-            id="chat-input"
-            type="text"
-            placeholder="Say something to World or Near..."
-            maxlength="120"
-          />
+          <input id="chat-input" type="text" placeholder="Say something to World or Near..." />
           <button id="chat-send-btn" type="button">Send</button>
         </div>
       </header>
 
-      <!-- Main 2.5D Field -->
       <main id="world-stage">
         <canvas id="field-canvas"></canvas>
 
-        <div id="hud-overlay">
-          <div class="hud-left-col">
-            <div class="hud-pill">
-              <strong id="area-label">Sunveil Town</strong>
-              <div id="players-here" class="sub-text">Players here: 4</div>
-              <div id="active-status" class="sub-text">Safe • Idle</div>
-            </div>
-            <div id="pinned-recipe-pill" class="hud-pill hidden" style="color:#bae6fd;"></div>
-          </div>
+        <div id="area-hud">
+          <div id="area-label">Sunveil Town (Safe Hub)</div>
+          <div id="players-here">Players here: 4 • Safe Skilling</div>
+          <div id="active-status">Safe • Tap Town Buildings • HP 100/100</div>
+          <div id="pinned-recipe-pill" class="hidden"></div>
         </div>
 
-        <!-- Slide-up Drawer -->
         <section id="tab-drawer" class="hidden">
-          <div class="drawer-header">
-            <span id="drawer-title" class="drawer-title">Home</span>
-            <button id="close-drawer-btn" class="close-btn" type="button">✕</button>
+          <div id="drawer-header">
+            <span id="drawer-title">Skills</span>
+            <button id="close-drawer-btn" type="button">✕</button>
           </div>
           <div id="drawer-body"></div>
         </section>
 
-        <!-- Floating Action Buttons -->
-        <div id="floating-actions">
-          <button id="open-map-btn" class="action-btn" type="button">Map</button>
-          <button id="primary-action-btn" class="action-btn primary" type="button" disabled>
-            Safe in Town
-          </button>
-          <button id="open-bounty-btn" class="action-btn bounty" type="button">Bounty</button>
-        </div>
-
-        <!-- Bottom XP Bar -->
-        <div id="xp-wrap">
-          <div id="xp-fill"></div>
-          <div id="xp-text">Combat Lv 1 • HP 100/100 • Skill Lv 14</div>
+        <div id="stage-footer">
+          <div id="action-row">
+            <button id="open-map-btn" class="stage-btn" type="button">World Map</button>
+            <button id="primary-action-btn" class="stage-btn" type="button" disabled>Safe in Town</button>
+            <button id="open-bounty-btn" class="stage-btn" type="button">Slayer Task</button>
+          </div>
+          <div id="xp-bar-wrap">
+            <div id="xp-fill"></div>
+            <div id="xp-text">Combat Lv 1 (Attack 1) • HP 100/100</div>
+          </div>
         </div>
       </main>
 
-      <!-- Bottom Navigation -->
       <nav id="bottom-nav">
         <button class="nav-tab" data-tab="home" type="button">Home</button>
         <button class="nav-tab" data-tab="skills" type="button">Skills</button>
@@ -414,12 +419,11 @@
       </nav>
     </div>
 
-    <!-- Modal -->
     <div id="modal-backdrop" class="hidden">
       <div id="modal-card">
-        <div class="drawer-header">
-          <span id="modal-title" class="drawer-title">World Map</span>
-          <button id="close-modal-btn" class="close-btn" type="button">✕</button>
+        <div id="modal-header">
+          <span id="modal-title">Modal</span>
+          <button id="close-modal-btn" type="button">✕</button>
         </div>
         <div id="modal-body"></div>
       </div>

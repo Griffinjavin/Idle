@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>IdleMMO — Sunveil Crossing (v40)</title>
+    <title>IdleMMO — Sunveil Crossing (v45)</title>
     <style>
       :root {
         --bg: #0c121a;
@@ -278,6 +278,42 @@
         line-height: 1.4;
       }
 
+      /* World Map Modal Styling */
+      .map-zone {
+        margin-bottom: 10px;
+      }
+
+      .map-zone-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--gold);
+        margin-bottom: 6px;
+      }
+
+      .map-sub-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .map-sub-btn {
+        width: 100%;
+        text-align: left;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .map-sub-btn.current {
+        border-color: var(--green);
+        background: rgba(56, 178, 111, 0.16);
+        color: #86efac;
+      }
+
       /* Modal */
       #modal-backdrop {
         position: fixed;
@@ -366,7 +402,7 @@
       <header id="chat-shell">
         <div id="chat-feed">
           <div class="chat-line">
-            <span class="tag-world">[World]</span> Welcome to Sunveil Crossing (v40). Combat Lv scales from Attack, Defense, Range &amp; Magic (Cap 250)!
+            <span class="tag-world">[World]</span> Welcome to Sunveil Crossing (v45). Combat Lv scales from Attack, Defense, Range &amp; Magic (Cap 250)!
           </div>
         </div>
         <div id="chat-controls">
@@ -429,6 +465,6 @@
       </div>
     </div>
 
-    <script src="./boot.js?v=40"></script>
+    <script src="./boot.js?v=45"></script>
   </body>
 </html>

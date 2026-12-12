@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>IdleMMO</title>
-  <link rel="stylesheet" href="style.css?v=38" />
+  <link rel="stylesheet" href="style.css?v=39" />
 </head>
 <body>
   <div id="app">
@@ -34,6 +34,7 @@
         <div id="area-label" class="area-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Sunveil Town</div>
         <div id="players-here" class="sub-text">Players here: 1</div>
         <div id="active-status" class="status-pill" style="display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select an activity</div>
+        <div id="pinned-recipe-pill" class="sub-text hidden" style="margin-top:4px;padding:3px 6px;border-radius:6px;background:rgba(15,23,42,0.78);border:1px solid #384b63;color:#fde68a;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
       </aside>
 
       <!-- Primary Action Bar Above Bottom Dock -->
@@ -87,11 +88,11 @@
       const allowedIds = new Set([
         'app', 'top-hud', 'chat-feed', 'chat-channel', 'chat-input', 'chat-send-btn',
         'world-stage', 'field-canvas', 'left-overlay', 'area-label', 'players-here',
-        'active-status', 'action-controls', 'open-map-btn', 'primary-action-btn',
-        'open-bounty-btn', 'xp-strip', 'xp-fill', 'xp-text', 'right-hud-stack',
-        'tab-drawer', 'drawer-title', 'close-drawer-btn', 'drawer-body',
-        'modal-backdrop', 'modal-card', 'modal-title', 'close-modal-btn',
-        'modal-body', 'bottom-dock'
+        'active-status', 'pinned-recipe-pill', 'action-controls', 'open-map-btn',
+        'primary-action-btn', 'open-bounty-btn', 'xp-strip', 'xp-fill', 'xp-text',
+        'right-hud-stack', 'center-cam-btn', 'tab-drawer', 'drawer-title',
+        'close-drawer-btn', 'drawer-body', 'modal-backdrop', 'modal-card', 'modal-title',
+        'close-modal-btn', 'modal-body', 'bottom-dock'
       ]);
 
       const pruneStrayBars = () => {
@@ -108,6 +109,6 @@
     })();
   </script>
 
-  <script type="module" src="./boot.js?v=38"></script>
+  <script type="module" src="./boot.js?v=39"></script>
 </body>
 </html>

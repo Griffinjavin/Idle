@@ -156,8 +156,9 @@ quickUseBar.append(quickFoodBtn, quickPotBtn);
 rightHudStack.append(zoomBar, activityBar, styleBar, abilityBar, quickUseBar);
 worldStage?.appendChild(rightHudStack);
 
-const SAVE_KEY = 'idlemmo_save_v37';
+const SAVE_KEY = 'idlemmo_save_v38';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v37',
   'idlemmo_save_v36',
   'idlemmo_save_v35',
   'idlemmo_save_v34',
@@ -191,6 +192,8 @@ const NEXT_TO_MELEE_DIST = 64;
 const NEXT_TO_RANGED_MAGIC_DIST = 190;
 const STAND_NEXT_STOP_DIST = 28;
 const NODE_RESPAWN_SEC = 6;
+
+const SKILLING_AREA_IDS = new Set(['whisper_woods', 'sunveil_quarry', 'sunveil_creek']);
 
 const TIER_NAMES = [
   'Copper',
@@ -770,7 +773,6 @@ function expandMobPool(baseList, totalCount, areaPrefix) {
 }
 
 // Combat mobs are ONLY in dedicated combat grounds (skilling areas have zero mobs)
-// Each combat ground has 8–12 spawns so crowded rooms never starve players
 const AREA_MOB_ROSTER = {
   whisper_woods: [],
   sunveil_quarry: [],
@@ -1130,6 +1132,7 @@ function getSimulatedRoomCount(areaId) {
 }
 
 function isCombatModeActive() {
+  if (SKILLING_AREA_IDS.has(state.areaId)) return false;
   return state.actionName === 'Combat' || state.actionName === 'Bounty Hunt';
 }
 
@@ -1178,6 +1181,12 @@ function addGroundLoot(areaId, itemName, qty, wx, wy) {
 }
 
 function syncMobsForArea(areaId) {
+  if (SKILLING_AREA_IDS.has(areaId) || areaId === 'sunveil_town') {
+    state.areaMobs = [];
+    state.targetMobId = null;
+    state.bossTelegraph = null;
+    return;
+  }
   const roster = AREA_MOB_ROSTER[areaId] || [];
   state.areaMobs = roster.map((tpl) => ({
     ...tpl,
@@ -1192,7 +1201,7 @@ function syncMobsForArea(areaId) {
 }
 
 function getActiveMob() {
-  if (!Array.isArray(state.areaMobs) || state.areaMobs.length === 0) {
+  if (SKILLING_AREA_IDS.has(state.areaId) || !Array.isArray(state.areaMobs) || state.areaMobs.length === 0) {
     return null;
   }
   let mob = state.areaMobs.find((m) => m.id === state.targetMobId);
@@ -1348,7 +1357,7 @@ quickPotBtn.addEventListener('click', () => {
 
 specialBtn.addEventListener('click', () => {
   const { area } = getCurrentArea();
-  if (area.safe || state.areaMobs.length === 0) {
+  if (area.safe || SKILLING_AREA_IDS.has(area.id) || state.areaMobs.length === 0) {
     addChat('Near', 'Travel to a Combat area (Iron Crag, Ridge Slayers, etc.) to fight mobs.');
     return;
   }
@@ -1473,7 +1482,7 @@ function applyOfflineProgress(saved) {
       xpText: `+${totalXp.toLocaleString()} ${saved.actionName} XP`,
       goldGain: 0
     };
-  } else if (state.areaMobs.length > 0) {
+  } else if (!SKILLING_AREA_IDS.has(area.id) && state.areaMobs.length > 0) {
     const kills = Math.max(1, Math.floor(elapsedSec / 9));
     const weaponTier = state.gear.weaponTier;
     const goldGain = kills * (8 + weaponTier * 4);
@@ -2663,7 +2672,7 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v37 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">IdleMMO v38 2.5D Mobile Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
       <p class="sub-text">Max Skill Cap: 120 • Max Combat Cap: 250 • Auto-Save Active</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & Drop Codex</button>
@@ -2714,6 +2723,12 @@ function renderDrawerContent() {
 
 function syncHud() {
   const { area } = getCurrentArea();
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+  if (isSkillingOnly && state.areaMobs.length > 0) {
+    state.areaMobs = [];
+    state.targetMobId = null;
+  }
+
   updateActivityButtons();
   updateQuickUseButtons();
   if (areaLabel) areaLabel.textContent = `${area.name}${area.tierRange ? ` (${area.tierRange})` : ''}`;
@@ -2721,7 +2736,7 @@ function syncHud() {
     const aliveMobs = state.areaMobs.filter((m) => m.respawnSec <= 0).length;
     const roomCount = getSimulatedRoomCount(area.id);
     playersHere.textContent =
-      state.areaMobs.length > 0
+      !isSkillingOnly && state.areaMobs.length > 0
         ? `Players here: ${roomCount} • Alive: ${aliveMobs}/${state.areaMobs.length}`
         : `Players here: ${roomCount} • Safe Skilling`;
   }
@@ -2742,21 +2757,27 @@ function syncHud() {
           activeStatus.textContent = `${mob.name}${slayerTag} (${mob.hp}/${mob.maxHp})`;
         }
       } else {
-        const target = resolveActiveNode(area.id, state.actionName);
+        const actToUse =
+          state.actionName === 'Combat' || state.actionName === 'Bounty Hunt'
+            ? state.selectedActivity === 'Combat'
+              ? 'Woodcutting'
+              : state.selectedActivity
+            : state.actionName;
+        const target = resolveActiveNode(area.id, actToUse);
         if (!target) {
-          activeStatus.textContent = `No ${state.actionName} here`;
+          activeStatus.textContent = `No ${actToUse} here`;
         } else {
           const nState = getNodeState(target);
-          const swingMs = getNodeSwingMs(target, state.actionName);
+          const swingMs = getNodeSwingMs(target, actToUse);
           const secLeft = Math.max(0, (swingMs - state.gatherProgressMs) / 1000).toFixed(1);
-          if (state.actionName !== 'Fishing' && nState.respawnSec > 0) {
+          if (actToUse !== 'Fishing' && nState.respawnSec > 0) {
             activeStatus.textContent = `Waiting • ${target.item} (${nState.respawnSec}s)`;
           } else if (!isNextToNode(target)) {
             activeStatus.textContent = `Walking to ${target.item}...`;
-          } else if (state.actionName === 'Fishing') {
+          } else if (actToUse === 'Fishing') {
             activeStatus.textContent = `Fishing • ${target.item} (${secLeft}s)`;
           } else {
-            activeStatus.textContent = `${state.actionName} • ${nState.chargesLeft} left • ${secLeft}s`;
+            activeStatus.textContent = `${actToUse} • ${nState.chargesLeft} left • ${secLeft}s`;
           }
         }
       }
@@ -2775,9 +2796,11 @@ function syncHud() {
       primaryBtn.textContent = 'Safe in Town';
     } else {
       primaryBtn.disabled = false;
-      primaryBtn.textContent = state.running
-        ? `Stop ${state.actionName || state.selectedActivity}`
-        : `Start ${state.selectedActivity}`;
+      const actLabel =
+        isSkillingOnly && state.selectedActivity === 'Combat'
+          ? 'Woodcutting'
+          : state.actionName || state.selectedActivity;
+      primaryBtn.textContent = state.running ? `Stop ${actLabel}` : `Start ${actLabel}`;
     }
   }
 
@@ -3068,7 +3091,7 @@ function drawZoneLandmark25D(ctx, areaId, timeSec) {
 
 function drawBossTelegraph25D(ctx, timeSec) {
   const tg = state.bossTelegraph;
-  if (!tg) return;
+  if (!tg || SKILLING_AREA_IDS.has(state.areaId)) return;
   const pct = 1 - Math.max(0, Math.min(1, tg.timeLeftMs / tg.totalMs));
   ctx.save();
   ctx.translate(tg.x, tg.y + 8);
@@ -3420,6 +3443,7 @@ function screenToWorld(clientX, clientY) {
 canvas?.addEventListener('pointerup', (e) => {
   const { wx, wy } = screenToWorld(e.clientX, e.clientY);
   const { area } = getCurrentArea();
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
   const now = performance.now();
   const isDoubleTap = now - lastTapMs < 350;
   lastTapMs = now;
@@ -3494,32 +3518,34 @@ canvas?.addEventListener('pointerup', (e) => {
       return;
     }
 
-    const tappedMob = state.areaMobs.find(
-      (m) => m.respawnSec <= 0 && Math.hypot(m.x - wx, m.y - wy) <= 34
-    );
-    if (tappedMob) {
-      if (state.combatLv < (tappedMob.reqCombatLv || 1)) {
-        addChat(
-          'World',
-          `${tappedMob.name} requires Combat Lv ${tappedMob.reqCombatLv} (You: Lv ${state.combatLv}).`
-        );
-        spawnPopup(`Need Combat Lv ${tappedMob.reqCombatLv}`, '#f87171', tappedMob.x, tappedMob.y - 28);
+    if (!isSkillingOnly) {
+      const tappedMob = state.areaMobs.find(
+        (m) => m.respawnSec <= 0 && Math.hypot(m.x - wx, m.y - wy) <= 34
+      );
+      if (tappedMob) {
+        if (state.combatLv < (tappedMob.reqCombatLv || 1)) {
+          addChat(
+            'World',
+            `${tappedMob.name} requires Combat Lv ${tappedMob.reqCombatLv} (You: Lv ${state.combatLv}).`
+          );
+          spawnPopup(`Need Combat Lv ${tappedMob.reqCombatLv}`, '#f87171', tappedMob.x, tappedMob.y - 28);
+          return;
+        }
+        if (state.autoCounterStyle && tappedMob.style) {
+          state.combatStyle = getCounterStyleFor(tappedMob.style);
+          updateCombatStyleButtons();
+        }
+        state.selectedActivity = 'Combat';
+        state.targetMobId = tappedMob.id;
+        state.running = true;
+        state.actionName = 'Combat';
+        updateActivityButtons();
+        if (!isNextToMob(tappedMob)) {
+          walkNextTo(tappedMob, Math.max(28, getCombatRadius() - 20));
+        }
+        syncHud();
         return;
       }
-      if (state.autoCounterStyle && tappedMob.style) {
-        state.combatStyle = getCounterStyleFor(tappedMob.style);
-        updateCombatStyleButtons();
-      }
-      state.selectedActivity = 'Combat';
-      state.targetMobId = tappedMob.id;
-      state.running = true;
-      state.actionName = 'Combat';
-      updateActivityButtons();
-      if (!isNextToMob(tappedMob)) {
-        walkNextTo(tappedMob, Math.max(28, getCombatRadius() - 20));
-      }
-      syncHud();
-      return;
     }
   }
 
@@ -3552,6 +3578,7 @@ function drawField(nowMs = performance.now()) {
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const { area } = getCurrentArea();
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
   const timeSec = nowMs / 1000;
 
   ctx.fillStyle = area.ground || '#141c24';
@@ -3644,17 +3671,19 @@ function drawField(nowMs = performance.now()) {
       }
     }
 
-    drawBossTelegraph25D(ctx, timeSec);
+    if (!isSkillingOnly) {
+      drawBossTelegraph25D(ctx, timeSec);
 
-    if (state.running && isCombat && activeMob && activeMob.respawnSec <= 0 && isNextToMob(activeMob)) {
-      activelySwinging = true;
-    }
+      if (state.running && isCombat && activeMob && activeMob.respawnSec <= 0 && isNextToMob(activeMob)) {
+        activelySwinging = true;
+      }
 
-    for (let i = 0; i < state.areaMobs.length; i++) {
-      const m = state.areaMobs[i];
-      const mobBob = Math.sin(timeSec * 4 + i) * 2.5;
-      const isMobTarget = Boolean(activeMob && activeMob.id === m.id);
-      drawMob25D(ctx, m, mobBob, isMobTarget);
+      for (let i = 0; i < state.areaMobs.length; i++) {
+        const m = state.areaMobs[i];
+        const mobBob = Math.sin(timeSec * 4 + i) * 2.5;
+        const isMobTarget = Boolean(activeMob && activeMob.id === m.id);
+        drawMob25D(ctx, m, mobBob, isMobTarget);
+      }
     }
   }
 
@@ -3709,13 +3738,20 @@ chatSendBtn?.addEventListener('click', () => {
 primaryBtn?.addEventListener('click', () => {
   const { area } = getCurrentArea();
   if (area.safe) return;
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+
   if (state.running) {
     state.running = false;
     state.actionName = null;
     state.gatherProgressMs = 0;
   } else {
-    const chosenAct = state.selectedActivity || 'Woodcutting';
-    if (chosenAct === 'Combat' && state.areaMobs.length === 0) {
+    let chosenAct = state.selectedActivity || 'Woodcutting';
+    if (isSkillingOnly && chosenAct === 'Combat') {
+      chosenAct = 'Woodcutting';
+      state.selectedActivity = 'Woodcutting';
+      updateActivityButtons();
+    }
+    if (chosenAct === 'Combat' && (isSkillingOnly || state.areaMobs.length === 0)) {
       addChat('Near', `${area.name} is a skilling-only area. Travel to Iron Crag or Ridge Slayers to fight mobs.`);
       return;
     }
@@ -3900,13 +3936,14 @@ setInterval(() => {
 
   if (state.running) {
     const { area } = getCurrentArea();
+    const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
     const isGathering =
       state.actionName === 'Mining' ||
       state.actionName === 'Woodcutting' ||
       state.actionName === 'Fishing';
 
-    const mob = getActiveMob();
-    if (!isGathering && mob && mob.respawnSec <= 0) {
+    const mob = isSkillingOnly ? null : getActiveMob();
+    if (!isGathering && !isSkillingOnly && mob && mob.respawnSec <= 0) {
       if (state.combatLv < (mob.reqCombatLv || 1)) {
         state.running = false;
         state.actionName = null;
@@ -4035,7 +4072,6 @@ setInterval(() => {
           spawnPopup(`+${goldDrop}g • +${dropQty} ${dropItem}`, '#e5b84b');
           addChat('Near', `Defeated ${mob.name}! Loot: ${goldDrop}g & ${dropQty}x ${dropItem}.`);
 
-          // Immediately switch to next alive mob in the room if available
           const nextAlive = state.areaMobs.find(
             (m) => m.id !== mob.id && m.respawnSec <= 0 && state.combatLv >= (m.reqCombatLv || 1)
           );
@@ -4072,7 +4108,7 @@ setInterval(() => {
           addChat('World', `Combat Level up! Now Combat Lv ${state.combatLv}.`);
         }
       }
-    } else if (!isGathering && mob && mob.respawnSec > 0) {
+    } else if (!isGathering && !isSkillingOnly && mob && mob.respawnSec > 0) {
       spawnPopup(`Next mob in ${mob.respawnSec}s...`, '#94a3b8');
     }
 

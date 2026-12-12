@@ -1,114 +1,430 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>IdleMMO</title>
-  <link rel="stylesheet" href="style.css?v=39" />
-</head>
-<body>
-  <div id="app">
-    <!-- Top Live Community & Boss Alert Strip -->
-    <header id="top-hud">
-      <div class="chat-box">
-        <div id="chat-feed" class="chat-feed">
-          <div class="chat-line"><span class="tag-world">[World]</span> Welcome to Sunveil Crossing!</div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>IdleMMO — 2.5D Mobile</title>
+    <style>
+      :root {
+        --bg: #0b1118;
+        --panel: #131c27;
+        --panel-2: #1b2636;
+        --border: #2c3b4e;
+        --gold: #e5b84b;
+        --green: #38b26f;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        touch-action: manipulation;
+      }
+
+      #app {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      /* Top Chat Box (18% height) */
+      #chat-panel {
+        height: 18dvh;
+        min-height: 112px;
+        max-height: 150px;
+        background: rgba(13, 20, 29, 0.96);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        padding: 6px 8px;
+        gap: 4px;
+        z-index: 20;
+      }
+
+      #chat-feed {
+        flex: 1;
+        overflow-y: auto;
+        font-size: 12px;
+        line-height: 1.3;
+        padding-right: 4px;
+      }
+
+      .chat-line {
+        margin-bottom: 2px;
+        word-break: break-word;
+      }
+
+      .tag-world {
+        color: var(--gold);
+        font-weight: 700;
+      }
+
+      #chat-controls {
+        display: flex;
+        gap: 6px;
+        height: 28px;
+      }
+
+      #chat-channel,
+      #chat-input,
+      #chat-send-btn {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 12px;
+      }
+
+      #chat-channel {
+        padding: 0 6px;
+      }
+
+      #chat-input {
+        flex: 1;
+        padding: 0 8px;
+        min-width: 0;
+      }
+
+      #chat-send-btn {
+        padding: 0 10px;
+        font-weight: 700;
+        color: var(--gold);
+      }
+
+      /* 2.5D World Stage */
+      #world-stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        background: #101922;
+      }
+
+      #field-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      #hud-overlay {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        pointer-events: none;
+        gap: 8px;
+      }
+
+      .hud-left-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-width: 52%;
+      }
+
+      .hud-pill {
+        background: rgba(15, 23, 42, 0.86);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 5px 8px;
+        font-size: 11px;
+        line-height: 1.25;
+      }
+
+      .hud-pill strong {
+        color: var(--gold);
+      }
+
+      /* Floating Action Controls */
+      #floating-actions {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 62px;
+        display: flex;
+        gap: 6px;
+        z-index: 15;
+      }
+
+      .action-btn {
+        flex: 1;
+        height: 36px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: rgba(20, 30, 43, 0.92);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .action-btn.primary {
+        background: var(--green);
+        color: #071926;
+        border-color: #4ade80;
+      }
+
+      .action-btn.bounty {
+        background: #3b2d14;
+        color: var(--gold);
+        border-color: #a17c2a;
+      }
+
+      /* XP Bar */
+      #xp-wrap {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 42px;
+        height: 14px;
+        background: rgba(11, 17, 24, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        overflow: hidden;
+        z-index: 15;
+      }
+
+      #xp-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #2563eb, #38b26f);
+        transition: width 0.2s ease;
+      }
+
+      #xp-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        text-shadow: 0 1px 2px #000;
+      }
+
+      /* Bottom Tab Bar */
+      #bottom-nav {
+        height: 38px;
+        background: var(--panel);
+        border-top: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        z-index: 25;
+      }
+
+      .nav-tab {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        border-right: 1px solid rgba(44, 59, 78, 0.45);
+      }
+
+      .nav-tab:last-child {
+        border-right: none;
+      }
+
+      .nav-tab.active {
+        color: var(--gold);
+        background: rgba(229, 184, 75, 0.1);
+      }
+
+      /* Slide-up Tab Drawer */
+      #tab-drawer {
+        position: absolute;
+        left: 6px;
+        right: 6px;
+        bottom: 42px;
+        max-height: 46dvh;
+        background: rgba(17, 25, 36, 0.97);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 30;
+        overflow: hidden;
+      }
+
+      #tab-drawer.hidden,
+      #modal-backdrop.hidden,
+      .hidden {
+        display: none !important;
+      }
+
+      .drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 6px;
+      }
+
+      .drawer-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--gold);
+      }
+
+      .close-btn {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 12px;
+      }
+
+      #drawer-body {
+        overflow-y: auto;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      /* Travel / Skill Modal */
+      #modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 9, 14, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        z-index: 40;
+      }
+
+      #modal-card {
+        width: 100%;
+        max-width: 420px;
+        max-height: 78dvh;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      #modal-body {
+        overflow-y: auto;
+        font-size: 12px;
+      }
+
+      .sub-text {
+        color: var(--muted);
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Chat Panel -->
+      <header id="chat-panel">
+        <div id="chat-feed">
+          <div class="chat-line">
+            <span class="tag-world">[World]</span> Welcome to Sunveil Crossing (v40). Combat Lv scales from Attack, Defense, Range & Magic (Cap 250)!
+          </div>
         </div>
-        <div class="chat-input-row">
+        <div id="chat-controls">
           <select id="chat-channel" aria-label="Chat channel">
             <option value="world">World</option>
             <option value="near">Near</option>
           </select>
-          <input id="chat-input" type="text" placeholder="Type message..." maxlength="140" />
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Say something to World or Near..."
+            maxlength="120"
+          />
           <button id="chat-send-btn" type="button">Send</button>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <!-- Main 2D Top-Down Live Field -->
-    <main id="world-stage">
-      <canvas id="field-canvas"></canvas>
+      <!-- Main 2.5D Field -->
+      <main id="world-stage">
+        <canvas id="field-canvas"></canvas>
 
-      <!-- Compact Left Status / Nearby Players Overlay -->
-      <aside id="left-overlay" class="overlay-card" style="max-width:54vw;min-width:0;overflow:hidden;">
-        <div id="area-label" class="area-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Sunveil Town</div>
-        <div id="players-here" class="sub-text">Players here: 1</div>
-        <div id="active-status" class="status-pill" style="display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select an activity</div>
-        <div id="pinned-recipe-pill" class="sub-text hidden" style="margin-top:4px;padding:3px 6px;border-radius:6px;background:rgba(15,23,42,0.78);border:1px solid #384b63;color:#fde68a;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-      </aside>
-
-      <!-- Primary Action Bar Above Bottom Dock -->
-      <div id="action-controls">
-        <button id="open-map-btn" class="side-hud-btn" type="button">Map</button>
-        <button id="primary-action-btn" class="primary-action-btn" type="button" disabled>
-          Safe in Town
-        </button>
-        <button id="open-bounty-btn" class="side-hud-btn" type="button">Bounty</button>
-      </div>
-
-      <!-- Overall XP / Level Strip -->
-      <div id="xp-strip">
-        <div id="xp-fill" class="xp-fill" style="width: 0%;"></div>
-        <span id="xp-text" class="xp-text">Combat Lv 1 • Total Skill Lv 11</span>
-      </div>
-    </main>
-
-    <!-- Slide-Up Tab Drawer (Home, Bag, Skills, Market, Menu) -->
-    <section id="tab-drawer" class="tab-drawer hidden" aria-hidden="true">
-      <div class="drawer-header">
-        <h2 id="drawer-title">Home</h2>
-        <button id="close-drawer-btn" class="close-btn" type="button" aria-label="Close">✕</button>
-      </div>
-      <div id="drawer-body" class="drawer-body"></div>
-    </section>
-
-    <!-- Modal Container (Zone Map, Item Index, Item Inspector, Boss Timers) -->
-    <div id="modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
-      <div id="modal-card" class="modal-card">
-        <div class="modal-header">
-          <h2 id="modal-title">Modal</h2>
-          <button id="close-modal-btn" class="close-btn" type="button" aria-label="Close">✕</button>
+        <div id="hud-overlay">
+          <div class="hud-left-col">
+            <div class="hud-pill">
+              <strong id="area-label">Sunveil Town</strong>
+              <div id="players-here" class="sub-text">Players here: 4</div>
+              <div id="active-status" class="sub-text">Safe • Idle</div>
+            </div>
+            <div id="pinned-recipe-pill" class="hud-pill hidden" style="color:#bae6fd;"></div>
+          </div>
         </div>
-        <div id="modal-body" class="modal-body"></div>
+
+        <!-- Slide-up Drawer -->
+        <section id="tab-drawer" class="hidden">
+          <div class="drawer-header">
+            <span id="drawer-title" class="drawer-title">Home</span>
+            <button id="close-drawer-btn" class="close-btn" type="button">✕</button>
+          </div>
+          <div id="drawer-body"></div>
+        </section>
+
+        <!-- Floating Action Buttons -->
+        <div id="floating-actions">
+          <button id="open-map-btn" class="action-btn" type="button">Map</button>
+          <button id="primary-action-btn" class="action-btn primary" type="button" disabled>
+            Safe in Town
+          </button>
+          <button id="open-bounty-btn" class="action-btn bounty" type="button">Bounty</button>
+        </div>
+
+        <!-- Bottom XP Bar -->
+        <div id="xp-wrap">
+          <div id="xp-fill"></div>
+          <div id="xp-text">Combat Lv 1 • HP 100/100 • Skill Lv 14</div>
+        </div>
+      </main>
+
+      <!-- Bottom Navigation -->
+      <nav id="bottom-nav">
+        <button class="nav-tab" data-tab="home" type="button">Home</button>
+        <button class="nav-tab" data-tab="skills" type="button">Skills</button>
+        <button class="nav-tab" data-tab="bag" type="button">Bag</button>
+        <button class="nav-tab" data-tab="market" type="button">Market</button>
+        <button class="nav-tab" data-tab="menu" type="button">Menu</button>
+      </nav>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal-backdrop" class="hidden">
+      <div id="modal-card">
+        <div class="drawer-header">
+          <span id="modal-title" class="drawer-title">World Map</span>
+          <button id="close-modal-btn" class="close-btn" type="button">✕</button>
+        </div>
+        <div id="modal-body"></div>
       </div>
     </div>
 
-    <!-- Fixed 5-Tab Bottom Navigation Dock -->
-    <nav id="bottom-dock" aria-label="Primary Navigation">
-      <button class="nav-tab" data-tab="home" type="button">Home</button>
-      <button class="nav-tab" data-tab="bag" type="button">Bag</button>
-      <button class="nav-tab" data-tab="skills" type="button">Skills</button>
-      <button class="nav-tab" data-tab="market" type="button">Market</button>
-      <button class="nav-tab" data-tab="menu" type="button">Menu</button>
-    </nav>
-  </div>
-
-  <script>
-    (() => {
-      const allowedIds = new Set([
-        'app', 'top-hud', 'chat-feed', 'chat-channel', 'chat-input', 'chat-send-btn',
-        'world-stage', 'field-canvas', 'left-overlay', 'area-label', 'players-here',
-        'active-status', 'pinned-recipe-pill', 'action-controls', 'open-map-btn',
-        'primary-action-btn', 'open-bounty-btn', 'xp-strip', 'xp-fill', 'xp-text',
-        'right-hud-stack', 'center-cam-btn', 'tab-drawer', 'drawer-title',
-        'close-drawer-btn', 'drawer-body', 'modal-backdrop', 'modal-card', 'modal-title',
-        'close-modal-btn', 'modal-body', 'bottom-dock'
-      ]);
-
-      const pruneStrayBars = () => {
-        document.querySelectorAll('#app > :not(header):not(main):not(section):not(.modal-backdrop):not(nav)').forEach((el) => {
-          if (!allowedIds.has(el.id)) el.remove();
-        });
-        document.querySelectorAll('#world-stage > :not(#field-canvas):not(#left-overlay):not(#action-controls):not(#xp-strip)').forEach((el) => {
-          if (!allowedIds.has(el.id)) el.remove();
-        });
-      };
-
-      pruneStrayBars();
-      new MutationObserver(pruneStrayBars).observe(document.body, { childList: true, subtree: true });
-    })();
-  </script>
-
-  <script type="module" src="./boot.js?v=39"></script>
-</body>
+    <script src="./boot.js?v=40"></script>
+  </body>
 </html>

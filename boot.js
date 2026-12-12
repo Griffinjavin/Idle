@@ -170,8 +170,9 @@ worldStage?.appendChild(rightHudStack);
 // Set to true for a clean first-time player reset; set to false once you want normal save persistence
 const START_FRESH_PLAYER = true;
 
-const SAVE_KEY = 'idlemmo_save_v46';
+const SAVE_KEY = 'idlemmo_save_v47';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v46',
   'idlemmo_save_v45',
   'idlemmo_save_v44',
   'idlemmo_save_v43',
@@ -218,7 +219,7 @@ const DEFAULT_GATHER_SWING_MS = 3800;
 const NEXT_TO_GATHER_DIST = 86;
 const NEXT_TO_MELEE_DIST = 86;
 const NEXT_TO_RANGED_MAGIC_DIST = 250;
-const COMBAT_LEASH_RADIUS = 520;
+const COMBAT_LEASH_RADIUS = 560;
 const STAND_NEXT_STOP_DIST = 36;
 const NODE_RESPAWN_SEC = 4;
 const MOB_RESPAWN_SEC = 3;
@@ -974,7 +975,7 @@ const TIER_MOB_TEMPLATES = [
   }
 ];
 
-// 3 Maps split across Tiers 1-8, with wide camps spread across the full map to sustain ~1,000 players
+// 3 Maps split across Tiers 1-8, with more mobs split into small packs spread across the full map
 const MAP_TIER_SPLITS = {
   map_1_verdant: [1, 2, 3],
   map_2_highlands: [4, 5, 6],
@@ -990,8 +991,8 @@ function getSectorsForArea(areaId) {
 function buildMapMobs(areaId, prefix) {
   const allowedTiers = MAP_TIER_SPLITS[areaId] || [];
   const mobs = [];
-  const campsPerTier = 4;
-  const mobsPerCamp = allowedTiers.length <= 2 ? 12 : 8;
+  const groupsPerTier = 8;
+  const mobsPerGroup = allowedTiers.length <= 2 ? 4 : 3;
   const mobPocket = TIER_GROUP_OFFSETS.mob;
 
   for (const tier of allowedTiers) {
@@ -999,21 +1000,34 @@ function buildMapMobs(areaId, prefix) {
     const sec = TIER_SECTORS[tier - 1];
     if (!tpl || !sec) continue;
 
-    for (let c = 0; c < campsPerTier; c++) {
-      const campAngle = (c / campsPerTier) * Math.PI * 2 + tier * 0.65;
-      const campDist = 360 + c * 155;
-      const campX = Math.max(WORLD_MIN, Math.min(WORLD_MAX, sec.x + mobPocket.dx + Math.cos(campAngle) * campDist));
-      const campY = Math.max(WORLD_MIN, Math.min(WORLD_MAX, sec.y + mobPocket.dy + Math.sin(campAngle) * campDist * 0.9));
+    for (let g = 0; g < groupsPerTier; g++) {
+      // Spread small packs wide across the map territory around each tier pocket
+      const packAngle = (g / groupsPerTier) * Math.PI * 2 + tier * 0.85;
+      const packDist = 320 + ((g * 195 + tier * 110) % 1200);
+      const packX = Math.max(
+        WORLD_MIN + 70,
+        Math.min(WORLD_MAX - 70, sec.x + mobPocket.dx + Math.cos(packAngle) * packDist)
+      );
+      const packY = Math.max(
+        WORLD_MIN + 70,
+        Math.min(WORLD_MAX - 70, sec.y + mobPocket.dy + Math.sin(packAngle) * packDist * 0.92)
+      );
 
-      for (let k = 0; k < mobsPerCamp; k++) {
-        const ring = k % 2;
-        const angle = (k / mobsPerCamp) * Math.PI * 2 + c * 0.45;
-        const spread = 56 + ring * 44;
-        const mx = Math.max(WORLD_MIN, Math.min(WORLD_MAX, campX + Math.cos(angle) * spread));
-        const my = Math.max(WORLD_MIN, Math.min(WORLD_MAX, campY + Math.sin(angle) * spread * 0.85));
+      for (let k = 0; k < mobsPerGroup; k++) {
+        // Tight mini-pack spacing so each small group stays together
+        const memberAngle = (k / mobsPerGroup) * Math.PI * 2 + g * 0.7;
+        const memberSpread = mobsPerGroup === 4 ? 38 : 34;
+        const mx = Math.max(
+          WORLD_MIN,
+          Math.min(WORLD_MAX, packX + Math.cos(memberAngle) * memberSpread)
+        );
+        const my = Math.max(
+          WORLD_MIN,
+          Math.min(WORLD_MAX, packY + Math.sin(memberAngle) * memberSpread * 0.82)
+        );
 
         mobs.push({
-          id: `${prefix}_t${tier}_c${c + 1}_${k + 1}`,
+          id: `${prefix}_t${tier}_g${g + 1}_${k + 1}`,
           name: tpl.name,
           archetype: tpl.archetype,
           style: tpl.style,
@@ -2681,7 +2695,7 @@ function openBestiaryCodex() {
   modalTitle.textContent = 'Bestiary & 3 Continent Maps (T1–T8)';
 
   modalBody.innerHTML = `
-    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">3 Maps Split Across Tiers 1–8 (Full-Map Biome Camps & Skilling Pockets)</div>
+    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">3 Maps Split Across Tiers 1–8 (Wide Small-Pack Camps & Skilling Pockets)</div>
     <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px;">
       ${TIER_MOB_TEMPLATES.map((m) => {
         const drops = [m.lootItem, ...(m.gearDrops || [])].join(', ');
@@ -3161,8 +3175,8 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v46 • 3 Continent Maps (T1–T3, T4–T6, T7–T8) • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
-      <p class="sub-text">Combat Lv Cap 250 • Skills Cap 120 • Full-Map Biome Skilling & Mob Camps</p>
+      <p class="sub-text">IdleMMO v47 • 3 Continent Maps (T1–T3, T4–T6, T7–T8) • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">Combat Lv Cap 250 • Skills Cap 120 • Full-Map Biome Skilling & Small-Pack Mob Camps</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & 3 Maps Codex</button>
         <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
@@ -4471,7 +4485,7 @@ mapBtn?.addEventListener('click', () => {
             .map((a) => {
               const current = a.id === state.areaId;
               const pop = getSimulatedRoomCount(a.id);
-              const capInfo = a.safe ? 'Safe Hub' : `${a.tierRange} • Full-Map Camps & Skilling`;
+              const capInfo = a.safe ? 'Safe Hub' : `${a.tierRange} • Wide Small-Pack Camps`;
               return `<button data-travel="${a.id}" type="button" class="map-sub-btn ${current ? 'current' : ''}">${a.name} • ${capInfo} • ${pop} online</button>`;
             })
             .join('')}
@@ -4612,119 +4626,155 @@ function stepSimulation(dtMs) {
         if (combatTimerMs >= 1150) {
           combatTimerMs -= 1150;
           const { hitBonus, defenseBonus } = getGearStats();
+          const prayerMult = state.prayerActive ? 1.25 : 1;
+          const styleAdv =
+            (state.combatStyle === 'Melee' && mob.style === 'Range') ||
+            (state.combatStyle === 'Range' && mob.style === 'Magic') ||
+            (state.combatStyle === 'Magic' && mob.style === 'Melee');
           const offenseLv = getActiveOffenseSkillLv();
-          const counterStyle = getCounterStyleFor(mob.style || 'Melee');
-          const triangleBonus = state.combatStyle === counterStyle ? 1.25 : 1.0;
-
-          const baseDmg = Math.max(
-            6,
-            Math.round((8 + hitBonus * 1.15 + offenseLv * 0.75) * triangleBonus)
+          const dmg = Math.max(
+            4,
+            Math.round(
+              (12 + hitBonus * 1.15 + offenseLv * 0.85) *
+                prayerMult *
+                (styleAdv ? 1.2 : 1)
+            )
           );
-          const crit = Math.random() < 0.16;
-          const dmg = crit ? Math.round(baseDmg * 1.5) : baseDmg;
           mob.hp = Math.max(0, mob.hp - dmg);
-          mob.attackCount = (mob.attackCount || 0) + 1;
-
           const projColor =
             state.combatStyle === 'Magic'
               ? '#c084fc'
               : state.combatStyle === 'Range'
                 ? '#4ade80'
                 : '#f87171';
-          if (state.combatStyle !== 'Melee') {
-            spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, projColor);
-          }
-
+          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, projColor);
           spawnPopup(
-            crit ? `CRIT -${dmg}!` : `-${dmg}`,
-            crit ? '#facc15' : '#f87171',
+            styleAdv ? `-${dmg} ADV!` : `-${dmg}`,
+            styleAdv ? '#facc15' : '#f87171',
             mob.x,
-            mob.y - 38
+            mob.y - 36
           );
-          awardCombatStyleXp(12 + (mob.tier || 1) * 4);
 
-          if (mob.hp > 0) {
-            const incoming = Math.max(
-              1,
-              Math.round((mob.atk - defenseBonus * 0.45) * (state.prayerActive ? 0.75 : 1))
-            );
-            state.hp = Math.max(1, state.hp - incoming);
-            spawnPopup(`-${incoming} HP`, '#fb923c', state.player.x, state.player.y - 36);
-            if (state.prayerActive) {
-              state.bag['Rune Essence'] = Math.max(0, (state.bag['Rune Essence'] || 0) - 1);
-              if ((state.bag['Rune Essence'] || 0) <= 0) {
-                state.prayerActive = false;
-                updateAbilityButtons();
-                addChat('Near', 'Runic Prayer ended (out of Rune Essence).');
-              }
+          if (state.prayerActive) {
+            if ((state.bag['Rune Essence'] || 0) > 0) {
+              state.bag['Rune Essence'] -= 1;
+            } else {
+              state.prayerActive = false;
+              addChat('Near', 'Runic Prayer deactivated (out of Rune Essence).');
             }
           }
 
           if (mob.hp <= 0) {
-            const goldDrop = mob.goldBase + Math.floor(Math.random() * 8) + (mob.isRare ? 25 : 0);
-            state.gold += goldDrop;
-            addGroundLoot(area.id, mob.lootItem, 1, mob.x, mob.y);
-            if (mob.isRare) {
-              addGroundLoot(area.id, 'Upgrade Shard', 2, mob.x, mob.y);
-            }
-            if (mob.rareDrop && Math.random() < 0.08) {
+            mob.respawnSec = MOB_RESPAWN_SEC;
+            mob.attackCount = 0;
+            const rareMult = mob.isRare ? 1.8 : 1;
+            const goldReward = Math.round((mob.goldBase || 14) * rareMult);
+            state.gold += goldReward;
+            addGroundLoot(area.id, mob.lootItem, mob.isRare ? 2 : 1, mob.x, mob.y);
+
+            if (mob.rareDrop && Math.random() < 0.25) {
               addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
-              addChat('World', `RARE DROP! ${mob.name} dropped ${mob.rareDrop}!`);
-            } else if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0 && Math.random() < 0.24) {
+              addChat('World', `RARE DROP: ${mob.rareDrop} from ${mob.name}!`);
+            } else if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0 && Math.random() < 0.35) {
               const gDrop = mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
               addGroundLoot(area.id, gDrop, 1, mob.x, mob.y);
-              addChat('Near', `${mob.name} dropped ${gDrop}!`);
+              spawnPopup(`GEAR DROP: ${gDrop}!`, '#38bdf8', mob.x, mob.y - 44);
             }
-            awardCombatStyleXp(24 + (mob.tier || 1) * 10);
 
-            if (state.actionName === 'Bounty Hunt') {
+            if (Math.random() < 0.25) {
+              addGroundLoot(area.id, 'Upgrade Shard', 1, mob.x, mob.y);
+            }
+
+            const combatXp = Math.round((24 + mob.tier * 12) * rareMult);
+            awardCombatStyleXp(combatXp);
+            spawnPopup(`+${combatXp} XP • +${goldReward}g`, '#e5b84b', mob.x, mob.y - 24);
+
+            if (state.slayerTask && state.slayerTask.areaId === area.id) {
               state.slayerTask.kills += 1;
-              state.slayerStreak += 1;
-              awardSkillXp('Slayer', 22 + (mob.tier || 1) * 6);
               if (state.slayerTask.kills >= state.slayerTask.targetCount) {
-                const streakBonus = state.slayerStreak * 10;
-                const totalRewardGold = state.slayerTask.bonusGold + streakBonus;
+                state.slayerStreak += 1;
+                const streakBonusGold = state.slayerStreak * 15;
                 awardSkillXp('Slayer', state.slayerTask.bonusXp);
-                state.gold += totalRewardGold;
+                state.gold += state.slayerTask.bonusGold + streakBonusGold;
                 addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
                 addChat(
                   'World',
-                  `Slayer Contract Complete! +${state.slayerTask.bonusXp} Slayer XP, +${totalRewardGold}g (Streak ${state.slayerStreak}) & ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
+                  `Slayer Contract complete! Streak ${state.slayerStreak}: +${state.slayerTask.bonusXp} Slayer XP, +${state.slayerTask.bonusGold + streakBonusGold}g, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
                 );
                 assignNextSlayerTask();
               }
             }
 
-            mob.respawnSec = MOB_RESPAWN_SEC;
-            spawnPopup(`+${goldDrop}g & ${mob.lootItem}`, '#38b26f', mob.x, mob.y - 26);
+            if (state.actionName === 'Bounty Hunt') {
+              awardSkillXp('Slayer', 12);
+            }
+
+            const nextAliveInPack = state.areaMobs.find(
+              (other) =>
+                other.id !== mob.id &&
+                other.respawnSec <= 0 &&
+                state.combatLv >= (other.reqCombatLv || 1) &&
+                Math.hypot(other.x - mob.x, other.y - mob.y) <= 130
+            );
+            const nextAliveInLeash =
+              nextAliveInPack ||
+              state.areaMobs.find(
+                (other) =>
+                  other.id !== mob.id &&
+                  other.respawnSec <= 0 &&
+                  state.combatLv >= (other.reqCombatLv || 1) &&
+                  Math.hypot(
+                    other.x - (state.combatAnchorX ?? state.player.x),
+                    other.y - (state.combatAnchorY ?? state.player.y)
+                  ) <=
+                    COMBAT_LEASH_RADIUS + getCombatRadius()
+              );
+            if (nextAliveInLeash) {
+              state.targetMobId = nextAliveInLeash.id;
+            }
+          } else {
+            mob.attackCount = (mob.attackCount || 0) + 1;
+            const enrageMult = mob.attackCount >= 4 ? 1.4 : 1;
+            const defLv = getSkillLv('Defense');
+            const taken = Math.max(
+              1,
+              Math.round(
+                ((mob.atk || 6) * enrageMult - defenseBonus * 0.45 - defLv * 0.15) / prayerMult
+              )
+            );
+            state.hp = Math.max(1, state.hp - taken);
+            spawnPopup(`-${taken} HP`, '#fb7185', state.player.x, state.player.y - 30);
+            if (state.hp <= 15) {
+              state.hp = Math.max(25, Math.round(state.maxHp * 0.45));
+              addChat('Near', 'Emergency recovery kept you standing in the field.');
+            }
           }
         }
       }
     }
-  } else {
-    combatTimerMs = 0;
-  }
-
-  accumMs += dtMs;
-  if (accumMs >= 500) {
-    accumMs = 0;
-    updateAbilityButtons();
-    syncHud();
-    if (state.running) {
-      saveProgress();
-    }
   }
 }
 
-function gameLoop(nowMs) {
-  const dtMs = Math.min(250, Math.max(0, nowMs - lastFrameMs));
+function tick(nowMs) {
+  const frameDt = Math.min(250, Math.max(0, nowMs - lastFrameMs));
   lastFrameMs = nowMs;
-  stepSimulation(dtMs);
+  accumMs += frameDt;
+
+  while (accumMs >= 100) {
+    stepSimulation(100);
+    accumMs -= 100;
+  }
+
+  updateAbilityButtons();
   drawField(nowMs);
-  requestAnimationFrame(gameLoop);
+  syncHud();
+  requestAnimationFrame(tick);
 }
 
-zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
-syncHud();
 openStartCharacterSetupIfNeeded();
-requestAnimationFrame(gameLoop);
+syncHud();
+requestAnimationFrame(tick);
+
+window.addEventListener('beforeunload', () => {
+  saveProgress();
+});

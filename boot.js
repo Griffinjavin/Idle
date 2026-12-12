@@ -88,6 +88,8 @@ for (const act of SELECTABLE_ACTIVITIES) {
       state.actionName = null;
       state.gatherProgressMs = 0;
     }
+    state.combatAnchorX = null;
+    state.combatAnchorY = null;
     updateActivityButtons();
     saveProgress();
     syncHud();
@@ -158,7 +160,7 @@ quickFoodBtn.style.cssText =
 const quickPotBtn = document.createElement('button');
 quickPotBtn.type = 'button';
 quickPotBtn.textContent = 'Pot (0)';
-quickPotBtn.style.cssText =
+quickUseBtn.style.cssText =
   'padding:3px 6px;border-radius:5px;border:1px solid #f43f5e;background:#4c0519;color:#fda4af;font-weight:700;font-size:10px;';
 
 quickUseBar.append(quickFoodBtn, quickPotBtn);
@@ -203,6 +205,7 @@ const DEFAULT_GATHER_SWING_MS = 3400;
 const NEXT_TO_GATHER_DIST = 64;
 const NEXT_TO_MELEE_DIST = 64;
 const NEXT_TO_RANGED_MAGIC_DIST = 195;
+const COMBAT_LEASH_RADIUS = 135;
 const STAND_NEXT_STOP_DIST = 28;
 const NODE_RESPAWN_SEC = 6;
 
@@ -1361,6 +1364,8 @@ function createFreshState() {
     pinnedRecipeId: null,
     gatherProgressMs: 0,
     bossTelegraph: null,
+    combatAnchorX: null,
+    combatAnchorY: null,
     buffs: {
       accuracySec: 0,
       hasteSec: 0
@@ -1521,6 +1526,8 @@ function syncMobsForArea(areaId) {
     state.runicChest = null;
     state.targetMobId = null;
     state.bossTelegraph = null;
+    state.combatAnchorX = null;
+    state.combatAnchorY = null;
     return;
   }
   const roster = AREA_MOB_ROSTER[areaId] || [];
@@ -1544,6 +1551,8 @@ function syncMobsForArea(areaId) {
     cooldownSec: 0
   };
   state.bossTelegraph = null;
+  state.combatAnchorX = null;
+  state.combatAnchorY = null;
   const unlocked =
     state.areaMobs.find((m) => state.combatLv >= (m.reqCombatLv || 1)) || state.areaMobs[0];
   state.targetMobId = unlocked ? unlocked.id : null;
@@ -1553,21 +1562,30 @@ function getActiveMob() {
   if (SKILLING_AREA_IDS.has(state.areaId) || !Array.isArray(state.areaMobs) || state.areaMobs.length === 0) {
     return null;
   }
-  let mob = state.areaMobs.find((m) => m.id === state.targetMobId);
-  if (!mob) {
-    mob = state.areaMobs[0];
-    state.targetMobId = mob?.id || null;
+  const current = state.areaMobs.find((m) => m.id === state.targetMobId);
+  if (current && current.respawnSec <= 0 && state.combatLv >= (current.reqCombatLv || 1)) {
+    return current;
   }
-  if (mob && mob.respawnSec > 0) {
-    const aliveFallback = state.areaMobs.find(
-      (m) => m.respawnSec <= 0 && state.combatLv >= (m.reqCombatLv || 1)
-    );
-    if (aliveFallback) {
-      mob = aliveFallback;
-      state.targetMobId = aliveFallback.id;
-    }
+
+  // When current target is respawning, hold position if another mob is far away so players don't jump across the map
+  const anchorX = state.combatAnchorX ?? state.player.x;
+  const anchorY = state.combatAnchorY ?? state.player.y;
+  const nearbyAlive = state.areaMobs
+    .filter((m) => m.respawnSec <= 0 && state.combatLv >= (m.reqCombatLv || 1))
+    .map((m) => ({
+      mob: m,
+      anchorDist: Math.hypot(m.x - anchorX, m.y - anchorY),
+      playerDist: Math.hypot(m.x - state.player.x, m.y - state.player.y)
+    }))
+    .filter((entry) => entry.anchorDist <= COMBAT_LEASH_RADIUS + getCombatRadius())
+    .sort((a, b) => a.playerDist - b.playerDist);
+
+  if (nearbyAlive.length > 0) {
+    state.targetMobId = nearbyAlive[0].mob.id;
+    return nearbyAlive[0].mob;
   }
-  return mob;
+
+  return current || state.areaMobs[0] || null;
 }
 
 function recalculateMaxHp() {
@@ -1747,6 +1765,10 @@ specialBtn.addEventListener('click', () => {
   state.selectedActivity = 'Combat';
   state.running = true;
   state.actionName = 'Combat';
+  if (state.combatAnchorX === null) {
+    state.combatAnchorX = state.player.x;
+    state.combatAnchorY = state.player.y;
+  }
   state.specialCdSec = 10;
   updateActivityButtons();
   const { hitBonus } = getGearStats();
@@ -1889,6 +1911,8 @@ function resetPlayerToSpawn() {
   state.cameraPanY = 0;
   state.gatherProgressMs = 0;
   state.bossTelegraph = null;
+  state.combatAnchorX = null;
+  state.combatAnchorY = null;
 }
 
 function travelToArea(targetAreaId) {
@@ -3170,9 +3194,9 @@ function syncHud() {
             ? ` [${state.slayerTask.kills}/${state.slayerTask.targetCount}]`
             : '';
         if (mob.respawnSec > 0) {
-          activeStatus.textContent = `Next mob in ${mob.respawnSec}s${slayerTag}`;
+          activeStatus.textContent = `Holding spot (${mob.respawnSec}s)${slayerTag}`;
         } else if (!isNextToMob(mob)) {
-          activeStatus.textContent = `Walking to ${mob.name}...`;
+          activeStatus.textContent = `Moving into range (${mob.name})...`;
         } else {
           activeStatus.textContent = `${mob.name}${slayerTag} (${mob.hp}/${mob.maxHp})`;
         }
@@ -4064,6 +4088,8 @@ canvas?.addEventListener('pointerup', (e) => {
       state.running = true;
       state.actionName = nodeAction;
       state.gatherProgressMs = 0;
+      state.combatAnchorX = null;
+      state.combatAnchorY = null;
       updateActivityButtons();
       if (!isNextToNode(tappedNode)) {
         walkNextTo(tappedNode, STAND_NEXT_STOP_DIST);
@@ -4095,6 +4121,8 @@ canvas?.addEventListener('pointerup', (e) => {
         state.targetMobId = tappedMob.id;
         state.running = true;
         state.actionName = 'Combat';
+        state.combatAnchorX = state.player.x;
+        state.combatAnchorY = state.player.y;
         updateActivityButtons();
         if (!isNextToMob(tappedMob)) {
           walkNextTo(tappedMob, Math.max(28, getCombatRadius() - 20));
@@ -4317,6 +4345,8 @@ primaryBtn?.addEventListener('click', () => {
     state.running = false;
     state.actionName = null;
     state.gatherProgressMs = 0;
+    state.combatAnchorX = null;
+    state.combatAnchorY = null;
   } else {
     let chosenAct = state.selectedActivity || 'Woodcutting';
     if (isSkillingOnly && chosenAct === 'Combat') {
@@ -4337,11 +4367,15 @@ primaryBtn?.addEventListener('click', () => {
       chosenAct === 'Woodcutting' ||
       chosenAct === 'Fishing'
     ) {
+      state.combatAnchorX = null;
+      state.combatAnchorY = null;
       const node = resolveActiveNode(area.id, chosenAct);
       if (node && !isNextToNode(node)) {
         walkNextTo(node, STAND_NEXT_STOP_DIST);
       }
     } else if (chosenAct === 'Combat') {
+      state.combatAnchorX = state.player.x;
+      state.combatAnchorY = state.player.y;
       const mob = getActiveMob();
       if (mob && !isNextToMob(mob)) {
         walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
@@ -4365,6 +4399,8 @@ bountyBtn?.addEventListener('click', () => {
   syncMobsForArea(state.areaId);
   state.running = true;
   state.actionName = 'Bounty Hunt';
+  state.combatAnchorX = state.player.x;
+  state.combatAnchorY = state.player.y;
   const mob = getActiveMob();
   if (mob && !isNextToMob(mob)) {
     walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
@@ -4523,7 +4559,8 @@ setInterval(() => {
         }
       }
 
-      if (!isNextToMob(mob)) {
+      const distToTarget = distToPlayer(mob);
+      if (distToTarget > getCombatRadius() + 14) {
         if (!state.player.moving) {
           walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
         }
@@ -4572,6 +4609,8 @@ setInterval(() => {
           state.actionName = null;
           state.prayerActive = false;
           state.bossTelegraph = null;
+          state.combatAnchorX = null;
+          state.combatAnchorY = null;
           updateAbilityButtons();
           state.zoneId = 'sunveil_crossing';
           state.areaId = 'sunveil_town';
@@ -4641,12 +4680,21 @@ setInterval(() => {
           }
 
           mob.respawnSec = mob.isBoss ? 12 : 6;
-          const nextAlive = state.areaMobs.find(
-            (m) => m.respawnSec <= 0 && state.combatLv >= (m.reqCombatLv || 1)
-          );
-          if (nextAlive) {
+          const anchorX = state.combatAnchorX ?? state.player.x;
+          const anchorY = state.combatAnchorY ?? state.player.y;
+          const nearbyAlive = state.areaMobs
+            .filter(
+              (m) =>
+                m.respawnSec <= 0 &&
+                state.combatLv >= (m.reqCombatLv || 1) &&
+                Math.hypot(m.x - anchorX, m.y - anchorY) <= COMBAT_LEASH_RADIUS + getCombatRadius()
+            )
+            .sort((a, b) => distToPlayer(a) - distToPlayer(b));
+
+          if (nearbyAlive.length > 0) {
+            const nextAlive = nearbyAlive[0];
             state.targetMobId = nextAlive.id;
-            if (!isNextToMob(nextAlive)) {
+            if (distToPlayer(nextAlive) > getCombatRadius() + 14) {
               walkNextTo(nextAlive, Math.max(28, getCombatRadius() - 20));
             }
           }

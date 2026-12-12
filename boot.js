@@ -170,8 +170,9 @@ worldStage?.appendChild(rightHudStack);
 // Set to true for a clean first-time player reset; set to false once you want normal save persistence
 const START_FRESH_PLAYER = true;
 
-const SAVE_KEY = 'idlemmo_save_v43';
+const SAVE_KEY = 'idlemmo_save_v44';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v43',
   'idlemmo_save_v42',
   'idlemmo_save_v41',
   'idlemmo_save_v40',
@@ -198,7 +199,7 @@ const PREV_SAVE_KEYS = [
   'idlemmo_save_v20'
 ];
 
-// Large 4200x4200 World (playable margin 260..3940) for 1,000-player scale & 100-per-tier clusters
+// Large 4200x4200 World (playable margin 260..3940) for 1,000-player scale & dedicated tier maps
 const WORLD_SIZE = 4200;
 const WORLD_MIN = 260;
 const WORLD_MAX = WORLD_SIZE - 260;
@@ -220,9 +221,29 @@ const STAND_NEXT_STOP_DIST = 32;
 const NODE_RESPAWN_SEC = 4;
 const MOB_RESPAWN_SEC = 3;
 
-const SKILLING_AREA_IDS = new Set(['whisper_woods', 'sunveil_quarry', 'sunveil_creek']);
+const SKILLING_AREA_IDS = new Set([
+  'whisper_woods',
+  'sunveil_quarry',
+  'sunveil_creek',
+  't1_woodcutting', 't2_woodcutting', 't3_woodcutting', 't4_woodcutting',
+  't5_woodcutting', 't6_woodcutting', 't7_woodcutting', 't8_woodcutting',
+  't1_mining', 't2_mining', 't3_mining', 't4_mining',
+  't5_mining', 't6_mining', 't7_mining', 't8_mining',
+  't1_fishing', 't2_fishing', 't3_fishing', 't4_fishing',
+  't5_fishing', 't6_fishing', 't7_fishing', 't8_fishing'
+]);
 
-// Dedicated T1 -> T8 sections across every map (100 mobs per tier = 800/combat map; 100 nodes per tier = 800/skilling map)
+const TIER_MAP_HUB_COORDS = {
+  1: { x: 950, y: 3150 },
+  2: { x: 1250, y: 2850 },
+  3: { x: 1550, y: 2550 },
+  4: { x: 1850, y: 2250 },
+  5: { x: 2150, y: 1950 },
+  6: { x: 2450, y: 1650 },
+  7: { x: 2750, y: 1350 },
+  8: { x: 3050, y: 1050 }
+};
+
 const TIER_SECTORS = [
   { tier: 1, name: 'T1 Frontier', reqCombatLv: 1, reqSkillLv: 1, x: 680, y: 3420, color: '#d97706' },
   { tier: 2, name: 'T2 Hollow', reqCombatLv: 20, reqSkillLv: 15, x: 1120, y: 3040, color: '#94a3b8' },
@@ -246,20 +267,19 @@ const TIER_NAMES = [
 ];
 
 const TIER_COLORS = [
-  '#d97706', // T1 Copper
-  '#94a3b8', // T2 Iron
-  '#cbd5e1', // T3 Steel
-  '#3b82f6', // T4 Mithril
-  '#10b981', // T5 Adamant
-  '#6366f1', // T6 Runic
-  '#ef4444', // T7 Dragonic
-  '#d946ef'  // T8 Aetherite
+  '#d97706',
+  '#94a3b8',
+  '#cbd5e1',
+  '#3b82f6',
+  '#10b981',
+  '#6366f1',
+  '#ef4444',
+  '#d946ef'
 ];
 
 const UNTRADEABLE_ITEMS = new Set(['Starter Ration']);
 const DISAPPEAR_ON_DROP_ITEMS = new Set(['Starter Ration']);
 
-// RuneScape-style XP curve per level up to Lv 120
 function xpRequiredForLevel(lv) {
   return Math.round(lv * lv * 65 + lv * 140);
 }
@@ -864,112 +884,111 @@ const PRODUCTION_RECIPES = [
   }
 ];
 
-// Builds 100 mobs per tier across T1..T8 (800 mobs per combat map) for 1,000-player concurrency
-function buildTieredSectionMobs(areaPrefix, baseOffsetX = 0, baseOffsetY = 0) {
-  const tierTemplates = [
-    {
-      tier: 1,
-      name: 'Copper Stalker',
-      archetype: 'stalker',
-      style: 'Melee',
-      reqCombatLv: 1,
-      hp: 190,
-      atk: 7,
-      lootItem: 'Copper Ore',
-      gearDrops: ['Copper Blade', 'Copper Shortbow', 'Copper Staff', 'Copper Buckler', 'Copper Pickaxe', 'Copper Hatchet'],
-      goldBase: 10
-    },
-    {
-      tier: 2,
-      name: 'Ironclaw Drake',
-      archetype: 'wyvern',
-      style: 'Melee',
-      reqCombatLv: 20,
-      hp: 340,
-      atk: 12,
-      lootItem: 'Iron Ore',
-      gearDrops: ['Iron Blade', 'Oak Shortbow', 'Iron Pickaxe', 'Iron Hatchet'],
-      goldBase: 18
-    },
-    {
-      tier: 3,
-      name: 'Steelbound Serpent',
-      archetype: 'serpent',
-      style: 'Range',
-      reqCombatLv: 45,
-      hp: 520,
-      atk: 16,
-      lootItem: 'Willow Logs',
-      gearDrops: ['Willow Longbow', 'Steel Plate', 'Runic Focus', 'Essence Ring'],
-      goldBase: 26
-    },
-    {
-      tier: 4,
-      name: 'Mithril Sentinel',
-      archetype: 'golem',
-      style: 'Range',
-      reqCombatLv: 75,
-      hp: 760,
-      atk: 21,
-      lootItem: 'Mithril Ore',
-      gearDrops: ['Mithril Blade', 'Ranger Brigandine', 'Mithril Pickaxe', 'Mithril Hatchet'],
-      goldBase: 36
-    },
-    {
-      tier: 5,
-      name: 'Adamant Ravager',
-      archetype: 'stalker',
-      style: 'Melee',
-      reqCombatLv: 110,
-      hp: 1050,
-      atk: 26,
-      lootItem: 'Adamant Ore',
-      gearDrops: ['Adamant Plate', 'Mystic Robes'],
-      goldBase: 48
-    },
-    {
-      tier: 6,
-      name: 'Elder Wyvern',
-      archetype: 'wyvern',
-      style: 'Range',
-      reqCombatLv: 145,
-      hp: 1420,
-      atk: 32,
-      lootItem: 'Wyvern Scale',
-      gearDrops: ['Runic Blade', 'Magic Bow', 'Titan Core', 'Runic Pickaxe', 'Runic Hatchet'],
-      goldBase: 64
-    },
-    {
-      tier: 7,
-      name: 'Dragonic Archmage',
-      archetype: 'wyvern',
-      style: 'Magic',
-      reqCombatLv: 185,
-      hp: 1880,
-      atk: 39,
-      lootItem: 'Astral Shard',
-      gearDrops: ['Astral Staff', 'Dragonic Blade', 'Dragonic Plate'],
-      goldBase: 85
-    },
-    {
-      tier: 8,
-      name: 'Aetherite Warden',
-      archetype: 'golem',
-      style: 'Magic',
-      reqCombatLv: 220,
-      hp: 2450,
-      atk: 46,
-      lootItem: 'Titan Core',
-      rareDrop: 'Aetherite Regalia',
-      gearDrops: ['Aetherite Blade', 'Aetherite Bow', 'Aetherite Regalia', 'Aetherite Signet', 'Aetherite Pickaxe', 'Aetherite Hatchet'],
-      goldBase: 120
-    }
-  ];
+const TIER_MOB_TEMPLATES = [
+  {
+    tier: 1,
+    name: 'Copper Stalker',
+    archetype: 'stalker',
+    style: 'Melee',
+    reqCombatLv: 1,
+    hp: 190,
+    atk: 7,
+    lootItem: 'Copper Ore',
+    gearDrops: ['Copper Blade', 'Copper Shortbow', 'Copper Staff', 'Copper Buckler', 'Copper Pickaxe', 'Copper Hatchet'],
+    goldBase: 10
+  },
+  {
+    tier: 2,
+    name: 'Ironclaw Drake',
+    archetype: 'wyvern',
+    style: 'Melee',
+    reqCombatLv: 20,
+    hp: 340,
+    atk: 12,
+    lootItem: 'Iron Ore',
+    gearDrops: ['Iron Blade', 'Oak Shortbow', 'Iron Pickaxe', 'Iron Hatchet'],
+    goldBase: 18
+  },
+  {
+    tier: 3,
+    name: 'Steelbound Serpent',
+    archetype: 'serpent',
+    style: 'Range',
+    reqCombatLv: 45,
+    hp: 520,
+    atk: 16,
+    lootItem: 'Willow Logs',
+    gearDrops: ['Willow Longbow', 'Steel Plate', 'Runic Focus', 'Essence Ring'],
+    goldBase: 26
+  },
+  {
+    tier: 4,
+    name: 'Mithril Sentinel',
+    archetype: 'golem',
+    style: 'Range',
+    reqCombatLv: 75,
+    hp: 760,
+    atk: 21,
+    lootItem: 'Mithril Ore',
+    gearDrops: ['Mithril Blade', 'Ranger Brigandine', 'Mithril Pickaxe', 'Mithril Hatchet'],
+    goldBase: 36
+  },
+  {
+    tier: 5,
+    name: 'Adamant Ravager',
+    archetype: 'stalker',
+    style: 'Melee',
+    reqCombatLv: 110,
+    hp: 1050,
+    atk: 26,
+    lootItem: 'Adamant Ore',
+    gearDrops: ['Adamant Plate', 'Mystic Robes'],
+    goldBase: 48
+  },
+  {
+    tier: 6,
+    name: 'Elder Wyvern',
+    archetype: 'wyvern',
+    style: 'Range',
+    reqCombatLv: 145,
+    hp: 1420,
+    atk: 32,
+    lootItem: 'Wyvern Scale',
+    gearDrops: ['Runic Blade', 'Magic Bow', 'Titan Core', 'Runic Pickaxe', 'Runic Hatchet'],
+    goldBase: 64
+  },
+  {
+    tier: 7,
+    name: 'Dragonic Archmage',
+    archetype: 'wyvern',
+    style: 'Magic',
+    reqCombatLv: 185,
+    hp: 1880,
+    atk: 39,
+    lootItem: 'Astral Shard',
+    gearDrops: ['Astral Staff', 'Dragonic Blade', 'Dragonic Plate'],
+    goldBase: 85
+  },
+  {
+    tier: 8,
+    name: 'Aetherite Warden',
+    archetype: 'golem',
+    style: 'Magic',
+    reqCombatLv: 220,
+    hp: 2450,
+    atk: 46,
+    lootItem: 'Titan Core',
+    rareDrop: 'Aetherite Regalia',
+    gearDrops: ['Aetherite Blade', 'Aetherite Bow', 'Aetherite Regalia', 'Aetherite Signet', 'Aetherite Pickaxe', 'Aetherite Hatchet'],
+    goldBase: 120
+  }
+];
 
+function buildTieredSectionMobs(areaPrefix, baseOffsetX = 0, baseOffsetY = 0) {
   const mobs = [];
   const countInTier = 100;
 
-  tierTemplates.forEach((tpl, tIdx) => {
+  TIER_MOB_TEMPLATES.forEach((tpl, tIdx) => {
     const sec = TIER_SECTORS[tIdx];
     for (let k = 0; k < countInTier; k++) {
       const ringIdx = k % 5;
@@ -1002,6 +1021,38 @@ function buildTieredSectionMobs(areaPrefix, baseOffsetX = 0, baseOffsetY = 0) {
   return mobs;
 }
 
+// Dedicated single-tier combat map builder (100 mobs of that exact tier spread across the map)
+function buildSingleTierCombatMobs(areaPrefix, tierNum) {
+  const tpl = TIER_MOB_TEMPLATES[tierNum - 1] || TIER_MOB_TEMPLATES[0];
+  const mobs = [];
+  const countInTier = 100;
+  for (let k = 0; k < countInTier; k++) {
+    const cluster = k % 4;
+    const angle = (k / countInTier) * Math.PI * 2 + cluster * 0.35;
+    const radius = 90 + cluster * 95 + (k % 3) * 28;
+    const mx = Math.max(WORLD_MIN, Math.min(WORLD_MAX, SPAWN_X + 260 + Math.cos(angle) * radius));
+    const my = Math.max(WORLD_MIN, Math.min(WORLD_MAX, SPAWN_Y - 260 + Math.sin(angle) * radius * 0.85));
+    mobs.push({
+      id: `${areaPrefix}_t${tpl.tier}_${k + 1}`,
+      name: tpl.name,
+      archetype: tpl.archetype,
+      style: tpl.style,
+      tier: tpl.tier,
+      reqCombatLv: tpl.reqCombatLv,
+      hp: tpl.hp,
+      maxHp: tpl.hp,
+      atk: tpl.atk,
+      lootItem: tpl.lootItem,
+      rareDrop: tpl.rareDrop || null,
+      gearDrops: tpl.gearDrops,
+      goldBase: tpl.goldBase,
+      x: Math.round(mx),
+      y: Math.round(my)
+    });
+  }
+  return mobs;
+}
+
 const AREA_MOB_ROSTER = {
   whisper_woods: [],
   sunveil_quarry: [],
@@ -1010,15 +1061,23 @@ const AREA_MOB_ROSTER = {
   ridge_outpost: buildTieredSectionMobs('ro', -70, 65),
   titan_sanctum: buildTieredSectionMobs('ts', 75, -60),
   aether_spires: buildTieredSectionMobs('as', -65, -70),
-  astral_nexus: buildTieredSectionMobs('an', 60, 65)
+  astral_nexus: buildTieredSectionMobs('an', 60, 65),
+  t1_frontier: buildSingleTierCombatMobs('m_t1', 1),
+  t2_hollow: buildSingleTierCombatMobs('m_t2', 2),
+  t3_timber_vale: buildSingleTierCombatMobs('m_t3', 3),
+  t4_mithril_basalt: buildSingleTierCombatMobs('m_t4', 4),
+  t5_adamant_crag: buildSingleTierCombatMobs('m_t5', 5),
+  t6_runic_wilds: buildSingleTierCombatMobs('m_t6', 6),
+  t7_dragonic_reach: buildSingleTierCombatMobs('m_t7', 7),
+  t8_aetherite_sanctum: buildSingleTierCombatMobs('m_t8', 8)
 };
 
 const SLAYER_CONTRACTS = [
-  { areaId: 'iron_crag', label: 'Copper Stalkers (T1)', targetCount: 12, bonusXp: 140, bonusGold: 55, bonusItem: 'Copper Blade', bonusQty: 1 },
-  { areaId: 'iron_crag', label: 'Ironclaw Drakes (T2)', targetCount: 12, bonusXp: 240, bonusGold: 95, bonusItem: 'Iron Blade', bonusQty: 1 },
-  { areaId: 'iron_crag', label: 'Mithril Sentinels (T4)', targetCount: 10, bonusXp: 420, bonusGold: 165, bonusItem: 'Mithril Pickaxe', bonusQty: 1 },
-  { areaId: 'iron_crag', label: 'Elder Wyverns (T6)', targetCount: 10, bonusXp: 680, bonusGold: 260, bonusItem: 'Runic Blade', bonusQty: 1 },
-  { areaId: 'iron_crag', label: 'Aetherite Wardens (T8)', targetCount: 8, bonusXp: 1150, bonusGold: 450, bonusItem: 'Dragonic Plate', bonusQty: 1 }
+  { areaId: 't1_frontier', label: 'Copper Stalkers (T1)', targetCount: 12, bonusXp: 140, bonusGold: 55, bonusItem: 'Copper Blade', bonusQty: 1 },
+  { areaId: 't2_hollow', label: 'Ironclaw Drakes (T2)', targetCount: 12, bonusXp: 240, bonusGold: 95, bonusItem: 'Iron Blade', bonusQty: 1 },
+  { areaId: 't4_mithril_basalt', label: 'Mithril Sentinels (T4)', targetCount: 10, bonusXp: 420, bonusGold: 165, bonusItem: 'Mithril Pickaxe', bonusQty: 1 },
+  { areaId: 't6_runic_wilds', label: 'Elder Wyverns (T6)', targetCount: 10, bonusXp: 680, bonusGold: 260, bonusItem: 'Runic Blade', bonusQty: 1 },
+  { areaId: 't8_aetherite_sanctum', label: 'Aetherite Wardens (T8)', targetCount: 8, bonusXp: 1150, bonusGold: 450, bonusItem: 'Dragonic Plate', bonusQty: 1 }
 ];
 
 const SKILL_UNLOCKS = {
@@ -1097,27 +1156,81 @@ const SKILL_UNLOCKS = {
 const ZONES = [
   {
     id: 'sunveil_crossing',
-    name: 'Sunveil Crossing',
+    name: 'Sunveil Crossing & Skilling Maps',
     subAreas: [
       { id: 'sunveil_town', name: 'Sunveil Town', tierRange: 'Safe Hub', safe: true, ground: '#1d3126', turf: '#253d30', path: '#5c4b36', accent: '#e5b84b' },
-      { id: 'whisper_woods', name: 'Whisper Woods (Skilling)', tierRange: 'T1→T8 • 800 Trees', safe: false, ground: '#16291f', turf: '#1f382b', path: '#4f412e', accent: '#38b26f' },
-      { id: 'sunveil_quarry', name: 'Sunveil Quarry (Skilling)', tierRange: 'T1→T8 • 800 Rocks', safe: false, ground: '#222730', turf: '#2c333f', path: '#4a453e', accent: '#60a5fa' },
-      { id: 'sunveil_creek', name: 'Sunveil Creek (Skilling)', tierRange: 'T1→T8 • 800 Spots', safe: false, ground: '#132736', turf: '#1b364a', path: '#4b4437', accent: '#22d3ee' }
+      { id: 'whisper_woods', name: 'Whisper Woods (All T1–T8 Trees)', tierRange: 'T1→T8 • 800 Trees', safe: false, ground: '#16291f', turf: '#1f382b', path: '#4f412e', accent: '#38b26f' },
+      { id: 'sunveil_quarry', name: 'Sunveil Quarry (All T1–T8 Rocks)', tierRange: 'T1→T8 • 800 Rocks', safe: false, ground: '#222730', turf: '#2c333f', path: '#4a453e', accent: '#60a5fa' },
+      { id: 'sunveil_creek', name: 'Sunveil Creek (All T1–T8 Spots)', tierRange: 'T1→T8 • 800 Spots', safe: false, ground: '#132736', turf: '#1b364a', path: '#4b4437', accent: '#22d3ee' },
+      ...Array.from({ length: 8 }, (_, i) => {
+        const t = i + 1;
+        const sec = TIER_SECTORS[i];
+        return {
+          id: `t${t}_woodcutting`,
+          name: `T${t} Woodcutting Map`,
+          tier: t,
+          tierRange: `T${t} • 100 Trees`,
+          safe: false,
+          ground: '#15291e',
+          turf: '#1e3a2a',
+          path: '#4b3e2c',
+          accent: sec.color
+        };
+      }),
+      ...Array.from({ length: 8 }, (_, i) => {
+        const t = i + 1;
+        const sec = TIER_SECTORS[i];
+        return {
+          id: `t${t}_mining`,
+          name: `T${t} Mining Map`,
+          tier: t,
+          tierRange: `T${t} • 100 Veins`,
+          safe: false,
+          ground: '#1f2530',
+          turf: '#2a3240',
+          path: '#49423a',
+          accent: sec.color
+        };
+      }),
+      ...Array.from({ length: 8 }, (_, i) => {
+        const t = i + 1;
+        const sec = TIER_SECTORS[i];
+        return {
+          id: `t${t}_fishing`,
+          name: `T${t} Fishing Map`,
+          tier: t,
+          tierRange: `T${t} • 100 Spots`,
+          safe: false,
+          ground: '#122636',
+          turf: '#193448',
+          path: '#484134',
+          accent: sec.color
+        };
+      })
     ]
+  },
+  {
+    id: 'tier_combat_maps',
+    name: 'Split Tier Combat Maps (T1–T8)',
+    subAreas: TIER_SECTORS.map((sec) => ({
+      id: `t${sec.tier}_${sec.name.slice(3).toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+      name: `${sec.name} Map`,
+      tier: sec.tier,
+      tierRange: `T${sec.tier} • 100 Mobs`,
+      safe: false,
+      ground: '#181e28',
+      turf: '#222b38',
+      path: '#4a4136',
+      accent: sec.color
+    }))
   },
   {
     id: 'timberline_ridge',
-    name: 'Timberline Iron Ridge (T1–T8)',
+    name: 'Multi-Tier Regions (T1–T8)',
     subAreas: [
       { id: 'iron_crag', name: 'Iron Crag (T1–T8 Sections)', tierRange: 'T1→T8 • 800 Mobs', safe: false, ground: '#1b2029', turf: '#262d38', path: '#4b4338', accent: '#94a3b8' },
       { id: 'ridge_outpost', name: 'Ridge Slayers (T1–T8 Sections)', tierRange: 'T1→T8 • 800 Mobs', safe: false, ground: '#2b1c1c', turf: '#382424', path: '#543c32', accent: '#f87171' },
-      { id: 'titan_sanctum', name: 'Titan Sanctum (T1–T8 Sections)', tierRange: 'T1→T8 • 800 Mobs', safe: false, ground: '#24152b', turf: '#341e3d', path: '#57364c', accent: '#e879f9' }
-    ]
-  },
-  {
-    id: 'astral_reach',
-    name: 'Astral Reach (T1–T8)',
-    subAreas: [
+      { id: 'titan_sanctum', name: 'Titan Sanctum (T1–T8 Sections)', tierRange: 'T1→T8 • 800 Mobs', safe: false, ground: '#24152b', turf: '#341e3d', path: '#57364c', accent: '#e879f9' },
       { id: 'aether_spires', name: 'Aether Spires (T1–T8 Sections)', tierRange: 'T1→T8 • 800 Mobs', safe: false, ground: '#161b33', turf: '#20284a', path: '#3f4c7a', accent: '#38bdf8' },
       { id: 'astral_nexus', name: 'Astral Nexus (T1–T8 Sections)', tierRange: 'T1→T8 • 800 Mobs', safe: false, ground: '#241638', turf: '#342052', path: '#593b7a', accent: '#f472b6' }
     ]
@@ -1146,7 +1259,6 @@ function getSkillLv(name) {
   return s ? s.lv : 1;
 }
 
-// RuneScape-style Combat Level derived from Attack, Defense, Range & Magic (Caps at 250)
 function calculateCombatLevel() {
   const atk = getSkillLv('Attack');
   const def = getSkillLv('Defense');
@@ -1172,7 +1284,6 @@ function rollDepletionCharges() {
   return Math.floor(Math.random() * 8) + 1;
 }
 
-// Generates 100 nodes per tier (800 per skilling area across T1..T8) with Surge Hotspots for exciting skilling
 function buildLargeSkillingNodes() {
   const nodes = [];
   const countPerTier = 100;
@@ -1233,9 +1344,39 @@ function buildLargeSkillingNodes() {
     });
   }
 
+  function populateDedicatedTierMap(areaId, prefix, kind, spec) {
+    for (let k = 0; k < countPerTier; k++) {
+      const cluster = k % 4;
+      const angle = (k / countPerTier) * Math.PI * 2 + cluster * 0.35;
+      const radius = 90 + cluster * 95 + (k % 3) * 28;
+      const nx = Math.max(WORLD_MIN, Math.min(WORLD_MAX, SPAWN_X + 260 + Math.cos(angle) * radius));
+      const ny = Math.max(WORLD_MIN, Math.min(WORLD_MAX, SPAWN_Y - 260 + Math.sin(angle) * radius * 0.85));
+      const isHotspot = k % 25 === 0;
+      nodes.push({
+        id: `${prefix}_t${spec.tier}_${k + 1}`,
+        areaId,
+        kind,
+        isHotspot,
+        ...spec,
+        x: Math.round(nx),
+        y: Math.round(ny)
+      });
+    }
+  }
+
   populateArea('whisper_woods', 'ww', 'tree', woodSpecs);
   populateArea('sunveil_quarry', 'sq', 'rock', rockSpecs);
   populateArea('sunveil_creek', 'sc', 'fish', fishSpecs);
+
+  woodSpecs.forEach((spec, idx) => {
+    populateDedicatedTierMap(`t${idx + 1}_woodcutting`, `mwc${idx + 1}`, 'tree', spec);
+  });
+  rockSpecs.forEach((spec, idx) => {
+    populateDedicatedTierMap(`t${idx + 1}_mining`, `mmn${idx + 1}`, 'rock', spec);
+  });
+  fishSpecs.forEach((spec, idx) => {
+    populateDedicatedTierMap(`t${idx + 1}_fishing`, `mfs${idx + 1}`, 'fish', spec);
+  });
 
   return nodes;
 }
@@ -1344,7 +1485,7 @@ function createFreshState() {
     },
     slayerTask: {
       index: 0,
-      areaId: 'iron_crag',
+      areaId: 't1_frontier',
       label: 'Copper Stalkers (T1)',
       kills: 0,
       targetCount: 12,
@@ -1441,7 +1582,6 @@ if (START_FRESH_PLAYER) {
   wipeAllSaves();
 }
 
-// High-concurrency player counts across zones (totaling ~1,000 active players online)
 function getSimulatedRoomCount(areaId) {
   const counts = {
     sunveil_town: 165,
@@ -1452,7 +1592,15 @@ function getSimulatedRoomCount(areaId) {
     ridge_outpost: 115,
     titan_sanctum: 78,
     aether_spires: 67,
-    astral_nexus: 50
+    astral_nexus: 50,
+    t1_frontier: 140,
+    t2_hollow: 115,
+    t3_timber_vale: 95,
+    t4_mithril_basalt: 85,
+    t5_adamant_crag: 72,
+    t6_runic_wilds: 60,
+    t7_dragonic_reach: 48,
+    t8_aetherite_sanctum: 38
   };
   return counts[areaId] || 80;
 }
@@ -1736,7 +1884,7 @@ quickPotBtn.addEventListener('click', () => {
 specialBtn.addEventListener('click', () => {
   const { area } = getCurrentArea();
   if (area.safe || SKILLING_AREA_IDS.has(area.id) || state.areaMobs.length === 0) {
-    addChat('Near', 'Travel to a Combat zone (Iron Crag, Ridge Slayers, etc.) to fight T1–T8 mobs.');
+    addChat('Near', 'Travel to a Combat tier map to fight T1–T8 mobs.');
     return;
   }
   if (state.specialCdSec > 0) {
@@ -1885,11 +2033,14 @@ function getCurrentArea() {
   return { zone, area };
 }
 
-function resetPlayerToSpawn() {
-  state.player.x = SPAWN_X;
-  state.player.y = SPAWN_Y;
-  state.player.targetX = SPAWN_X;
-  state.player.targetY = SPAWN_Y;
+function resetPlayerToSpawn(area = null) {
+  const coords = area?.tier ? TIER_MAP_HUB_COORDS[area.tier] : null;
+  const sx = coords ? coords.x : SPAWN_X;
+  const sy = coords ? coords.y : SPAWN_Y;
+  state.player.x = sx;
+  state.player.y = sy;
+  state.player.targetX = sx;
+  state.player.targetY = sy;
   state.player.moving = false;
   state.cameraPanX = 0;
   state.cameraPanY = 0;
@@ -1901,6 +2052,7 @@ function resetPlayerToSpawn() {
 function travelToArea(targetAreaId) {
   const foundZone = ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId));
   if (!foundZone) return;
+  const targetArea = foundZone.subAreas.find((a) => a.id === targetAreaId);
   state.zoneId = foundZone.id;
   state.areaId = targetAreaId;
   state.running = false;
@@ -1910,7 +2062,7 @@ function travelToArea(targetAreaId) {
   state.cameraPanX = 0;
   state.cameraPanY = 0;
   syncMobsForArea(state.areaId);
-  resetPlayerToSpawn();
+  resetPlayerToSpawn(targetArea);
   const { area } = getCurrentArea();
   saveProgress();
   addChat('Near', `Traveled to ${area.name}.`);
@@ -2099,7 +2251,7 @@ function openStartCharacterSetupIfNeeded() {
   let picked = state.characterBody || 'Male';
   modalTitle.textContent = 'Choose Character Body';
   modalBody.innerHTML = `
-    <p class="sub-text" style="margin-bottom:10px;">Starts with T1 Melee, Range & Magic gear, T1 Pickaxe & Hatchet, 1,000 Untradeable Starter Ration, 800 Mobs & 800 Nodes/Map.</p>
+    <p class="sub-text" style="margin-bottom:10px;">Starts with T1 Melee, Range & Magic gear, T1 Pickaxe & Hatchet, 1,000 Untradeable Starter Ration, Mixed Gear Freedom, Tap-to-Restyle & Split Tier Maps.</p>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;">
       <button id="pick-male-btn" type="button" style="padding:10px;border-radius:8px;border:1px solid #e5b84b;background:#233042;color:#f8fafc;font-weight:700;">Male</button>
       <button id="pick-female-btn" type="button" style="padding:10px;border-radius:8px;border:1px solid #384b63;background:#16202c;color:#cbd5e1;font-weight:700;">Female</button>
@@ -2383,6 +2535,7 @@ function getGearStats() {
   return { hitBonus, defenseBonus, xpBoostPct };
 }
 
+// Mixed gear freedom: equipping any slot never locks or overrides combatStyle
 function equipBagItem(itemName) {
   const spec = EQUIPPABLE_ITEMS[itemName];
   if (!spec || (state.bag[itemName] || 0) <= 0) return;
@@ -2404,14 +2557,9 @@ function equipBagItem(itemName) {
   if (spec.slot === 'pickaxeTier') state.gear.pickaxeName = itemName;
   if (spec.slot === 'hatchetTier') state.gear.hatchetName = itemName;
 
-  if (spec.style && COMBAT_STYLES.includes(spec.style)) {
-    state.combatStyle = spec.style;
-    updateCombatStyleButtons();
-    updateAbilityButtons();
-  }
   recalculateMaxHp();
   saveProgress();
-  addChat('Near', `Equipped ${itemName} (${getTierLabel(spec.tier)}).`);
+  addChat('Near', `Equipped ${itemName} (${getTierLabel(spec.tier)}) — style stays ${state.combatStyle}.`);
   syncHud();
 }
 
@@ -2522,7 +2670,6 @@ function completeGatherCycle(area, actionName, node) {
     return;
   }
 
-  // Double-harvest proc (18% base, 28% on Surge Hotspots) for fun active/idle skilling payoffs
   const procChance = node.isHotspot ? 0.28 : 0.18;
   const doubleProc = Math.random() < procChance;
   const yieldQty =
@@ -2534,7 +2681,6 @@ function completeGatherCycle(area, actionName, node) {
 
   addGroundLoot(area.id, node.item, yieldQty, node.x, node.y);
 
-  // Bonus Rune Essence proc (15% chance) on any skilling catch
   if (Math.random() < 0.15) {
     addGroundLoot(area.id, 'Rune Essence', 1, node.x, node.y);
     spawnPopup(`+${yieldQty} ${node.item} +1 Essence!`, '#7dd3fc', node.x, node.y - 34);
@@ -2625,25 +2771,14 @@ function walkTo(wx, wy) {
 
 function openBestiaryCodex() {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
-  modalTitle.textContent = 'Bestiary & T1–T8 Sections Codex';
-  const uniqueMobs = [];
-  const seenNames = new Set();
-  for (const [, list] of Object.entries(AREA_MOB_ROSTER)) {
-    for (const m of list) {
-      if (!seenNames.has(m.name)) {
-        seenNames.add(m.name);
-        uniqueMobs.push(m);
-      }
-    }
-  }
+  modalTitle.textContent = 'Bestiary & Split T1–T8 Maps Codex';
 
   modalBody.innerHTML = `
-    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">8-Tier Monster Sections (100 Mobs/Tier • 800/Map • Start at T1 → T8)</div>
+    <div style="font-weight:700;color:#e5b84b;font-size:12px;margin-bottom:6px;">8 Split Tier Maps (100 Mobs/Tier • T1 → T8)</div>
     <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px;">
-      ${uniqueMobs
-        .map((m) => {
-          const drops = [m.lootItem, ...(m.gearDrops || [])].join(', ');
-          return `
+      ${TIER_MOB_TEMPLATES.map((m) => {
+        const drops = [m.lootItem, ...(m.gearDrops || [])].join(', ');
+        return `
           <div style="padding:7px 9px;border-radius:8px;background:#16202c;border:1px solid #2c3b4e;font-size:11px;">
             <div style="display:flex;justify-content:space-between;font-weight:700;color:#f8fafc;">
               <span>${m.name} (T${m.tier} • ${m.style})</span>
@@ -2652,8 +2787,7 @@ function openBestiaryCodex() {
             <div style="color:#94a3b8;margin-top:2px;">HP: ${m.maxHp} • Drops: ${drops} & ${m.goldBase}g+</div>
           </div>
         `;
-        })
-        .join('')}
+      }).join('')}
     </div>
   `;
   modalBackdrop.classList.remove('hidden');
@@ -2814,7 +2948,7 @@ function renderDrawerContent() {
         <span class="sub-text">Gold: <strong style="color:#e5b84b;">${state.gold}g</strong></span>
       </div>
       <div class="sub-text" style="margin-bottom:6px;">
-        Atk <strong>${getSkillLv('Attack')}</strong> • Def <strong>${getSkillLv('Defense')}</strong> • Rng <strong>${getSkillLv('Range')}</strong> • Mag <strong>${getSkillLv('Magic')}</strong>
+        Atk <strong>${getSkillLv('Attack')}</strong> • Def <strong>${getSkillLv('Defense')}</strong> • Rng <strong>${getSkillLv('Range')}</strong> • Mag <strong>${getSkillLv('Magic')}</strong> • Style: <strong>${state.combatStyle}</strong>
       </div>
       <div class="sub-text" style="margin-bottom:8px;">Zone: <strong>${zone.name}</strong> — ${area.name} (${area.tierRange || ''})</div>
 
@@ -2823,12 +2957,12 @@ function renderDrawerContent() {
           Auto-Eat: ${eatPct}% HP
         </button>
         <button id="toggle-autocounter-btn" type="button" style="flex:1;padding:6px 8px;border-radius:7px;border:1px solid ${state.autoCounterStyle ? '#e5b84b' : '#384b63'};background:${state.autoCounterStyle ? '#3f2e18' : '#1b2532'};color:${state.autoCounterStyle ? '#fde047' : '#94a3b8'};font-weight:700;font-size:11px;">
-          Auto-Counter: ${state.autoCounterStyle ? 'ON' : 'OFF'}
+          Restyle: ${state.autoCounterStyle ? 'ON (Tap)' : 'OFF (Tap)'}
         </button>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <span style="font-weight:700;font-size:12px;color:#e5b84b;">Equipped Gear & T1 Style Presets</span>
+        <span style="font-weight:700;font-size:12px;color:#e5b84b;">Equipped Gear (Mixed Slots Allowed)</span>
         <div style="display:flex;gap:4px;">
           ${COMBAT_STYLES.map(
             (st) => `
@@ -2892,9 +3026,15 @@ function renderDrawerContent() {
       renderDrawerContent();
     });
 
-    document.getElementById('toggle-autocounter-btn')?.addEventListener('click', () => {
+    // Tap-to-restyle toggle: only changes when tapped
+    document.getElementById('toggle-autocounter-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
       state.autoCounterStyle = !state.autoCounterStyle;
       saveProgress();
+      addChat(
+        'Near',
+        `Restyle ${state.autoCounterStyle ? 'enabled — tap Restyle or style buttons anytime' : 'disabled — combat style stays on your chosen style until tapped'}.`
+      );
       renderDrawerContent();
     });
 
@@ -3114,8 +3254,8 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v43 1,000-Player High-Density 2.5D Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
-      <p class="sub-text">Combat Lv Cap 250 • Skills Cap 120 • 800 Mobs & 800 Nodes/Map (100/Tier)</p>
+      <p class="sub-text">IdleMMO v44 Split-Tier Maps & Mixed Gear Build • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">Combat Lv Cap 250 • Skills Cap 120 • Split T1–T8 Maps (100/Tier)</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & T1–T8 Codex</button>
         <button id="reset-town-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#233042;color:#f1f5f9;font-weight:700;">Return to Sunveil Town</button>
@@ -3298,9 +3438,29 @@ function drawPillTag25D(ctx, x, y, text, textColor = '#f8fafc', bgColor = 'rgba(
   ctx.restore();
 }
 
-function drawTierSections25D(ctx, areaId) {
-  if (areaId === 'sunveil_town') return;
-  const isSkill = SKILLING_AREA_IDS.has(areaId);
+function drawTierSections25D(ctx, area) {
+  if (area.id === 'sunveil_town') return;
+
+  // Dedicated single-tier maps draw a single clean tier ring instead of stacking T1..T8 rings
+  if (area.tier) {
+    const sec = TIER_SECTORS[area.tier - 1] || TIER_SECTORS[0];
+    const hub = TIER_MAP_HUB_COORDS[area.tier] || { x: SPAWN_X + 260, y: SPAWN_Y - 260 };
+    const isSkill = SKILLING_AREA_IDS.has(area.id);
+    const reqLv = isSkill ? sec.reqSkillLv : sec.reqCombatLv;
+    ctx.save();
+    ctx.translate(hub.x, hub.y + 10);
+    ctx.scale(1, 0.55);
+    ctx.strokeStyle = sec.color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 260, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    drawPillTag25D(ctx, hub.x, hub.y - 165, `${area.name} • 100 ${isSkill ? 'Nodes' : 'Mobs'} (Lv ${reqLv}+)`, sec.color);
+    return;
+  }
+
+  const isSkill = SKILLING_AREA_IDS.has(area.id);
   for (const sec of TIER_SECTORS) {
     const reqLv = isSkill ? sec.reqSkillLv : sec.reqCombatLv;
     const curLv = isSkill
@@ -4089,11 +4249,7 @@ canvas?.addEventListener('pointerup', (e) => {
           spawnPopup(`Need Combat Lv ${tappedMob.reqCombatLv}`, '#f87171', tappedMob.x, tappedMob.y - 28);
           return;
         }
-        if (state.autoCounterStyle && tappedMob.style) {
-          state.combatStyle = getCounterStyleFor(tappedMob.style);
-          updateCombatStyleButtons();
-          updateAbilityButtons();
-        }
+        // Combat style stays on player choice unless Restyle is toggled ON and tapped
         state.selectedActivity = 'Combat';
         state.targetMobId = tappedMob.id;
         state.running = true;
@@ -4169,7 +4325,6 @@ function drawField(nowMs = performance.now()) {
     }
   }
 
-  // Winding progression trail from T1 south-west up to T8 north-east
   ctx.strokeStyle = area.path || '#4a3d2d';
   ctx.lineWidth = 36;
   ctx.lineCap = 'round';
@@ -4196,11 +4351,11 @@ function drawField(nowMs = performance.now()) {
     ctx.stroke();
   }
 
-  drawTierSections25D(ctx, area.id);
+  drawTierSections25D(ctx, area);
   drawZoneLandmark25D(ctx, area.id, timeSec);
   drawRunicChest25D(ctx, state.runicChest, timeSec);
 
-  if (isSkillingOnly && area.id !== 'sunveil_creek') {
+  if (isSkillingOnly && area.id !== 'sunveil_creek' && !area.id.endsWith('_fishing')) {
     for (const t of state.sceneryTrees) {
       drawTree25D(ctx, t.x, t.y, t.s);
     }
@@ -4327,12 +4482,16 @@ primaryBtn?.addEventListener('click', () => {
   } else {
     let chosenAct = state.selectedActivity || 'Combat';
     if (isSkillingOnly && chosenAct === 'Combat') {
-      chosenAct = 'Woodcutting';
-      state.selectedActivity = 'Woodcutting';
+      chosenAct = area.id.endsWith('_mining')
+        ? 'Mining'
+        : area.id.endsWith('_fishing')
+          ? 'Fishing'
+          : 'Woodcutting';
+      state.selectedActivity = chosenAct;
       updateActivityButtons();
     }
     if (chosenAct === 'Combat' && (isSkillingOnly || state.areaMobs.length === 0)) {
-      addChat('Near', `${area.name} is a skilling-only area. Travel to Iron Crag or Ridge Slayers to fight T1–T8 mobs.`);
+      addChat('Near', `${area.name} is a skilling-only area. Travel to a Combat tier map to fight T1–T8 mobs.`);
       return;
     }
     state.running = true;
@@ -4364,9 +4523,10 @@ primaryBtn?.addEventListener('click', () => {
 });
 
 bountyBtn?.addEventListener('click', () => {
-  const targetAreaId = state.slayerTask?.areaId || 'iron_crag';
+  const targetAreaId = state.slayerTask?.areaId || 't1_frontier';
   const parentZone =
     ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId)) || ZONES[1];
+  const targetArea = parentZone.subAreas.find((a) => a.id === targetAreaId);
   state.zoneId = parentZone.id;
   state.areaId = targetAreaId;
   state.selectedActivity = 'Combat';
@@ -4374,6 +4534,7 @@ bountyBtn?.addEventListener('click', () => {
   state.gatherProgressMs = 0;
   updateActivityButtons();
   syncMobsForArea(state.areaId);
+  resetPlayerToSpawn(targetArea);
   state.running = true;
   state.actionName = 'Bounty Hunt';
   state.combatAnchorX = state.player.x;
@@ -4383,63 +4544,67 @@ bountyBtn?.addEventListener('click', () => {
     walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
   }
   saveProgress();
-  addChat(
-    'Near',
-    `Slayer Task (${state.slayerTask.kills}/${state.slayerTask.targetCount} ${state.slayerTask.label}) active!`
-  );
+  addChat('World', `Slayer Contract active: ${state.slayerTask.label} (${state.slayerTask.targetCount} kills).`);
   syncHud();
 });
 
 mapBtn?.addEventListener('click', () => {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
-  modalTitle.textContent = 'World Map (4200x4200 • 100/Tier • 800/Map)';
+  modalTitle.textContent = 'World Map & Split Tier Travel (1,000-Player Scale)';
   modalBody.innerHTML = ZONES.map(
     (z) => `
-      <div style="margin-bottom:12px;">
-        <div style="font-weight:700;color:#e5b84b;margin-bottom:6px;">${z.name}</div>
-        <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="map-zone">
+        <div class="map-zone-title">${z.name}</div>
+        <div class="map-sub-list">
           ${z.subAreas
-            .map(
-              (a) => `
-                <button data-zone="${z.id}" data-area="${a.id}" class="travel-choice" type="button" style="display:flex;justify-content:space-between;align-items:center;text-align:left;padding:9px 10px;border-radius:8px;border:1px solid #2c3b4e;background:#233042;color:#f1f5f9;font-weight:700;">
-                  <span>${a.name}${a.safe ? ' — Safe Town' : ''}</span>
-                  <span style="font-size:11px;color:#e5b84b;">${a.tierRange || ''}</span>
-                </button>
-              `
-            )
+            .map((a) => {
+              const current = a.id === state.areaId;
+              const isSk = SKILLING_AREA_IDS.has(a.id);
+              const pop = getSimulatedRoomCount(a.id);
+              const capInfo = a.safe
+                ? 'Hub'
+                : isSk
+                  ? a.tier
+                    ? `100 T${a.tier} Nodes`
+                    : '800 Nodes'
+                  : a.tier
+                    ? `100 T${a.tier} Mobs`
+                    : '800 Mobs';
+              return `<button data-travel="${a.id}" type="button" class="map-sub-btn ${current ? 'current' : ''}">${a.name} • ${capInfo} • ${pop} online</button>`;
+            })
             .join('')}
         </div>
       </div>
     `
   ).join('');
 
-  modalBackdrop.classList.remove('hidden');
-
-  modalBody.querySelectorAll('.travel-choice').forEach((btn) => {
+  modalBody.querySelectorAll('[data-travel]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const targetId = btn.dataset.travel;
       modalBackdrop.classList.add('hidden');
-      travelToArea(btn.dataset.area);
+      travelToArea(targetId);
     });
   });
-});
 
-closeModalBtn?.addEventListener('click', () => {
-  modalBackdrop?.classList.add('hidden');
+  modalBackdrop.classList.remove('hidden');
 });
 
 navTabs.forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
-    if (state.activeTab === tab && drawer && !drawer.classList.contains('hidden')) {
+    const openingSame = state.activeTab === tab && drawer && !drawer.classList.contains('hidden');
+    if (openingSame) {
       drawer.classList.add('hidden');
       btn.classList.remove('active');
       state.activeTab = null;
       return;
     }
-
+    navTabs.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
     state.activeTab = tab;
-    navTabs.forEach((b) => b.classList.toggle('active', b === btn));
-    if (drawerTitle) drawerTitle.textContent = tab[0].toUpperCase() + tab.slice(1);
+    if (drawerTitle) {
+      drawerTitle.textContent = tab.charAt(0).toUpperCase() + tab.slice(1);
+    }
     drawer?.classList.remove('hidden');
     renderDrawerContent();
   });
@@ -4451,206 +4616,69 @@ closeDrawerBtn?.addEventListener('click', () => {
   state.activeTab = null;
 });
 
-setInterval(() => {
-  if (state.specialCdSec > 0) {
-    state.specialCdSec -= 1;
-    updateAbilityButtons();
-  }
-  if (state.buffs.accuracySec > 0) state.buffs.accuracySec -= 1;
-  if (state.buffs.hasteSec > 0) state.buffs.hasteSec -= 1;
+closeModalBtn?.addEventListener('click', () => {
+  modalBackdrop?.classList.add('hidden');
+});
 
-  if (state.runicChest && !state.runicChest.available && state.runicChest.cooldownSec > 0) {
-    state.runicChest.cooldownSec -= 1;
+let accumMs = 0;
+let combatTimerMs = 0;
+let lastFrameMs = performance.now();
+
+function stepSimulation(dtMs) {
+  const dtSec = dtMs / 1000;
+  const { area } = getCurrentArea();
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+
+  if (state.specialCdSec > 0) {
+    state.specialCdSec = Math.max(0, Number((state.specialCdSec - dtSec).toFixed(1)));
+  }
+  if (state.buffs.accuracySec > 0) {
+    state.buffs.accuracySec = Math.max(0, Number((state.buffs.accuracySec - dtSec).toFixed(1)));
+  }
+  if (state.buffs.hasteSec > 0) {
+    state.buffs.hasteSec = Math.max(0, Number((state.buffs.hasteSec - dtSec).toFixed(1)));
+  }
+  if (state.runicChest && state.runicChest.areaId === area.id && !state.runicChest.available) {
+    state.runicChest.cooldownSec -= dtSec;
     if (state.runicChest.cooldownSec <= 0) {
       state.runicChest.available = true;
-      state.runicChest.cooldownSec = 0;
+      state.runicChest.cooldownSec = 45;
     }
   }
 
   for (let i = state.groundDrops.length - 1; i >= 0; i--) {
-    state.groundDrops[i].ttlSec -= 1;
+    state.groundDrops[i].ttlSec -= dtSec;
     if (state.groundDrops[i].ttlSec <= 0) {
       state.groundDrops.splice(i, 1);
     }
   }
 
-  for (const def of NODE_DEFS) {
-    if (def.kind === 'fish') continue;
-    const st = getNodeState(def);
-    if (st.respawnSec > 0) {
-      st.respawnSec -= 1;
-      if (st.respawnSec <= 0) {
-        st.respawnSec = 0;
-        st.chargesLeft = rollDepletionCharges();
+  for (const [, nState] of nodeRuntime.entries()) {
+    if (nState.respawnSec > 0) {
+      nState.respawnSec = Math.max(0, Number((nState.respawnSec - dtSec).toFixed(1)));
+      if (nState.respawnSec === 0) {
+        nState.chargesLeft = rollDepletionCharges();
       }
     }
   }
 
-  for (const m of state.areaMobs) {
-    if (m.respawnSec > 0) {
-      m.respawnSec -= 1;
-      if (m.respawnSec <= 0) {
-        m.respawnSec = 0;
-        m.hp = m.maxHp;
-        m.attackCount = 0;
-      }
-    }
-  }
-
-  const { area } = getCurrentArea();
-  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
-  const isCombat = isCombatModeActive();
-
-  if (area.safe && state.hp < state.maxHp) {
-    state.hp = Math.min(state.maxHp, state.hp + 8);
-  }
-
-  if (state.running && !area.safe && !isSkillingOnly && isCombat) {
-    if (state.prayerActive) {
-      if ((state.bag['Rune Essence'] || 0) > 0) {
-        state.bag['Rune Essence'] -= 1;
-      } else {
-        state.prayerActive = false;
-        updateAbilityButtons();
-        addChat('Near', 'Out of Rune Essence! Runic Prayer turned off.');
-      }
-    }
-
-    const mob = getActiveMob();
-    if (mob && mob.respawnSec <= 0) {
-      if (state.combatLv < (mob.reqCombatLv || 1)) {
-        state.running = false;
-        state.actionName = null;
-        addChat('World', `${mob.name} requires Combat Lv ${mob.reqCombatLv} (You: Lv ${state.combatLv}).`);
-        saveProgress();
-        syncHud();
-        return;
-      }
-
-      if (state.autoCounterStyle && mob.style) {
-        const counter = getCounterStyleFor(mob.style);
-        if (state.combatStyle !== counter) {
-          state.combatStyle = counter;
-          updateCombatStyleButtons();
-          updateAbilityButtons();
-        }
-      }
-
-      const distToTarget = distToPlayer(mob);
-      if (distToTarget > getCombatRadius() + 14) {
-        if (!state.player.moving) {
-          walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
-        }
-      } else {
-        const { hitBonus, defenseBonus } = getGearStats();
-        let styleMult = 1;
-        if (
-          (state.combatStyle === 'Melee' && mob.style === 'Range') ||
-          (state.combatStyle === 'Range' && mob.style === 'Magic') ||
-          (state.combatStyle === 'Magic' && mob.style === 'Melee')
-        ) {
-          styleMult = 1.25;
-        }
-        const playerHit = Math.round(
-          (12 + hitBonus + Math.floor(Math.random() * 12)) * styleMult
-        );
-        mob.hp = Math.max(0, mob.hp - playerHit);
-        spawnPopup(`-${playerHit}`, '#ef4444', mob.x, mob.y - 34);
-
-        if (state.combatStyle === 'Range') {
-          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#4ade80');
-        } else if (state.combatStyle === 'Magic') {
-          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, '#c084fc');
-        }
-
-        mob.attackCount = (mob.attackCount || 0) + 1;
-
-        const rawMobHit = Math.max(2, mob.atk - Math.floor(defenseBonus * 0.45));
-        const mobHit = state.prayerActive ? Math.max(1, Math.floor(rawMobHit * 0.75)) : rawMobHit;
-        state.hp = Math.max(0, state.hp - mobHit);
-        tryAutoConsumeConsumables('combat');
-
-        if (state.hp === 0) {
-          state.running = false;
-          state.actionName = null;
-          state.prayerActive = false;
-          state.combatAnchorX = null;
-          state.combatAnchorY = null;
-          updateAbilityButtons();
-          state.zoneId = 'sunveil_crossing';
-          state.areaId = 'sunveil_town';
-          state.hp = Math.round(state.maxHp * 0.5);
-          syncMobsForArea(state.areaId);
-          resetPlayerToSpawn();
-          addChat('World', 'Defeated! Returned safely to Sunveil Town.');
-          saveProgress();
-          syncHud();
-          return;
-        }
-
-        if (mob.hp === 0) {
-          const rareMult = mob.isRare ? 2 : 1;
-          const goldGain = (mob.goldBase + Math.floor(Math.random() * 14)) * rareMult;
-          const xpGain = (26 + mob.tier * 14) * rareMult;
-          state.gold += goldGain;
-          awardCombatStyleXp(xpGain);
-          addGroundLoot(area.id, mob.lootItem, rareMult, mob.x, mob.y);
-
-          if (Math.random() < (mob.isRare ? 0.35 : 0.14)) {
-            addGroundLoot(area.id, 'Upgrade Shard', 1, mob.x, mob.y);
-          }
-
-          if (mob.rareDrop && Math.random() < 0.08) {
-            addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
-            addChat('World', `RARE DROP: ${mob.rareDrop} from ${mob.name}!`);
-          }
-
-          if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0 && Math.random() < (mob.isRare ? 0.45 : 0.24)) {
-            const gDrop = mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
-            addGroundLoot(area.id, gDrop, 1, mob.x, mob.y);
-            spawnPopup(`+${gDrop}!`, '#38bdf8', mob.x, mob.y - 44);
-          }
-
-          spawnPopup(`+${goldGain}g +${mob.lootItem}`, '#e5b84b', mob.x, mob.y - 24);
-
-          if (state.actionName === 'Bounty Hunt') {
-            state.slayerTask.kills += 1;
-            awardSkillXp('Slayer', 16 + mob.tier * 5);
-            if (state.slayerTask.kills >= state.slayerTask.targetCount) {
-              state.slayerStreak += 1;
-              const streakBonus = state.slayerStreak * 12;
-              state.gold += state.slayerTask.bonusGold + streakBonus;
-              awardSkillXp('Slayer', state.slayerTask.bonusXp);
-              addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
-              addChat(
-                'World',
-                `Slayer Task Complete! (Streak ${state.slayerStreak}) +${state.slayerTask.bonusXp} Slayer XP, +${state.slayerTask.bonusGold + streakBonus}g, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
-              );
-              assignNextSlayerTask();
-            }
-          }
-
-          mob.respawnSec = MOB_RESPAWN_SEC;
-          saveProgress();
+  if (!isSkillingOnly) {
+    for (const m of state.areaMobs) {
+      if (m.respawnSec > 0) {
+        m.respawnSec = Math.max(0, Number((m.respawnSec - dtSec).toFixed(1)));
+        if (m.respawnSec === 0) {
+          m.hp = m.maxHp;
+          m.attackCount = 0;
         }
       }
     }
   }
-
-  syncHud();
-}, 1000);
-
-let lastLoopMs = performance.now();
-function loop(nowMs) {
-  const dt = Math.min(0.1, (nowMs - lastLoopMs) / 1000);
-  const dtMs = nowMs - lastLoopMs;
-  lastLoopMs = nowMs;
 
   if (state.player.moving) {
     const dx = state.player.targetX - state.player.x;
     const dy = state.player.targetY - state.player.y;
     const dist = Math.hypot(dx, dy);
-    const step = PLAYER_SPEED * dt;
+    const step = PLAYER_SPEED * dtSec;
     if (dist <= step || dist < 1) {
       state.player.x = state.player.targetX;
       state.player.y = state.player.targetY;
@@ -4662,10 +4690,145 @@ function loop(nowMs) {
   }
 
   stepMap1Gather(dtMs);
-  drawField(nowMs);
-  requestAnimationFrame(loop);
+
+  const isCombat = isCombatModeActive();
+  if (!isSkillingOnly && state.running && isCombat && !area.safe) {
+    if (state.combatAnchorX === null) {
+      state.combatAnchorX = state.player.x;
+      state.combatAnchorY = state.player.y;
+    }
+    const mob = getActiveMob();
+    if (mob && mob.respawnSec <= 0) {
+      tryAutoConsumeConsumables('combat');
+
+      if (!isNextToMob(mob)) {
+        if (!state.player.moving) {
+          walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+        }
+      } else {
+        combatTimerMs += dtMs;
+        if (combatTimerMs >= 1150) {
+          combatTimerMs = 0;
+
+          if (state.prayerActive) {
+            if ((state.bag['Rune Essence'] || 0) > 0) {
+              state.bag['Rune Essence'] -= 1;
+            } else {
+              state.prayerActive = false;
+              updateAbilityButtons();
+              addChat('Near', 'Runic Prayer deactivated (out of Rune Essence).');
+            }
+          }
+
+          const { hitBonus, defenseBonus } = getGearStats();
+          const offenseLv = getActiveOffenseSkillLv();
+          const styleMult = 1.0;
+
+          const rawHit = Math.round(
+            (7 + hitBonus * 0.72 + offenseLv * 0.65) * styleMult * (0.85 + Math.random() * 0.3)
+          );
+          const dmg = Math.max(2, rawHit);
+          mob.hp = Math.max(0, mob.hp - dmg);
+          mob.attackCount = (mob.attackCount || 0) + 1;
+
+          const projColor =
+            state.combatStyle === 'Magic'
+              ? '#c084fc'
+              : state.combatStyle === 'Range'
+                ? '#4ade80'
+                : '#f87171';
+          spawnProjectile(state.player.x, state.player.y - 8, mob.x, mob.y, projColor);
+          spawnPopup(`-${dmg}`, projColor, mob.x, mob.y - 34);
+
+          if (mob.hp > 0 && mob.attackCount % 2 === 0) {
+            const prayerMitigation = state.prayerActive ? 0.75 : 1.0;
+            const mobHit = Math.max(
+              1,
+              Math.round((mob.atk - defenseBonus * 0.42) * prayerMitigation * (0.8 + Math.random() * 0.35))
+            );
+            state.hp = Math.max(1, state.hp - mobHit);
+            spawnPopup(`-${mobHit} HP`, '#fb7185', state.player.x, state.player.y - 44);
+          }
+
+          if (mob.hp <= 0) {
+            const goldReward = mob.goldBase + Math.floor(Math.random() * 8);
+            const xpReward = 24 + (mob.tier || 1) * 14;
+            state.gold += goldReward;
+            addGroundLoot(area.id, mob.lootItem, 1, mob.x, mob.y);
+            spawnPopup(`+${goldReward}g +${mob.lootItem}`, '#e5b84b', mob.x, mob.y - 24);
+
+            if (mob.isRare) {
+              addGroundLoot(area.id, 'Upgrade Shard', 2, mob.x, mob.y);
+              spawnPopup('RARE DROP +2❖!', '#fde047', mob.x, mob.y - 44);
+            }
+
+            if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0 && Math.random() < 0.25) {
+              const dropGear = mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
+              addGroundLoot(area.id, dropGear, 1, mob.x, mob.y);
+              spawnPopup(`GEAR DROP: ${dropGear}!`, '#38bdf8', mob.x, mob.y - 54);
+              addChat('World', `${mob.name} dropped ${dropGear}!`);
+            }
+
+            if (mob.rareDrop && Math.random() < 0.14) {
+              addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
+              spawnPopup(`RARE: ${mob.rareDrop}!`, '#f472b6', mob.x, mob.y - 62);
+              addChat('World', `RARE DROP: ${mob.rareDrop} from ${mob.name}!`);
+            }
+
+            awardCombatStyleXp(xpReward);
+
+            if (state.actionName === 'Bounty Hunt') {
+              awardSkillXp('Slayer', 16 + (mob.tier || 1) * 4);
+              state.slayerTask.kills += 1;
+              if (state.slayerTask.kills >= state.slayerTask.targetCount) {
+                state.slayerStreak += 1;
+                const streakMult = 1 + Math.min(1.0, state.slayerStreak * 0.1);
+                const bonusGold = Math.round(state.slayerTask.bonusGold * streakMult);
+                const bonusXp = Math.round(state.slayerTask.bonusXp * streakMult);
+                state.gold += bonusGold;
+                addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
+                awardSkillXp('Slayer', bonusXp);
+                addChat(
+                  'World',
+                  `Slayer Contract complete (Streak ${state.slayerStreak})! +${bonusGold}g, +${bonusXp} Slayer XP, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}.`
+                );
+                assignNextSlayerTask();
+              }
+            }
+
+            mob.respawnSec = MOB_RESPAWN_SEC;
+            combatTimerMs = 0;
+            addChat('Near', `Defeated ${mob.name}! Holding spot (${MOB_RESPAWN_SEC}s respawn).`);
+          }
+        }
+      }
+    }
+  } else {
+    combatTimerMs = 0;
+  }
 }
 
-requestAnimationFrame(loop);
+function gameLoop(nowMs) {
+  const dtMs = Math.min(250, Math.max(0, nowMs - lastFrameMs));
+  lastFrameMs = nowMs;
+
+  stepSimulation(dtMs);
+  drawField(nowMs);
+
+  accumMs += dtMs;
+  if (accumMs >= 250) {
+    accumMs = 0;
+    updateAbilityButtons();
+    syncHud();
+    if (state.running) {
+      saveProgress();
+    }
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
 syncHud();
+drawField(performance.now());
 openStartCharacterSetupIfNeeded();
+requestAnimationFrame(gameLoop);

@@ -165,8 +165,12 @@ quickUseBar.append(quickFoodBtn, quickPotBtn);
 rightHudStack.append(zoomBar, activityBar, styleBar, abilityBar, quickUseBar);
 worldStage?.appendChild(rightHudStack);
 
+// Set to true for a clean first-time player reset; set to false once you want normal save persistence
+const START_FRESH_PLAYER = true;
+
 const SAVE_KEY = 'idlemmo_save_v40';
 const PREV_SAVE_KEYS = [
+  'idlemmo_fresh_v1',
   'idlemmo_save_v39',
   'idlemmo_save_v38',
   'idlemmo_save_v37',
@@ -288,7 +292,6 @@ const MARKET_ITEMS = [
   { item: 'Wyvern Scale', price: 85, bg: '#991b1b', fg: '#fecaca', isMat: false },
   { item: 'Astral Shard', price: 125, bg: '#581c87', fg: '#f5d0fe', isMat: false },
   { item: 'Titan Core', price: 95, bg: '#e879f9', fg: '#0f172a', isMat: false },
-  // Mob-Dropped Gear & Tools (Sellable Spare Drops)
   { item: 'Iron Blade', price: 45, bg: '#334155', fg: '#e2e8f0', isMat: false },
   { item: 'Steel Plate', price: 70, bg: '#1e293b', fg: '#cbd5e1', isMat: false },
   { item: 'Iron Pickaxe', price: 40, bg: '#334155', fg: '#e2e8f0', isMat: false },
@@ -336,7 +339,6 @@ const ITEM_ICONS = {
   'Runic Bar': { glyph: '▬', bg: '#312e81', fg: '#a5b4fc', cat: 'Materials' },
   'Dragonic Bar': { glyph: '▬', bg: '#7f1d1d', fg: '#f87171', cat: 'Materials' },
   'Aetherite Bar': { glyph: '▬', bg: '#4c1d95', fg: '#e879f9', cat: 'Materials' },
-  // Weapons (T1–T8)
   'Copper Blade': { glyph: '⚔', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
   'Iron Blade': { glyph: '⚔', bg: '#334155', fg: '#e2e8f0', cat: 'Gear' },
   'Oak Shortbow': { glyph: '🏹', bg: '#3f2e18', fg: '#fbbf24', cat: 'Gear' },
@@ -348,7 +350,6 @@ const ITEM_ICONS = {
   'Dragonic Blade': { glyph: '⚔', bg: '#7f1d1d', fg: '#f87171', cat: 'Gear' },
   'Aetherite Blade': { glyph: '⚔', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
   'Aetherite Bow': { glyph: '🏹', bg: '#4c1d95', fg: '#f0abfc', cat: 'Gear' },
-  // Armor (T1–T8)
   'Copper Plate': { glyph: '🛡', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
   'Steel Plate': { glyph: '🛡', bg: '#334155', fg: '#f8fafc', cat: 'Gear' },
   'Ranger Brigandine': { glyph: '🎯', bg: '#14532d', fg: '#86efac', cat: 'Gear' },
@@ -356,14 +357,12 @@ const ITEM_ICONS = {
   'Mystic Robes': { glyph: '✨', bg: '#312e81', fg: '#c4b5fd', cat: 'Gear' },
   'Dragonic Plate': { glyph: '🛡', bg: '#7f1d1d', fg: '#fca5a5', cat: 'Gear' },
   'Aetherite Regalia': { glyph: '👑', bg: '#581c87', fg: '#f5d0fe', cat: 'Gear' },
-  // Off-Hand & Rings
   'Copper Buckler': { glyph: '🔰', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
   'Runic Focus': { glyph: '🔮', bg: '#312e81', fg: '#c4b5fd', cat: 'Gear' },
   'Titan Core': { glyph: '💠', bg: '#7f1d1d', fg: '#fca5a5', cat: 'Gear' },
   'Copper Band': { glyph: '💍', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
   'Essence Ring': { glyph: '💍', bg: '#0f766e', fg: '#5eead4', cat: 'Gear' },
   'Aetherite Signet': { glyph: '💍', bg: '#581c87', fg: '#f0abfc', cat: 'Gear' },
-  // Pickaxes & Hatchets (T1–T8)
   'Copper Pickaxe': { glyph: '⛏', bg: '#78350f', fg: '#fbbf24', cat: 'Gear' },
   'Iron Pickaxe': { glyph: '⛏', bg: '#334155', fg: '#e2e8f0', cat: 'Gear' },
   'Mithril Pickaxe': { glyph: '⛏', bg: '#1e3a8a', fg: '#60a5fa', cat: 'Gear' },
@@ -384,7 +383,6 @@ const FOOD_HEAL_VALUES = {
   'Wyvern Roast': 95
 };
 
-// Every gear tier is earned from mob drops or high-tier artisan crafting (no +1 button upgrades)
 const EQUIPPABLE_ITEMS = {
   'Copper Blade': { slot: 'weaponTier', tier: 1, style: 'Melee', reqSkill: 'Attack', reqLv: 1 },
   'Iron Blade': { slot: 'weaponTier', tier: 2, style: 'Melee', reqSkill: 'Attack', reqLv: 15 },
@@ -866,7 +864,6 @@ function expandMobPool(baseList, totalCount, areaPrefix) {
   return out;
 }
 
-// Higher-tier mobs drop higher-tier Weapons, Armor, Pickaxes & Hatchets (RuneScape-style)
 const AREA_MOB_ROSTER = {
   whisper_woods: [],
   sunveil_quarry: [],
@@ -1335,116 +1332,133 @@ function getNodeState(node) {
   return nodeRuntime.get(node.id);
 }
 
-const state = {
-  characterChosen: false,
-  characterBody: 'Male',
-  zoneId: 'sunveil_crossing',
-  areaId: 'sunveil_town',
-  selectedActivity: 'Woodcutting',
-  running: false,
-  actionName: null,
-  combatStyle: 'Melee',
-  combatXpFocus: 'Shared', // 'Attack' | 'Defense' | 'Shared'
-  autoCounterStyle: false,
-  autoEatThreshold: 0.6,
-  prayerActive: false,
-  specialCdSec: 0,
-  autoLoot: true,
-  bagFilter: 'All',
-  slayerStreak: 0,
-  combatLv: 1,
-  totalSkillLv: 12,
-  hp: 100,
-  maxHp: 100,
-  gold: 100,
-  zoom: 1,
-  cameraPanX: 0,
-  cameraPanY: 0,
-  pinnedRecipeId: null,
-  gatherProgressMs: 0,
-  bossTelegraph: null,
-  buffs: {
-    accuracySec: 0,
-    hasteSec: 0
-  },
-  slayerTask: {
-    index: 0,
-    areaId: 'iron_crag',
-    label: 'Ironclaw Drakes (T2)',
-    kills: 0,
-    targetCount: 6,
-    bonusXp: 95,
-    bonusGold: 45,
-    bonusItem: 'Iron Blade',
-    bonusQty: 1
-  },
-  gear: {
-    weaponTier: 1,
-    weaponName: 'Copper Blade',
-    armorTier: 1,
-    armorName: 'Copper Plate',
-    offhandTier: 1,
-    offhandName: 'Copper Buckler',
-    ringTier: 1,
-    ringName: 'Copper Band',
-    pickaxeTier: 1,
-    pickaxeName: 'Copper Pickaxe',
-    hatchetTier: 1,
-    hatchetName: 'Copper Hatchet'
-  },
-  presets: {
-    Melee: null,
-    Range: null,
-    Magic: null
-  },
-  player: {
-    x: 600,
-    y: 600,
-    targetX: 600,
-    targetY: 600,
-    moving: false
-  },
-  bag: {
-    'Copper Blade': 1,
-    'Copper Plate': 1,
-    'Copper Buckler': 1,
-    'Copper Band': 1,
-    'Copper Pickaxe': 1,
-    'Copper Hatchet': 1,
-    'Rune Essence': 6,
-    'Pine Logs': 4,
-    'Oak Logs': 6,
-    'Copper Ore': 4,
-    'Creek Trout': 3,
-    'Grilled Trout': 2,
-    'Accuracy Draught': 1,
-    'Haste Tonic': 1
-  },
-  bank: {
-    'Rune Essence': 10,
-    'Copper Ore': 10,
-    'Oak Logs': 10
-  },
-  skills: createDefaultSkills(),
-  areaMobs: [],
-  runicChest: null,
-  targetMobId: null,
-  sceneryTrees: [
-    { x: 420, y: 465, s: 1.05 },
-    { x: 785, y: 460, s: 0.95 },
-    { x: 420, y: 715, s: 1.0 },
-    { x: 790, y: 725, s: 1.1 },
-    { x: 345, y: 590, s: 0.9 },
-    { x: 845, y: 600, s: 1.05 }
-  ],
-  groundDrops: [],
-  targetNodeId: null,
-  lockedTarget: true,
-  activeTab: null,
-  projectiles: [],
-  popups: [],
-  offlineSummary: null
-};
+function createFreshState() {
+  return {
+    characterChosen: false,
+    characterBody: 'Male',
+    zoneId: 'sunveil_crossing',
+    areaId: 'sunveil_town',
+    selectedActivity: 'Woodcutting',
+    running: false,
+    actionName: null,
+    combatStyle: 'Melee',
+    combatXpFocus: 'Shared',
+    autoCounterStyle: false,
+    autoEatThreshold: 0.6,
+    prayerActive: false,
+    specialCdSec: 0,
+    autoLoot: true,
+    bagFilter: 'All',
+    slayerStreak: 0,
+    combatLv: 1,
+    totalSkillLv: 12,
+    hp: 100,
+    maxHp: 100,
+    gold: 100,
+    zoom: 1,
+    cameraPanX: 0,
+    cameraPanY: 0,
+    pinnedRecipeId: null,
+    gatherProgressMs: 0,
+    bossTelegraph: null,
+    buffs: {
+      accuracySec: 0,
+      hasteSec: 0
+    },
+    slayerTask: {
+      index: 0,
+      areaId: 'iron_crag',
+      label: 'Ironclaw Drakes (T2)',
+      kills: 0,
+      targetCount: 6,
+      bonusXp: 95,
+      bonusGold: 45,
+      bonusItem: 'Iron Blade',
+      bonusQty: 1
+    },
+    gear: {
+      weaponTier: 1,
+      weaponName: 'Copper Blade',
+      armorTier: 1,
+      armorName: 'Copper Plate',
+      offhandTier: 1,
+      offhandName: 'Copper Buckler',
+      ringTier: 1,
+      ringName: 'Copper Band',
+      pickaxeTier: 1,
+      pickaxeName: 'Copper Pickaxe',
+      hatchetTier: 1,
+      hatchetName: 'Copper Hatchet'
+    },
+    presets: {
+      Melee: null,
+      Range: null,
+      Magic: null
+    },
+    player: {
+      x: 600,
+      y: 600,
+      targetX: 600,
+      targetY: 600,
+      moving: false
+    },
+    bag: {
+      'Copper Blade': 1,
+      'Copper Plate': 1,
+      'Copper Buckler': 1,
+      'Copper Band': 1,
+      'Copper Pickaxe': 1,
+      'Copper Hatchet': 1,
+      'Rune Essence': 6,
+      'Pine Logs': 4,
+      'Oak Logs': 6,
+      'Copper Ore': 4,
+      'Creek Trout': 3,
+      'Grilled Trout': 2,
+      'Accuracy Draught': 1,
+      'Haste Tonic': 1
+    },
+    bank: {
+      'Rune Essence': 10,
+      'Copper Ore': 10,
+      'Oak Logs': 10
+    },
+    skills: createDefaultSkills(),
+    areaMobs: [],
+    runicChest: null,
+    targetMobId: null,
+    sceneryTrees: [
+      { x: 420, y: 465, s: 1.05 },
+      { x: 785, y: 460, s: 0.95 },
+      { x: 420, y: 715, s: 1.0 },
+      { x: 790, y: 725, s: 1.1 },
+      { x: 345, y: 590, s: 0.9 },
+      { x: 845, y: 600, s: 1.05 }
+    ],
+    groundDrops: [],
+    targetNodeId: null,
+    lockedTarget: true,
+    activeTab: null,
+    projectiles: [],
+    popups: [],
+    offlineSummary: null
+  };
+}
+
+const state = createFreshState();
+
+function wipeAllSaves() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    for (const k of PREV_SAVE_KEYS) localStorage.removeItem(k);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+if (START_FRESH_PLAYER) {
+  wipeAllSaves();
+}
 
 function getSimulatedRoomCount(areaId) {
   if (areaId === 'sunveil_town') return 4;
@@ -1809,6 +1823,22 @@ function saveProgress() {
   }
 }
 
+function awardSkillXp(skillName, baseAmount) {
+  const skillObj = state.skills.find((s) => s.name === skillName);
+  if (!skillObj) return;
+  const ringMult = 1 + (state.gear.ringTier - 1) * 0.1;
+  const masteryMult = 1 + getMasteryPerkBonus(skillName);
+  const amount = Math.round(baseAmount * ringMult * masteryMult);
+  skillObj.xp += amount;
+  skillObj.totalXp += amount;
+  while (skillObj.xp >= skillObj.lv * 100 && skillObj.lv < skillObj.maxLv) {
+    skillObj.xp -= skillObj.lv * 100;
+    skillObj.lv += 1;
+    state.totalSkillLv += 1;
+    addChat('World', `${skillObj.name} leveled up to Lv ${skillObj.lv}!`);
+  }
+}
+
 function awardCombatStyleXp(baseXp) {
   if (state.combatStyle === 'Range') {
     if (state.combatXpFocus === 'Defense') {
@@ -1831,7 +1861,6 @@ function awardCombatStyleXp(baseXp) {
       awardSkillXp('Magic', baseXp);
     }
   } else {
-    // Melee trains Attack and/or Defense
     if (state.combatXpFocus === 'Attack') {
       awardSkillXp('Attack', baseXp);
     } else if (state.combatXpFocus === 'Defense') {
@@ -1842,6 +1871,43 @@ function awardCombatStyleXp(baseXp) {
     }
   }
   syncCombatLevel();
+}
+
+function getCurrentArea() {
+  const zone = ZONES.find((z) => z.id === state.zoneId) || ZONES[0];
+  const area = zone.subAreas.find((a) => a.id === state.areaId) || zone.subAreas[0];
+  return { zone, area };
+}
+
+function resetPlayerToSpawn() {
+  state.player.x = 600;
+  state.player.y = 600;
+  state.player.targetX = 600;
+  state.player.targetY = 600;
+  state.player.moving = false;
+  state.cameraPanX = 0;
+  state.cameraPanY = 0;
+  state.gatherProgressMs = 0;
+  state.bossTelegraph = null;
+}
+
+function travelToArea(targetAreaId) {
+  const foundZone = ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId));
+  if (!foundZone) return;
+  state.zoneId = foundZone.id;
+  state.areaId = targetAreaId;
+  state.running = false;
+  state.actionName = null;
+  state.lockedTarget = true;
+  state.gatherProgressMs = 0;
+  state.cameraPanX = 0;
+  state.cameraPanY = 0;
+  syncMobsForArea(state.areaId);
+  resetPlayerToSpawn();
+  const { area } = getCurrentArea();
+  saveProgress();
+  addChat('Near', `Traveled to ${area.name}.`);
+  syncHud();
 }
 
 function applyOfflineProgress(saved) {
@@ -1910,6 +1976,7 @@ function applyOfflineProgress(saved) {
 }
 
 function loadProgress() {
+  if (START_FRESH_PLAYER) return null;
   try {
     let raw = localStorage.getItem(SAVE_KEY);
     if (!raw) {
@@ -2025,7 +2092,7 @@ function openStartCharacterSetupIfNeeded() {
   let picked = state.characterBody || 'Male';
   modalTitle.textContent = 'Choose Character Body';
   modalBody.innerHTML = `
-    <p class="sub-text" style="margin-bottom:10px;">One-time setup before entering Sunveil Crossing.</p>
+    <p class="sub-text" style="margin-bottom:10px;">Fresh start at Combat Lv 1 • All Skills Lv 1.</p>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;">
       <button id="pick-male-btn" type="button" style="padding:10px;border-radius:8px;border:1px solid #e5b84b;background:#233042;color:#f8fafc;font-weight:700;">Male</button>
       <button id="pick-female-btn" type="button" style="padding:10px;border-radius:8px;border:1px solid #384b63;background:#16202c;color:#cbd5e1;font-weight:700;">Female</button>
@@ -2059,7 +2126,7 @@ function openStartCharacterSetupIfNeeded() {
     state.characterChosen = true;
     saveProgress();
     modalBackdrop.classList.add('hidden');
-    addChat('World', `Character set to ${picked}.`);
+    addChat('World', `New ${picked} character created in Sunveil Crossing!`);
     syncHud();
   });
 }
@@ -2226,31 +2293,6 @@ function spawnProjectile(fromX, fromY, toX, toY, color) {
     color,
     life: 1
   });
-}
-
-function getCurrentArea() {
-  const zone = ZONES.find((z) => z.id === state.zoneId) || ZONES[0];
-  const area = zone.subAreas.find((a) => a.id === state.areaId) || zone.subAreas[0];
-  return { zone, area };
-}
-
-function travelToArea(targetAreaId) {
-  const foundZone = ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId));
-  if (!foundZone) return;
-  state.zoneId = foundZone.id;
-  state.areaId = targetAreaId;
-  state.running = false;
-  state.actionName = null;
-  state.lockedTarget = true;
-  state.gatherProgressMs = 0;
-  state.cameraPanX = 0;
-  state.cameraPanY = 0;
-  syncMobsForArea(state.areaId);
-  resetPlayerToSpawn();
-  const { area } = getCurrentArea();
-  saveProgress();
-  addChat('Near', `Traveled to ${area.name}.`);
-  syncHud();
 }
 
 function addChat(tag, text) {
@@ -2559,28 +2601,16 @@ function walkTo(wx, wy) {
   state.player.moving = true;
 }
 
-function resetPlayerToSpawn() {
-  state.player.x = 600;
-  state.player.y = 600;
-  state.player.targetX = 600;
-  state.player.targetY = 600;
-  state.player.moving = false;
-  state.cameraPanX = 0;
-  state.cameraPanY = 0;
-  state.gatherProgressMs = 0;
-  state.bossTelegraph = null;
-}
-
 function openBestiaryCodex() {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
   modalTitle.textContent = 'Bestiary & Gear Drop Codex (T1–T8)';
   const uniqueMobs = [];
   const seenNames = new Set();
-  for (const [areaId, list] of Object.entries(AREA_MOB_ROSTER)) {
+  for (const [, list] of Object.entries(AREA_MOB_ROSTER)) {
     for (const m of list) {
       if (!seenNames.has(m.name)) {
         seenNames.add(m.name);
-        uniqueMobs.push({ ...m, areaId });
+        uniqueMobs.push(m);
       }
     }
   }
@@ -3104,8 +3134,7 @@ function renderDrawerContent() {
       syncHud();
     });
     document.getElementById('wipe-save-btn')?.addEventListener('click', () => {
-      localStorage.removeItem(SAVE_KEY);
-      for (const k of PREV_SAVE_KEYS) localStorage.removeItem(k);
+      wipeAllSaves();
       location.reload();
     });
   }
@@ -3195,7 +3224,6 @@ function syncHud() {
     }
   }
 
-  // Bottom bar tracks the active Combat Skill (Attack, Defense, Range, or Magic)
   const trackedSkillName =
     state.combatStyle === 'Range'
       ? 'Range'
@@ -4410,22 +4438,6 @@ closeDrawerBtn?.addEventListener('click', () => {
   state.activeTab = null;
 });
 
-function awardSkillXp(skillName, baseAmount) {
-  const skillObj = state.skills.find((s) => s.name === skillName);
-  if (!skillObj) return;
-  const ringMult = 1 + (state.gear.ringTier - 1) * 0.1;
-  const masteryMult = 1 + getMasteryPerkBonus(skillName);
-  const amount = Math.round(baseAmount * ringMult * masteryMult);
-  skillObj.xp += amount;
-  skillObj.totalXp += amount;
-  while (skillObj.xp >= skillObj.lv * 100 && skillObj.lv < skillObj.maxLv) {
-    skillObj.xp -= skillObj.lv * 100;
-    skillObj.lv += 1;
-    state.totalSkillLv += 1;
-    addChat('World', `${skillObj.name} leveled up to Lv ${skillObj.lv}!`);
-  }
-}
-
 setInterval(() => {
   if (state.specialCdSec > 0) {
     state.specialCdSec -= 1;
@@ -4579,7 +4591,6 @@ setInterval(() => {
           state.gold += goldDrop;
           addGroundLoot(area.id, mob.lootItem, rareMult, mob.x, mob.y);
 
-          // Higher-level mobs drop higher-tier Weapons, Armor, Pickaxes & Hatchets
           if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0) {
             const dropChance = mob.isBoss ? 0.48 : mob.isRare ? 0.34 : 0.22;
             if (Math.random() <= dropChance) {

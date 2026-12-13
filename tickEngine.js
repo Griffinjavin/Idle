@@ -2,9 +2,46 @@ import { MAX_SKILL_LEVEL, MAX_COMBAT_LEVEL, COMBAT_SOFT_CAP, getLevelFromXp } fr
 import { SKILLS, rollGatherYield, pickNextNode } from './skills.js';
 import { getItem } from './items.js';
 import { saveGameState } from './autoSave.js';
+import { getVerdantFrontierData } from './zones.js';
 
 export const OFFLINE_CAP_MS = 12 * 60 * 60 * 1000; // 12-hour offline cap
 const ACTIVE_SPEED_MULTIPLIER = 1.15;
+
+function clampToPlayableBounds(state) {
+  const verdant = getVerdantFrontierData();
+  const { min, max } = verdant.world.playableBounds;
+  const sp = verdant.spawnAndBank;
+
+  state.player = state.player || { x: sp.x, y: sp.y };
+  if (typeof state.player.x !== 'number') state.player.x = sp.x;
+  if (typeof state.player.y !== 'number') state.player.y = sp.y;
+
+  state.player.x = Math.max(min, Math.min(max, state.player.x));
+  state.player.y = Math.max(min, Math.min(max, state.player.y));
+
+  state.location = state.location || {};
+  state.location.x = state.player.x;
+  state.location.y = state.player.y;
+}
+
+function getTierFromLevel(level = 1) {
+  if (level >= 81) return 'tier3';
+  if (level >= 41) return 'tier2';
+  return 'tier1';
+}
+
+function movePlayerTowardTarget(state, targetX, targetY, deltaSec, speedPxPerSec = 260) {
+  clampToPlayableBounds(state);
+  const dx = targetX - state.player.x;
+  const dy = targetY - state.player.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= 8 || deltaSec <= 0) return;
+
+  const step = Math.min(dist, speedPxPerSec * deltaSec);
+  state.player.x += (dx / dist) * step;
+  state.player.y += (dy / dist) * step;
+  clampToPlayableBounds(state);
+}
 
 export function addBagItem(state, itemId, qty = 1) {
   if (!itemId || qty <= 0) return;
@@ -54,17 +91,31 @@ export function grantCombatXp(state, styleId, xpGain) {
 }
 
 export function stepAction(state, deltaMs, { isOffline = false, onEvent = null } = {}) {
+  const verdant = getVerdantFrontierData();
+  clampToPlayableBounds(state);
+
   const action = state.activeAction;
   if (!action) return;
 
   const speed = isOffline ? 1 : ACTIVE_SPEED_MULTIPLIER;
-  action.progressMs = (action.progressMs || 0) + deltaMs * speed;
+  const effectiveMs = deltaMs * speed;
+  action.progressMs = (action.progressMs || 0) + effectiveMs;
 
   if (action.type === 'gather') {
     const skill = SKILLS[action.skillId];
     if (!skill) return;
     const node = skill.nodes.find((n) => n.id === action.nodeId) || skill.nodes[0];
     if (!node) return;
+
+    const skillLv = state.skills[action.skillId]?.level ?? 1;
+    const tierKey = action.tierKey || getTierFromLevel(skillLv);
+    const camps = verdant.skillingCamps[tierKey] || verdant.skillingCamps.tier1;
+    const campIndex = Math.max(0, skill.nodes.indexOf(node)) % camps.length;
+    const camp = camps[campIndex] || camps[0];
+
+    if (!isOffline && camp) {
+      movePlayerTowardTarget(state, camp.x, camp.y, effectiveMs / 1000, 280);
+    }
 
     if (!action.remainingYield || action.remainingYield <= 0) {
       action.remainingYield = rollGatherYield(action.skillId);
@@ -81,7 +132,9 @@ export function stepAction(state, deltaMs, { isOffline = false, onEvent = null }
         skillId: action.skillId,
         itemId: node.itemId,
         xp: node.xp,
-        leveledUp
+        leveledUp,
+        x: state.player.x,
+        y: state.player.y
       });
 
       // Node depleted after 1-8 harvests: automatically target next node and keep going
@@ -129,14 +182,37 @@ export function stepAction(state, deltaMs, { isOffline = false, onEvent = null }
   }
 
   if (action.type === 'combat') {
+    const style = state.combat.activeStyle || 'melee';
+    const styleLv = state.combat.styles[style]?.level || 1;
+    const mobLevel = action.mobLevel || 1;
+    const tierKey = action.tierKey || getTierFromLevel(Math.max(styleLv, mobLevel));
+    const pockets = verdant.mobPockets[tierKey] || verdant.mobPockets.tier1;
+    const pocket = pockets[(action.pocketIndex ?? 0) % pockets.length] || pockets[0];
+
+    // Enforce Spawn & Bank safe zone around (780, 4520)
+    const distFromSpawn = Math.hypot(
+      state.player.x - verdant.spawnAndBank.x,
+      state.player.y - verdant.spawnAndBank.y
+    );
+    if (distFromSpawn < verdant.spawnAndBank.safeRadius && pocket) {
+      movePlayerTowardTarget(state, pocket.x, pocket.y, effectiveMs / 1000, 280);
+      return;
+    }
+
+    if (!isOffline && pocket) {
+      const spread = verdant.world.mobSpreadRadius;
+      const angle = ((action.pocketIndex ?? 0) * 1.15) + ((action.swingCount ?? 0) * 0.65);
+      const tx = pocket.x + Math.cos(angle) * Math.min(90, spread * 0.25);
+      const ty = pocket.y + Math.sin(angle) * Math.min(90, spread * 0.25);
+      movePlayerTowardTarget(state, tx, ty, effectiveMs / 1000, 240);
+    }
+
     const swingMs = action.swingMs || 2400;
     while (action.progressMs >= swingMs) {
       action.progressMs -= swingMs;
+      action.swingCount = (action.swingCount || 0) + 1;
       const weapon = getItem(state.equipment.weapon);
-      const style = state.combat.activeStyle || 'melee';
-      const styleLv = state.combat.styles[style]?.level || 1;
       const dmg = Math.max(2, Math.floor(styleLv * 1.4 + (weapon?.stats?.atk || 4)));
-      const mobLevel = action.mobLevel || 1;
       const xpGain = Math.floor(14 + mobLevel * 2.5);
       const goldGain = Math.floor(3 + mobLevel * 0.8);
 
@@ -152,7 +228,9 @@ export function stepAction(state, deltaMs, { isOffline = false, onEvent = null }
         dmg,
         xp: xpGain,
         gold: goldGain,
-        leveledUp
+        leveledUp,
+        x: state.player.x,
+        y: state.player.y
       });
     }
   }

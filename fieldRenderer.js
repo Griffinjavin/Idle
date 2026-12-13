@@ -122,7 +122,27 @@ export function createFieldRenderer(canvas) {
     ctx.ellipse(t2Center.x - 10, t2Center.y - 10, 810, 640, -0.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Rivers & bridges
+    // 3. Northeast Tier 3 highland / crag island
+    const t3Center = { x: 4180, y: 1240 };
+    ctx.fillStyle = 'rgba(15, 25, 22, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(t3Center.x + 14, t3Center.y + 20, 740, 620, 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#3b5748';
+    ctx.strokeStyle = '#263a30';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.ellipse(t3Center.x, t3Center.y, 725, 605, 0.14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#486b56';
+    ctx.beginPath();
+    ctx.ellipse(t3Center.x - 10, t3Center.y - 12, 645, 530, 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Rivers
     const riverPaths = [
       [
         { x: 1120, y: 5180 },
@@ -180,7 +200,7 @@ export function createFieldRenderer(canvas) {
       ctx.stroke();
     }
 
-    // 4. Dirt paths connecting Spawn, Bridges, Skilling Camps & Mob Pockets
+    // 5. Dirt paths connecting Spawn, Bridges, Skilling Camps & Mob Pockets
     const drawTrail = (points) => {
       if (points.length < 2) return;
       ctx.beginPath();
@@ -204,7 +224,7 @@ export function createFieldRenderer(canvas) {
     drawTrail([s1[2], s2[0], br[8], m2[2], m2[3], m2[7], br[11], s3[2], br[10], m3[0], m3[4], s3[0]]);
     drawTrail([m2[0], m2[4], m2[5], br[7], m3[7], m3[1], br[9], m3[5]]);
 
-    // 5. Ambient 2.5D trees (deterministic, clear of anchors)
+    // 6. Ambient 2.5D trees & rocks (deterministic, clear of anchors)
     const rng = makeSeededRng(11195);
     const anchors = [
       { x: sp.x, y: sp.y, r: sp.safeRadius + 60 },
@@ -217,13 +237,29 @@ export function createFieldRenderer(canvas) {
       ...br.map((p) => ({ x: p.x, y: p.y, r: 120 }))
     ];
 
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 280; i++) {
       const tx = playableBounds.min + 60 + rng() * (playableBounds.max - playableBounds.min - 120);
       const ty = playableBounds.min + 60 + rng() * (playableBounds.max - playableBounds.min - 120);
       if (anchors.some((a) => Math.hypot(tx - a.x, ty - a.y) < a.r)) continue;
 
-      const isPine = ty < 2200 && tx > 2400;
+      const inT3 = Math.hypot(tx - t3Center.x, ty - t3Center.y) < 680 || (ty < 2200 && tx > 2400);
       const scale = 0.8 + rng() * 0.55;
+
+      if (i % 7 === 0) {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(tx + 5 * scale, ty + 8 * scale, 16 * scale, 8 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#7c848c';
+        ctx.strokeStyle = '#4b5056';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, 15 * scale, 10 * scale, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        continue;
+      }
 
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath();
@@ -233,18 +269,18 @@ export function createFieldRenderer(canvas) {
       ctx.fillStyle = '#5c3d24';
       ctx.fillRect(tx - 4 * scale, ty - 14 * scale, 8 * scale, 18 * scale);
 
-      ctx.fillStyle = isPine ? '#2d5c43' : '#497d38';
+      ctx.fillStyle = inT3 ? '#2d5c43' : '#497d38';
       ctx.beginPath();
       ctx.arc(tx, ty - 24 * scale, 22 * scale, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = isPine ? '#3d7859' : '#629c49';
+      ctx.fillStyle = inT3 ? '#3d7859' : '#629c49';
       ctx.beginPath();
       ctx.arc(tx - 4 * scale, ty - 28 * scale, 15 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 6. Bridges
+    // 7. Bridges
     for (const b of br) {
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.fillRect(b.x - 58, b.y - 28, 116, 62);
@@ -261,7 +297,7 @@ export function createFieldRenderer(canvas) {
       }
     }
 
-    // 7. Player Spawn & Bank (780, 4520)
+    // 8. Player Spawn & Bank (780, 4520)
     ctx.strokeStyle = 'rgba(120, 220, 255, 0.65)';
     ctx.lineWidth = 4;
     ctx.setLineDash([14, 10]);
@@ -284,7 +320,7 @@ export function createFieldRenderer(canvas) {
     ctx.fillRect(sp.x - 26, sp.y - 18, 52, 36);
     ctx.strokeRect(sp.x - 26, sp.y - 18, 52, 36);
 
-    // 8. Skilling camps
+    // 9. Skilling camps
     const drawSkillingCamp = (camp, tier) => {
       const badgeColor = tier === 1 ? '#4ea8de' : tier === 2 ? '#e9c46a' : '#e76f51';
       ctx.fillStyle = 'rgba(255, 248, 220, 0.25)';
@@ -308,7 +344,7 @@ export function createFieldRenderer(canvas) {
     for (const c of s2) drawSkillingCamp(c, 2);
     for (const c of s3) drawSkillingCamp(c, 3);
 
-    // 9. Mob pockets (spread radius 320)
+    // 10. Mob pockets (spread radius 320)
     const drawMobPocket = (pocket, tier) => {
       const ringColor =
         tier === 1 ? 'rgba(120, 200, 90, 0.35)' :
@@ -345,7 +381,7 @@ export function createFieldRenderer(canvas) {
     for (const p of m2) drawMobPocket(p, 2);
     for (const p of m3) drawMobPocket(p, 3);
 
-    // 10. Playable & outer map borders + clean tier pins
+    // 11. Playable & outer map borders + clean tier pins
     ctx.strokeStyle = '#4d3a22';
     ctx.lineWidth = 10;
     ctx.strokeRect(
@@ -364,7 +400,7 @@ export function createFieldRenderer(canvas) {
       outerBorder.max - outerBorder.min
     );
 
-    if (zoom >= 0.32) {
+    if (zoom >= 0.35) {
       const drawPin = (text, x, y, bg = '#f3e5c0') => {
         ctx.font = 'bold 24px system-ui, sans-serif';
         const padX = 16;
@@ -384,10 +420,10 @@ export function createFieldRenderer(canvas) {
       drawPin('Spawn & Bank', sp.x, sp.y - 140, '#d8f3dc');
       drawPin('Tier 1', 1680, 4050);
       drawPin('Tier 2', t2Center.x, t2Center.y - 40, '#ffe8a3');
-      drawPin('Tier 3', 3850, 1450, '#ffccd5');
+      drawPin('Tier 3', t3Center.x - 280, t3Center.y + 180, '#ffccd5');
     }
 
-    // 11. Player Avatar at world (playerX, playerY)
+    // 12. Player Avatar at world (playerX, playerY)
     ctx.fillStyle = '#38bdf8';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;

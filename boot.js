@@ -170,8 +170,9 @@ worldStage?.appendChild(rightHudStack);
 // Set to true for a clean first-time player reset; set to false once you want normal save persistence
 const START_FRESH_PLAYER = true;
 
-const SAVE_KEY = 'idlemmo_save_v47';
+const SAVE_KEY = 'idlemmo_save_v48';
 const PREV_SAVE_KEYS = [
+  'idlemmo_save_v47',
   'idlemmo_save_v46',
   'idlemmo_save_v45',
   'idlemmo_save_v44',
@@ -202,12 +203,12 @@ const PREV_SAVE_KEYS = [
   'idlemmo_save_v20'
 ];
 
-// Large 5400x5400 RuneScape-style continent world per map with full-map biome spread
+// 5400x5400 world layout matching Verdant Frontier spawn bottom-left, Tier 2 center plateau, Tier 3 north/east pine highlands
 const WORLD_SIZE = 5400;
 const WORLD_MIN = 360;
 const WORLD_MAX = WORLD_SIZE - 360;
-const SPAWN_X = 680;
-const SPAWN_Y = 4680;
+const SPAWN_X = 760;
+const SPAWN_Y = 4460;
 
 const PLAYER_SPEED = 275;
 const MIN_ZOOM = 0.35;
@@ -226,24 +227,72 @@ const MOB_RESPAWN_SEC = 3;
 
 const SKILLING_AREA_IDS = new Set();
 
-// Full-map T1..T8 sector anchors spanning corners, edges, and interiors of each 5400x5400 map
+// Verdant Frontier layout coordinates:
+// Tier 1: Bottom-left & lower meadows around Player Spawn & Bank
+// Tier 2: Central golden plateau loop
+// Tier 3: Upper & eastern pine/crag highlands
 const TIER_SECTORS = [
-  { tier: 1, name: 'T1 Copper', biome: 'Sunlit Timberlands', reqCombatLv: 1, reqSkillLv: 1, x: 1120, y: 4280, color: '#d97706', patchColor: 'rgba(34, 197, 94, 0.13)' },
-  { tier: 2, name: 'T2 Iron', biome: 'Redstone Foothills', reqCombatLv: 20, reqSkillLv: 15, x: 2740, y: 4480, color: '#94a3b8', patchColor: 'rgba(180, 83, 9, 0.13)' },
-  { tier: 3, name: 'T3 Steel', biome: 'Silvermist Marsh', reqCombatLv: 45, reqSkillLv: 30, x: 4380, y: 3920, color: '#cbd5e1', patchColor: 'rgba(20, 184, 166, 0.13)' },
-  { tier: 4, name: 'T4 Mithril', biome: 'Cobalt Crags', reqCombatLv: 75, reqSkillLv: 45, x: 1080, y: 2740, color: '#3b82f6', patchColor: 'rgba(59, 130, 246, 0.14)' },
+  { tier: 1, name: 'Tier 1', biome: 'Verdant Meadows', reqCombatLv: 1, reqSkillLv: 1, x: 1420, y: 4240, color: '#eab308', patchColor: 'rgba(132, 188, 86, 0.22)' },
+  { tier: 2, name: 'Tier 2', biome: 'Golden Plateau', reqCombatLv: 20, reqSkillLv: 15, x: 2720, y: 2820, color: '#eab308', patchColor: 'rgba(218, 166, 78, 0.42)' },
+  { tier: 3, name: 'Tier 3', biome: 'Pine & Crag Highlands', reqCombatLv: 45, reqSkillLv: 30, x: 3820, y: 1460, color: '#eab308', patchColor: 'rgba(46, 110, 74, 0.25)' },
+  { tier: 4, name: 'T4 Mithril', biome: 'Cobalt Crags', reqCombatLv: 75, reqSkillLv: 45, x: 1120, y: 2740, color: '#3b82f6', patchColor: 'rgba(59, 130, 246, 0.14)' },
   { tier: 5, name: 'T5 Adamant', biome: 'Emerald Badlands', reqCombatLv: 110, reqSkillLv: 65, x: 2720, y: 2720, color: '#10b981', patchColor: 'rgba(16, 185, 129, 0.14)' },
   { tier: 6, name: 'T6 Runic', biome: 'Indigo Grove', reqCombatLv: 145, reqSkillLv: 80, x: 4360, y: 2240, color: '#6366f1', patchColor: 'rgba(99, 102, 241, 0.14)' },
   { tier: 7, name: 'T7 Dragonic', biome: 'Cinder Caldera', reqCombatLv: 185, reqSkillLv: 95, x: 1320, y: 1120, color: '#ef4444', patchColor: 'rgba(239, 68, 68, 0.14)' },
   { tier: 8, name: 'T8 Aetherite', biome: 'Astral Rift', reqCombatLv: 220, reqSkillLv: 105, x: 4220, y: 1080, color: '#d946ef', patchColor: 'rgba(217, 70, 239, 0.15)' }
 ];
 
-// Wide pocket offsets around each tier sector so Trees, Rocks, Fish, and Mobs cover broad terrain
+// Camp pocket coordinates matching your Verdant Frontier layout (skilling camps & mob packs)
+const VERDANT_SKILL_CAMPS = [
+  { tier: 1, kind: 'tree', x: 1620, y: 3680 },
+  { tier: 1, kind: 'rock', x: 1180, y: 4680 },
+  { tier: 1, kind: 'fish', x: 2040, y: 4220 },
+  { tier: 2, kind: 'tree', x: 2480, y: 3060 },
+  { tier: 2, kind: 'rock', x: 3040, y: 2620 },
+  { tier: 2, kind: 'fish', x: 2880, y: 3320 },
+  { tier: 3, kind: 'tree', x: 4260, y: 1880 },
+  { tier: 3, kind: 'rock', x: 3260, y: 1040 },
+  { tier: 3, kind: 'fish', x: 4460, y: 1320 }
+];
+
+const VERDANT_MOB_PACK_CENTERS = {
+  1: [
+    { x: 960, y: 3680 },
+    { x: 1360, y: 3320 },
+    { x: 1860, y: 4640 },
+    { x: 2340, y: 4460 },
+    { x: 3340, y: 4580 },
+    { x: 4160, y: 4480 },
+    { x: 880, y: 2540 },
+    { x: 1460, y: 2140 }
+  ],
+  2: [
+    { x: 2260, y: 2420 },
+    { x: 2740, y: 2280 },
+    { x: 3240, y: 2460 },
+    { x: 2360, y: 2860 },
+    { x: 3180, y: 2940 },
+    { x: 2560, y: 3420 },
+    { x: 3120, y: 3460 },
+    { x: 2840, y: 2760 }
+  ],
+  3: [
+    { x: 2780, y: 840 },
+    { x: 3680, y: 860 },
+    { x: 4540, y: 920 },
+    { x: 3480, y: 1680 },
+    { x: 4040, y: 1580 },
+    { x: 3820, y: 2140 },
+    { x: 4580, y: 2320 },
+    { x: 4480, y: 3360 }
+  ]
+};
+
 const TIER_GROUP_OFFSETS = {
-  tree: { dx: -320, dy: -220, radius: 115 },
-  rock: { dx: 320, dy: -220, radius: 115 },
-  fish: { dx: -320, dy: 230, radius: 110 },
-  mob: { dx: 320, dy: 230, radius: 145 }
+  tree: { dx: -260, dy: -190, radius: 110 },
+  rock: { dx: 260, dy: -190, radius: 110 },
+  fish: { dx: -260, dy: 190, radius: 110 },
+  mob: { dx: 260, dy: 190, radius: 140 }
 };
 
 const TIER_NAMES = [
@@ -276,9 +325,9 @@ function xpRequiredForLevel(lv) {
 }
 
 const TOWN_LANDMARKS = [
-  { id: 'town_bank', name: 'Bank Stash', sub: 'Vault & Presets', x: 560, y: 4540, color: '#e5b84b', roof: '#78350f' },
-  { id: 'town_slayer', name: 'Slayer Master', sub: 'Pick Contracts', x: 840, y: 4540, color: '#f87171', roof: '#7f1d1d' },
-  { id: 'town_forge', name: 'Forge & Hearth', sub: 'Smelt, Craft & Cook', x: 580, y: 4820, color: '#38bdf8', roof: '#1e3a8a' }
+  { id: 'town_bank', name: 'Bank Stash', sub: 'Vault & Presets', x: 660, y: 4380, color: '#e5b84b', roof: '#78350f' },
+  { id: 'town_slayer', name: 'Slayer Master', sub: 'Pick Contracts', x: 860, y: 4380, color: '#f87171', roof: '#7f1d1d' },
+  { id: 'town_forge', name: 'Forge & Hearth', sub: 'Smelt, Craft & Cook', x: 760, y: 4560, color: '#38bdf8', roof: '#1e3a8a' }
 ];
 
 const MARKET_ITEMS = [
@@ -975,7 +1024,6 @@ const TIER_MOB_TEMPLATES = [
   }
 ];
 
-// 3 Maps split across Tiers 1-8, with 10 mobs per group spread across the full map
 const MAP_TIER_SPLITS = {
   map_1_verdant: [1, 2, 3],
   map_2_highlands: [4, 5, 6],
@@ -998,23 +1046,29 @@ function buildMapMobs(areaId, prefix) {
   for (const tier of allowedTiers) {
     const tpl = TIER_MOB_TEMPLATES[tier - 1];
     const sec = TIER_SECTORS[tier - 1];
+    const customCenters = VERDANT_MOB_PACK_CENTERS[tier];
     if (!tpl || !sec) continue;
 
     for (let g = 0; g < groupsPerTier; g++) {
-      // Spread small packs wide across the map territory around each tier pocket
-      const packAngle = (g / groupsPerTier) * Math.PI * 2 + tier * 0.85;
-      const packDist = 320 + ((g * 195 + tier * 110) % 1200);
-      const packX = Math.max(
-        WORLD_MIN + 70,
-        Math.min(WORLD_MAX - 70, sec.x + mobPocket.dx + Math.cos(packAngle) * packDist)
-      );
-      const packY = Math.max(
-        WORLD_MIN + 70,
-        Math.min(WORLD_MAX - 70, sec.y + mobPocket.dy + Math.sin(packAngle) * packDist * 0.92)
-      );
+      let packX;
+      let packY;
+      if (customCenters && customCenters[g]) {
+        packX = customCenters[g].x;
+        packY = customCenters[g].y;
+      } else {
+        const packAngle = (g / groupsPerTier) * Math.PI * 2 + tier * 0.85;
+        const packDist = 320 + ((g * 195 + tier * 110) % 1200);
+        packX = Math.max(
+          WORLD_MIN + 70,
+          Math.min(WORLD_MAX - 70, sec.x + mobPocket.dx + Math.cos(packAngle) * packDist)
+        );
+        packY = Math.max(
+          WORLD_MIN + 70,
+          Math.min(WORLD_MAX - 70, sec.y + mobPocket.dy + Math.sin(packAngle) * packDist * 0.92)
+        );
+      }
 
       for (let k = 0; k < mobsPerGroup; k++) {
-        // Mini-pack of 10 mobs arranged in a clean tight cluster around packX/packY
         const ringRadius = k === 0 ? 0 : k <= 4 ? 32 : 56;
         const memberAngle = (k / mobsPerGroup) * Math.PI * 2 + g * 0.7;
         const mx = Math.max(
@@ -1138,7 +1192,6 @@ const SKILL_UNLOCKS = {
   ]
 };
 
-// 3 Adventure Maps split across Tiers 1 -> 8 (+ Sunveil Town Safe Hub)
 const ZONES = [
   {
     id: 'sunveil_realms',
@@ -1159,9 +1212,9 @@ const ZONES = [
         name: 'Map 1: Verdant Frontier',
         tierRange: 'T1–T3 Biomes',
         safe: false,
-        ground: '#7fa856',
-        turf: '#6b9444',
-        path: '#b89668',
+        ground: '#88b35e',
+        turf: '#739d4b',
+        path: '#c4a474',
         accent: '#e5b84b'
       },
       {
@@ -1279,12 +1332,14 @@ function buildThreeMapSkillingNodes() {
     map_3_abyss: 'm3'
   };
 
-  function populatePocket(areaId, prefix, kind, spec, pocketOffset, sec) {
+  function populatePocket(areaId, prefix, kind, spec, pocketOffset, sec, customCamp) {
     for (let sp = 0; sp < subPocketsPerTier; sp++) {
       const spAngle = sp === 0 ? -0.4 : Math.PI * 0.75;
-      const spDist = sp === 0 ? 90 : 340;
-      const px = Math.max(WORLD_MIN, Math.min(WORLD_MAX, sec.x + pocketOffset.dx + Math.cos(spAngle) * spDist));
-      const py = Math.max(WORLD_MIN, Math.min(WORLD_MAX, sec.y + pocketOffset.dy + Math.sin(spAngle) * spDist * 0.85));
+      const spDist = sp === 0 ? 70 : 280;
+      const baseX = customCamp ? customCamp.x : sec.x + pocketOffset.dx;
+      const baseY = customCamp ? customCamp.y : sec.y + pocketOffset.dy;
+      const px = Math.max(WORLD_MIN, Math.min(WORLD_MAX, baseX + Math.cos(spAngle) * spDist));
+      const py = Math.max(WORLD_MIN, Math.min(WORLD_MAX, baseY + Math.sin(spAngle) * spDist * 0.85));
 
       for (let k = 0; k < nodesPerSubPocket; k++) {
         const angle = (k / nodesPerSubPocket) * Math.PI * 2 + sp * 0.5;
@@ -1310,9 +1365,12 @@ function buildThreeMapSkillingNodes() {
     for (const tier of tiers) {
       const sec = TIER_SECTORS[tier - 1];
       if (!sec) continue;
-      populatePocket(areaId, prefix, 'tree', woodSpecs[tier - 1], TIER_GROUP_OFFSETS.tree, sec);
-      populatePocket(areaId, prefix, 'rock', rockSpecs[tier - 1], TIER_GROUP_OFFSETS.rock, sec);
-      populatePocket(areaId, prefix, 'fish', fishSpecs[tier - 1], TIER_GROUP_OFFSETS.fish, sec);
+      const wCamp = VERDANT_SKILL_CAMPS.find((c) => c.tier === tier && c.kind === 'tree');
+      const rCamp = VERDANT_SKILL_CAMPS.find((c) => c.tier === tier && c.kind === 'rock');
+      const fCamp = VERDANT_SKILL_CAMPS.find((c) => c.tier === tier && c.kind === 'fish');
+      populatePocket(areaId, prefix, 'tree', woodSpecs[tier - 1], TIER_GROUP_OFFSETS.tree, sec, wCamp);
+      populatePocket(areaId, prefix, 'rock', rockSpecs[tier - 1], TIER_GROUP_OFFSETS.rock, sec, rCamp);
+      populatePocket(areaId, prefix, 'fish', fishSpecs[tier - 1], TIER_GROUP_OFFSETS.fish, sec, fCamp);
     }
   }
 
@@ -3175,7 +3233,7 @@ function renderDrawerContent() {
   } else if (state.activeTab === 'menu') {
     const encodedSave = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     drawerBody.innerHTML = `
-      <p class="sub-text">IdleMMO v47 • 3 Continent Maps (T1–T3, T4–T6, T7–T8) • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
+      <p class="sub-text">IdleMMO v48 • Verdant Frontier Layout • Body: <strong>${state.characterBody}</strong> • Slayer Streak: <strong>${state.slayerStreak}</strong></p>
       <p class="sub-text">Combat Lv Cap 250 • Skills Cap 120 • 10-Mob Packs & Skilling Camps</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
         <button id="open-codex-menu-btn" type="button" style="padding:8px 12px;border:none;border-radius:8px;background:#0c4a6e;color:#bae6fd;font-weight:700;">Bestiary & 3 Maps Codex</button>
@@ -3335,91 +3393,108 @@ function syncHud() {
   }
 }
 
-function drawPillTag25D(ctx, x, y, text, textColor = '#f8fafc', bgColor = 'rgba(15, 23, 42, 0.86)') {
+function drawPillTag25D(ctx, x, y, text, textColor = '#f8fafc', bgColor = 'rgba(15, 23, 42, 0.88)') {
+  const zScale = 1 / Math.max(0.45, state.zoom);
   ctx.save();
-  ctx.font = 'bold 9.5px system-ui, sans-serif';
+  ctx.font = `bold ${Math.round(10 * zScale)}px system-ui, sans-serif`;
   const metrics = ctx.measureText(text);
-  const padX = 5;
+  const padX = 6 * zScale;
   const boxW = Math.ceil(metrics.width + padX * 2);
-  const boxH = 14;
+  const boxH = 15 * zScale;
   ctx.fillStyle = bgColor;
   ctx.beginPath();
-  ctx.roundRect(x - boxW / 2, y - boxH + 2, boxW, boxH, 5);
+  ctx.roundRect(x - boxW / 2, y - boxH + 2 * zScale, boxW, boxH, 5 * zScale);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+  ctx.lineWidth = 1 * zScale;
   ctx.stroke();
   ctx.fillStyle = textColor;
   ctx.textAlign = 'center';
-  ctx.fillText(text, x, y - 0.5);
+  ctx.fillText(text, x, y - 1 * zScale);
   ctx.restore();
 }
 
 function drawRiverAndBridges25D(ctx, area) {
   if (area.id === 'sunveil_town') return;
 
-  // Winding river weaving across the map
+  // River weaving around the central Tier 2 island/plateau and across Verdant Frontier
   ctx.save();
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
-  ctx.lineWidth = 84;
+  ctx.lineWidth = 96;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(420, 1480);
-  ctx.bezierCurveTo(1650, 1920, 2150, 3250, 2580, 5020);
+  ctx.moveTo(420, 1280);
+  ctx.bezierCurveTo(1520, 1780, 2120, 2240, 2120, 2940);
+  ctx.bezierCurveTo(2120, 3580, 2560, 4080, 2740, 5040);
   ctx.stroke();
 
-  ctx.strokeStyle = '#2b7bb9';
-  ctx.lineWidth = 72;
+  ctx.strokeStyle = '#3388c7';
+  ctx.lineWidth = 82;
   ctx.beginPath();
-  ctx.moveTo(420, 1480);
-  ctx.bezierCurveTo(1650, 1920, 2150, 3250, 2580, 5020);
+  ctx.moveTo(420, 1280);
+  ctx.bezierCurveTo(1520, 1780, 2120, 2240, 2120, 2940);
+  ctx.bezierCurveTo(2120, 3580, 2560, 4080, 2740, 5040);
   ctx.stroke();
 
-  ctx.strokeStyle = '#6ec3f0';
-  ctx.lineWidth = 22;
+  ctx.strokeStyle = '#7cd0f8';
+  ctx.lineWidth = 24;
   ctx.beginPath();
-  ctx.moveTo(420, 1480);
-  ctx.bezierCurveTo(1650, 1920, 2150, 3250, 2580, 5020);
+  ctx.moveTo(420, 1280);
+  ctx.bezierCurveTo(1520, 1780, 2120, 2240, 2120, 2940);
+  ctx.bezierCurveTo(2120, 3580, 2560, 4080, 2740, 5040);
   ctx.stroke();
 
-  // Secondary branch river toward east/north-east
-  ctx.strokeStyle = '#2b7bb9';
-  ctx.lineWidth = 54;
+  // Eastern river channel separating Tier 2 plateau from eastern/northern Tier 3 zones
+  ctx.strokeStyle = '#3388c7';
+  ctx.lineWidth = 74;
   ctx.beginPath();
-  ctx.moveTo(1920, 2480);
-  ctx.bezierCurveTo(2850, 2260, 3780, 1520, 4980, 1240);
+  ctx.moveTo(2980, 420);
+  ctx.bezierCurveTo(3240, 1420, 3460, 2280, 3420, 3160);
+  ctx.bezierCurveTo(3380, 3860, 3760, 4420, 4980, 4760);
   ctx.stroke();
 
-  // Bridge crossings where trails cross the river
+  // Bridges over the river channels
   const bridges = [
-    { x: 1840, y: 2490, angle: -0.35 },
-    { x: 2320, y: 4160, angle: 1.15 }
+    { x: 2120, y: 2780, angle: 0.1 },
+    { x: 2260, y: 3680, angle: 0.7 },
+    { x: 3420, y: 2480, angle: 0.2 },
+    { x: 3420, y: 3560, angle: -0.35 }
   ];
   for (const br of bridges) {
     ctx.save();
     ctx.translate(br.x, br.y);
     ctx.rotate(br.angle);
-    ctx.fillStyle = '#7c5332';
-    ctx.fillRect(-44, -22, 88, 44);
-    ctx.strokeStyle = '#472d18';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(-44, -22, 88, 44);
+    ctx.fillStyle = '#8b5e34';
+    ctx.fillRect(-52, -26, 104, 52);
+    ctx.strokeStyle = '#4c2f14';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-52, -26, 104, 52);
     ctx.restore();
   }
 
-  // Spawn & Bank landmark on Map 1 / Tier 1
+  // Player Spawn & Bank walled courtyard in bottom-left
   if (area.id === 'map_1_verdant') {
     ctx.save();
     ctx.translate(SPAWN_X, SPAWN_Y);
-    ctx.fillStyle = 'rgba(120, 53, 15, 0.25)';
+    ctx.fillStyle = 'rgba(217, 196, 158, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(0, 8, 120, 72, 0, 0, Math.PI * 2);
+    ctx.roundRect(-180, -140, 360, 280, 18);
     ctx.fill();
-    ctx.strokeStyle = '#e5b84b';
+    ctx.strokeStyle = '#8b5e34';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Central fountain
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 34, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    drawPillTag25D(ctx, 0, -56, 'Player Spawn & Bank', '#fde047', 'rgba(30, 41, 59, 0.92)');
+
+    drawPillTag25D(ctx, 0, -155, 'Player Spawn & Bank', '#fde047', 'rgba(30, 41, 59, 0.94)');
     ctx.restore();
   }
 
@@ -3434,21 +3509,20 @@ function drawTierSections25D(ctx, area) {
     const reqLv = sec.reqCombatLv;
     const unlocked = state.combatLv >= reqLv;
 
-    // Expansive biome terrain clearing across each sector (e.g., golden/ochre Tier 2 plateau)
+    // Tier 2 central golden island/plateau contour; Tier 1 & Tier 3 sector territories
     ctx.save();
-    ctx.translate(sec.x, sec.y + 12);
-    ctx.scale(1, 0.65);
-    ctx.fillStyle =
-      sec.tier === 2 ? 'rgba(217, 155, 56, 0.34)' : sec.patchColor || 'rgba(148, 163, 184, 0.14)';
+    ctx.translate(sec.x, sec.y + 10);
+    ctx.scale(1, sec.tier === 2 ? 0.72 : 0.65);
+    ctx.fillStyle = sec.patchColor || 'rgba(148, 163, 184, 0.16)';
     ctx.beginPath();
-    ctx.arc(0, 0, 620, 0, Math.PI * 2);
+    ctx.arc(0, 0, sec.tier === 2 ? 780 : 620, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = unlocked ? sec.color : 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = unlocked ? 3 : 1.8;
+    ctx.strokeStyle = unlocked ? sec.color : 'rgba(148, 163, 184, 0.5)';
+    ctx.lineWidth = unlocked ? 3.5 : 2;
     ctx.setLineDash(unlocked ? [] : [8, 6]);
     ctx.beginPath();
-    ctx.arc(0, 0, 460, 0, Math.PI * 2);
+    ctx.arc(0, 0, sec.tier === 2 ? 740 : 540, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
@@ -3456,33 +3530,24 @@ function drawTierSections25D(ctx, area) {
     drawPillTag25D(
       ctx,
       sec.x,
-      sec.y - 310,
-      `Tier ${sec.tier} • ${sec.biome} (Lv ${reqLv}+)`,
-      unlocked ? '#fde047' : '#cbd5e1',
-      'rgba(30, 41, 59, 0.92)'
+      sec.y - (sec.tier === 2 ? 490 : 340),
+      `${sec.name} • ${sec.biome} (Lv ${reqLv}+)`,
+      '#fde047',
+      'rgba(30, 41, 59, 0.94)'
     );
+  }
 
-    // Skilling Camp & Mob Pack pocket markers inside this tier biome
-    const pockets = [
-      { label: `T${sec.tier} Skilling Camp`, off: TIER_GROUP_OFFSETS.tree, color: '#86efac' },
-      { label: `T${sec.tier} Ore Camp`, off: TIER_GROUP_OFFSETS.rock, color: '#93c5fd' },
-      { label: `T${sec.tier} Fish Camp`, off: TIER_GROUP_OFFSETS.fish, color: '#67e8f9' },
-      { label: `T${sec.tier} Mob Pack (x10)`, off: TIER_GROUP_OFFSETS.mob, color: '#fca5a5' }
-    ];
+  // Label each Skilling Camp & 10-Mob Pack in Verdant Frontier
+  for (const camp of VERDANT_SKILL_CAMPS) {
+    if (!sectors.some((s) => s.tier === camp.tier)) continue;
+    drawPillTag25D(ctx, camp.x, camp.y - 95, 'Skilling Camp', '#fef08a', 'rgba(30, 41, 59, 0.9)');
+  }
 
-    for (const p of pockets) {
-      const px = sec.x + p.off.dx;
-      const py = sec.y + p.off.dy;
-      ctx.save();
-      ctx.translate(px, py + 4);
-      ctx.scale(1, 0.58);
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.32)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.off.radius + 24, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-      drawPillTag25D(ctx, px, py - (p.off.radius + 22), p.label, p.color, 'rgba(15, 23, 42, 0.88)');
+  for (const [tierKey, centers] of Object.entries(VERDANT_MOB_PACK_CENTERS)) {
+    const tNum = Number(tierKey);
+    if (!sectors.some((s) => s.tier === tNum)) continue;
+    for (const c of centers) {
+      drawPillTag25D(ctx, c.x, c.y - 82, 'Mob Pack (x10)', '#fecaca', 'rgba(30, 41, 59, 0.9)');
     }
   }
 }
@@ -4314,8 +4379,8 @@ function drawField(nowMs = performance.now()) {
   ctx.scale(state.zoom, state.zoom);
   ctx.translate(-cx, -cy);
 
-  ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#9c7844';
+  ctx.lineWidth = 10;
   ctx.strokeRect(220, 220, WORLD_SIZE - 440, WORLD_SIZE - 440);
 
   ctx.fillStyle = area.turf || '#1c2833';
@@ -4329,10 +4394,10 @@ function drawField(nowMs = performance.now()) {
 
   drawRiverAndBridges25D(ctx, area);
 
-  // Connected dirt road network linking spawn, town, and tier camps across the map
+  // Connected dirt road network linking spawn, tier sectors, skilling camps & mob packs
   if (sectors.length > 0) {
-    ctx.strokeStyle = area.path || '#b89668';
-    ctx.lineWidth = 34;
+    ctx.strokeStyle = area.path || '#c4a474';
+    ctx.lineWidth = 28;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -4340,10 +4405,15 @@ function drawField(nowMs = performance.now()) {
     for (const sec of sectors) {
       ctx.lineTo(sec.x, sec.y);
     }
+    for (const camp of VERDANT_SKILL_CAMPS) {
+      if (sectors.some((s) => s.tier === camp.tier)) {
+        ctx.lineTo(camp.x, camp.y);
+      }
+    }
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 248, 220, 0.35)';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255, 248, 220, 0.38)';
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(SPAWN_X, SPAWN_Y);
     for (const sec of sectors) {
@@ -4478,18 +4548,194 @@ function drawField(nowMs = performance.now()) {
   ctx.restore();
 }
 
-chatSendBtn?.addEventListener('click', () => {
-  const msg = chatInput?.value.trim();
-  if (!msg) return;
-  const ch = chatChannel?.value === 'near' ? 'Near' : 'World';
-  addChat(ch, `You: ${msg}`);
-  chatInput.value = '';
-});
+let lastSimMs = performance.now();
+let secondAccumulator = 0;
+
+function stepSimulation(nowMs) {
+  const dtMs = Math.min(250, Math.max(0, nowMs - lastSimMs));
+  lastSimMs = nowMs;
+  const dtSec = dtMs / 1000;
+  const { area } = getCurrentArea();
+
+  if (state.player.moving) {
+    const dx = state.player.targetX - state.player.x;
+    const dy = state.player.targetY - state.player.y;
+    const dist = Math.hypot(dx, dy);
+    const step = PLAYER_SPEED * dtSec;
+    if (dist <= step || dist < 1) {
+      state.player.x = state.player.targetX;
+      state.player.y = state.player.targetY;
+      state.player.moving = false;
+    } else {
+      state.player.x += (dx / dist) * step;
+      state.player.y += (dy / dist) * step;
+    }
+  }
+
+  for (const [, nState] of nodeRuntime.entries()) {
+    if (nState.respawnSec > 0) {
+      nState.respawnSec = Math.max(0, Number((nState.respawnSec - dtSec).toFixed(2)));
+      if (nState.respawnSec === 0) {
+        nState.chargesLeft = rollDepletionCharges();
+      }
+    }
+  }
+
+  stepGatherLoop(dtMs);
+
+  const isCombat = isCombatModeActive();
+  const activeMob = getActiveMob();
+  if (state.running && isCombat && !area.safe && !SKILLING_AREA_IDS.has(area.id) && activeMob) {
+    tryAutoConsumeConsumables('combat');
+    if (activeMob.respawnSec <= 0) {
+      if (!isNextToMob(activeMob)) {
+        if (!state.player.moving) {
+          walkNextTo(activeMob, Math.max(28, getCombatRadius() - 20));
+        }
+      } else {
+        state.player.moving = false;
+      }
+    }
+  }
+
+  secondAccumulator += dtSec;
+  if (secondAccumulator >= 1) {
+    const wholeSecs = Math.floor(secondAccumulator);
+    secondAccumulator -= wholeSecs;
+
+    if (state.specialCdSec > 0) {
+      state.specialCdSec = Math.max(0, state.specialCdSec - wholeSecs);
+      updateAbilityButtons();
+    }
+    if (state.buffs.accuracySec > 0) {
+      state.buffs.accuracySec = Math.max(0, state.buffs.accuracySec - wholeSecs);
+    }
+    if (state.buffs.hasteSec > 0) {
+      state.buffs.hasteSec = Math.max(0, state.buffs.hasteSec - wholeSecs);
+    }
+
+    for (let i = state.groundDrops.length - 1; i >= 0; i--) {
+      state.groundDrops[i].ttlSec -= wholeSecs;
+      if (state.groundDrops[i].ttlSec <= 0) {
+        state.groundDrops.splice(i, 1);
+      }
+    }
+
+    if (state.runicChest && state.runicChest.areaId === area.id && !state.runicChest.available) {
+      state.runicChest.cooldownSec = Math.max(0, state.runicChest.cooldownSec - wholeSecs);
+      if (state.runicChest.cooldownSec <= 0) {
+        state.runicChest.available = true;
+        state.runicChest.cooldownSec = 45;
+      }
+    }
+
+    for (const m of state.areaMobs) {
+      if (m.respawnSec > 0) {
+        m.respawnSec = Math.max(0, m.respawnSec - wholeSecs);
+        if (m.respawnSec === 0) {
+          m.hp = m.maxHp;
+          m.attackCount = 0;
+        }
+      }
+    }
+
+    if (state.running && isCombat && !area.safe && !SKILLING_AREA_IDS.has(area.id) && activeMob) {
+      if (activeMob.respawnSec <= 0 && isNextToMob(activeMob)) {
+        const { hitBonus, defenseBonus } = getGearStats();
+        const offenseLv = getActiveOffenseSkillLv();
+        const dmgToMob = Math.max(7, Math.round(8 + hitBonus * 0.65 + offenseLv * 0.45));
+        activeMob.hp = Math.max(0, activeMob.hp - dmgToMob);
+
+        const projColor =
+          state.combatStyle === 'Magic'
+            ? '#c084fc'
+            : state.combatStyle === 'Range'
+              ? '#4ade80'
+              : '#facc15';
+        spawnProjectile(state.player.x, state.player.y - 10, activeMob.x, activeMob.y, projColor);
+        spawnPopup(`-${dmgToMob}`, projColor, activeMob.x, activeMob.y - 34);
+
+        if (activeMob.hp <= 0) {
+          const goldGain = Math.max(5, activeMob.goldBase + state.gear.weaponTier * 4);
+          state.gold += goldGain;
+          addGroundLoot(area.id, activeMob.lootItem, 1, activeMob.x, activeMob.y);
+          if (Math.random() < 0.25) {
+            addGroundLoot(area.id, 'Rune Essence', 1, activeMob.x, activeMob.y);
+          }
+
+          const dropPool = activeMob.gearDrops || [];
+          if (dropPool.length > 0 && Math.random() < 0.24) {
+            const gearDrop = dropPool[Math.floor(Math.random() * dropPool.length)];
+            addGroundLoot(area.id, gearDrop, 1, activeMob.x, activeMob.y);
+            addChat('World', `RARE DROP! ${activeMob.name} dropped ${gearDrop}!`);
+            spawnPopup(`DROP: ${gearDrop}!`, '#facc15', activeMob.x, activeMob.y - 46);
+          } else if (activeMob.rareDrop && Math.random() < 0.2) {
+            addGroundLoot(area.id, activeMob.rareDrop, 1, activeMob.x, activeMob.y);
+            addChat('World', `RARE DROP! ${activeMob.name} dropped ${activeMob.rareDrop}!`);
+          }
+
+          const combatXpGain = Math.round((24 + activeMob.tier * 14) * wholeSecs);
+          awardCombatStyleXp(combatXpGain);
+          awardSkillXp('Slayer', Math.round((10 + activeMob.tier * 6) * wholeSecs));
+
+          if (state.actionName === 'Bounty Hunt') {
+            state.slayerTask.kills += 1;
+            if (state.slayerTask.kills >= state.slayerTask.targetCount) {
+              state.slayerStreak += 1;
+              const streakMult = 1 + Math.min(1, state.slayerStreak * 0.1);
+              const bonusGold = Math.round(state.slayerTask.bonusGold * streakMult);
+              const bonusXp = Math.round(state.slayerTask.bonusXp * streakMult);
+              state.gold += bonusGold;
+              addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
+              awardSkillXp('Slayer', bonusXp);
+              addChat(
+                'World',
+                `Slayer Contract Complete (Streak ${state.slayerStreak})! +${bonusXp} Slayer XP, +${bonusGold}g & ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
+              );
+              assignNextSlayerTask();
+            }
+          }
+
+          activeMob.respawnSec = MOB_RESPAWN_SEC;
+          spawnPopup(`+${goldGain}g +${activeMob.lootItem}`, '#38b26f', activeMob.x, activeMob.y - 22);
+        } else {
+          activeMob.attackCount = (activeMob.attackCount || 0) + 1;
+          const isHeavyTelegraph = activeMob.attackCount % 4 === 0;
+          const rawMobDmg = Math.max(
+            2,
+            Math.round(activeMob.atk * (isHeavyTelegraph ? 1.55 : 1) - defenseBonus * 0.45)
+          );
+          state.hp = Math.max(1, state.hp - rawMobDmg);
+          if (isHeavyTelegraph) {
+            spawnPopup(`HEAVY -${rawMobDmg} HP`, '#fb7185');
+          }
+          const combatXpGain = Math.round((12 + activeMob.tier * 7) * wholeSecs);
+          awardCombatStyleXp(combatXpGain);
+        }
+      }
+    } else if (!state.running && state.hp < state.maxHp) {
+      state.hp = Math.min(state.maxHp, state.hp + 4 * wholeSecs);
+    }
+
+    syncHud();
+    saveProgress();
+  }
+}
+
+function frameLoop(nowMs) {
+  stepSimulation(nowMs);
+  drawField(nowMs);
+  requestAnimationFrame(frameLoop);
+}
+
+requestAnimationFrame(frameLoop);
 
 primaryBtn?.addEventListener('click', () => {
   const { area } = getCurrentArea();
-  if (area.safe) return;
-  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+  if (area.safe) {
+    addChat('Near', 'Safe Hub: tap Bank Stash, Slayer Master, or Forge & Hearth, or open World Map.');
+    return;
+  }
 
   if (state.running) {
     state.running = false;
@@ -4497,114 +4743,121 @@ primaryBtn?.addEventListener('click', () => {
     state.gatherProgressMs = 0;
     state.combatAnchorX = null;
     state.combatAnchorY = null;
-  } else {
-    let chosenAct = state.selectedActivity || 'Combat';
-    if (isSkillingOnly && chosenAct === 'Combat') {
-      chosenAct = 'Woodcutting';
-      state.selectedActivity = chosenAct;
-      updateActivityButtons();
+    saveProgress();
+    syncHud();
+    return;
+  }
+
+  const chosen = state.selectedActivity || 'Combat';
+  if (chosen === 'Combat') {
+    if (SKILLING_AREA_IDS.has(area.id) || state.areaMobs.length === 0) {
+      addChat('Near', 'No mobs here — select Chop, Mining, or Fishing, or travel to a Tier Map.');
+      return;
     }
     state.running = true;
-    state.actionName = chosenAct;
+    state.actionName = 'Combat';
     state.gatherProgressMs = 0;
-    state.lockedTarget = true;
-    if (
-      chosenAct === 'Mining' ||
-      chosenAct === 'Woodcutting' ||
-      chosenAct === 'Fishing'
-    ) {
-      state.combatAnchorX = null;
-      state.combatAnchorY = null;
-      const node = resolveActiveNode(area.id, chosenAct);
-      if (node && !isNextToNode(node)) {
+    state.combatAnchorX = state.player.x;
+    state.combatAnchorY = state.player.y;
+    const mob = getActiveMob();
+    if (mob && mob.respawnSec <= 0 && !isNextToMob(mob)) {
+      walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+    }
+    addChat('Near', `Started ${state.combatStyle} combat.`);
+  } else {
+    state.running = true;
+    state.actionName = chosen;
+    state.gatherProgressMs = 0;
+    state.combatAnchorX = null;
+    state.combatAnchorY = null;
+    const node = resolveActiveNode(area.id, chosen);
+    if (node) {
+      if (chosen !== 'Fishing') {
+        const nState = getNodeState(node);
+        if (!nState.chargesLeft || nState.chargesLeft <= 0) {
+          nState.chargesLeft = rollDepletionCharges();
+        }
+      }
+      if (!isNextToNode(node)) {
         walkNextTo(node, STAND_NEXT_STOP_DIST);
       }
-    } else if (chosenAct === 'Combat') {
-      state.combatAnchorX = state.player.x;
-      state.combatAnchorY = state.player.y;
-      const mob = getActiveMob();
-      if (mob && !isNextToMob(mob)) {
-        walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
-      }
     }
-    addChat('Near', `Started ${chosenAct} in ${area.name}.`);
+    addChat('Near', `Started ${chosen}.`);
   }
+
+  saveProgress();
   syncHud();
 });
 
 bountyBtn?.addEventListener('click', () => {
-  const targetAreaId = state.slayerTask?.areaId || 'map_1_verdant';
-  const parentZone =
-    ZONES.find((z) => z.subAreas.some((a) => a.id === targetAreaId)) || ZONES[0];
-  state.zoneId = parentZone.id;
-  state.areaId = targetAreaId;
+  const { area } = getCurrentArea();
+  if (area.safe || SKILLING_AREA_IDS.has(area.id) || state.areaMobs.length === 0) {
+    openSlayerMasterModal();
+    return;
+  }
   state.selectedActivity = 'Combat';
-  state.lockedTarget = true;
-  state.gatherProgressMs = 0;
-  updateActivityButtons();
-  syncMobsForArea(state.areaId);
-  resetPlayerToSpawn();
   state.running = true;
   state.actionName = 'Bounty Hunt';
+  state.gatherProgressMs = 0;
   state.combatAnchorX = state.player.x;
   state.combatAnchorY = state.player.y;
+  updateActivityButtons();
   const mob = getActiveMob();
-  if (mob && !isNextToMob(mob)) {
+  if (mob && mob.respawnSec <= 0 && !isNextToMob(mob)) {
     walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
   }
+  addChat('Near', `Slayer Contract active: ${state.slayerTask.label} (${state.slayerTask.kills}/${state.slayerTask.targetCount}).`);
   saveProgress();
-  addChat('World', `Slayer Contract active: ${state.slayerTask.label} (${state.slayerTask.targetCount} kills).`);
   syncHud();
 });
 
 mapBtn?.addEventListener('click', () => {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
-  modalTitle.textContent = 'World Map — 3 Continent Maps (T1–T8)';
+  const { area: currentArea } = getCurrentArea();
+  modalTitle.textContent = 'Sunveil Continent — 3 Maps (T1–T8)';
   modalBody.innerHTML = ZONES.map(
     (z) => `
-      <div class="map-zone">
-        <div class="map-zone-title">${z.name}</div>
-        <div class="map-sub-list">
+      <div style="margin-bottom:12px;">
+        <div style="font-weight:700;color:#e5b84b;margin-bottom:6px;">${z.name}</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
           ${z.subAreas
             .map((a) => {
-              const current = a.id === state.areaId;
-              const pop = getSimulatedRoomCount(a.id);
-              const capInfo = a.safe ? 'Safe Hub' : `${a.tierRange} • 10-Mob Packs & Camps`;
-              return `<button data-travel="${a.id}" type="button" class="map-sub-btn ${current ? 'current' : ''}">${a.name} • ${capInfo} • ${pop} online</button>`;
+              const isHere = a.id === currentArea.id;
+              return `
+                <button data-travel="${a.id}" type="button" style="text-align:left;padding:9px;border-radius:8px;border:1px solid ${isHere ? '#38b26f' : '#2c3b4e'};background:${isHere ? '#1b3328' : '#16202c'};color:#f1f5f9;">
+                  <div style="font-weight:700;font-size:12px;">${a.name}</div>
+                  <div style="font-size:11px;color:#94a3b8;">${a.tierRange || (a.safe ? 'Safe Zone' : 'Combat & Gather')}</div>
+                </button>
+              `;
             })
             .join('')}
         </div>
       </div>
     `
   ).join('');
+  modalBackdrop.classList.remove('hidden');
 
   modalBody.querySelectorAll('[data-travel]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const targetId = btn.dataset.travel;
+      travelToArea(btn.dataset.travel);
       modalBackdrop.classList.add('hidden');
-      travelToArea(targetId);
     });
   });
-
-  modalBackdrop.classList.remove('hidden');
 });
 
-navTabs.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const tab = btn.dataset.tab;
-    const openingSame = state.activeTab === tab && drawer && !drawer.classList.contains('hidden');
-    if (openingSame) {
+navTabs.forEach((tabBtn) => {
+  tabBtn.addEventListener('click', () => {
+    const tab = tabBtn.dataset.tab;
+    if (state.activeTab === tab && drawer && !drawer.classList.contains('hidden')) {
       drawer.classList.add('hidden');
-      btn.classList.remove('active');
+      tabBtn.classList.remove('active');
       state.activeTab = null;
-      skillsContainerEl = null;
       return;
     }
     state.activeTab = tab;
-    skillsContainerEl = null;
-    navTabs.forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    if (drawerTitle) drawerTitle.textContent = btn.textContent.trim();
+    navTabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    const titleText = tab ? tab.charAt(0).toUpperCase() + tab.slice(1) : 'Panel';
+    if (drawerTitle) drawerTitle.textContent = titleText;
     drawer?.classList.remove('hidden');
     renderDrawerContent();
   });
@@ -4614,7 +4867,6 @@ closeDrawerBtn?.addEventListener('click', () => {
   drawer?.classList.add('hidden');
   navTabs.forEach((b) => b.classList.remove('active'));
   state.activeTab = null;
-  skillsContainerEl = null;
 });
 
 closeModalBtn?.addEventListener('click', () => {
@@ -4622,213 +4874,22 @@ closeModalBtn?.addEventListener('click', () => {
 });
 
 modalBackdrop?.addEventListener('click', (e) => {
-  if (e.target === modalBackdrop) modalBackdrop.classList.add('hidden');
+  if (e.target === modalBackdrop) {
+    modalBackdrop.classList.add('hidden');
+  }
 });
 
-let combatTickAccum = 0;
-let respawnTickAccum = 0;
-let lastFrameMs = performance.now();
-
-function stepSimulation(nowMs) {
-  const rawDt = nowMs - lastFrameMs;
-  lastFrameMs = nowMs;
-  const dtMs = Math.max(0, Math.min(250, rawDt));
-  const dtSec = dtMs / 1000;
-
-  if (state.player.moving) {
-    const dx = state.player.targetX - state.player.x;
-    const dy = state.player.targetY - state.player.y;
-    const dist = Math.hypot(dx, dy);
-    const step = PLAYER_SPEED * dtSec;
-    if (dist <= step || dist < 1) {
-      state.player.x = Math.max(WORLD_MIN, Math.min(WORLD_MAX, state.player.targetX));
-      state.player.y = Math.max(WORLD_MIN, Math.min(WORLD_MAX, state.player.targetY));
-      state.player.moving = false;
-    } else {
-      state.player.x = Math.max(
-        WORLD_MIN,
-        Math.min(WORLD_MAX, state.player.x + (dx / dist) * step)
-      );
-      state.player.y = Math.max(
-        WORLD_MIN,
-        Math.min(WORLD_MAX, state.player.y + (dy / dist) * step)
-      );
-    }
-  }
-
-  stepGatherLoop(dtMs);
-
-  respawnTickAccum += dtMs;
-  if (respawnTickAccum >= 1000) {
-    const wholeSec = Math.floor(respawnTickAccum / 1000);
-    respawnTickAccum -= wholeSec * 1000;
-
-    if (state.buffs.accuracySec > 0) {
-      state.buffs.accuracySec = Math.max(0, state.buffs.accuracySec - wholeSec);
-    }
-    if (state.buffs.hasteSec > 0) {
-      state.buffs.hasteSec = Math.max(0, state.buffs.hasteSec - wholeSec);
-    }
-    if (state.specialCdSec > 0) {
-      state.specialCdSec = Math.max(0, state.specialCdSec - wholeSec);
-      updateAbilityButtons();
-    }
-
-    if (state.runicChest && !state.runicChest.available) {
-      state.runicChest.cooldownSec = Math.max(0, state.runicChest.cooldownSec - wholeSec);
-      if (state.runicChest.cooldownSec <= 0) {
-        state.runicChest.available = true;
-        state.runicChest.cooldownSec = 45;
-      }
-    }
-
-    for (let i = state.groundDrops.length - 1; i >= 0; i--) {
-      state.groundDrops[i].ttlSec -= wholeSec;
-      if (state.groundDrops[i].ttlSec <= 0) {
-        state.groundDrops.splice(i, 1);
-      }
-    }
-
-    for (const [, nState] of nodeRuntime.entries()) {
-      if (nState.respawnSec > 0) {
-        nState.respawnSec = Math.max(0, nState.respawnSec - wholeSec);
-        if (nState.respawnSec === 0) {
-          nState.chargesLeft = rollDepletionCharges();
-        }
-      }
-    }
-
-    for (const m of state.areaMobs) {
-      if (m.respawnSec > 0) {
-        m.respawnSec = Math.max(0, m.respawnSec - wholeSec);
-        if (m.respawnSec === 0) {
-          m.hp = m.maxHp;
-        }
-      }
-    }
-  }
-
-  combatTickAccum += dtMs;
-  if (combatTickAccum >= 1100) {
-    combatTickAccum -= 1100;
-    const { area } = getCurrentArea();
-    const isCombat = isCombatModeActive();
-    const mob = getActiveMob();
-
-    if (state.running && isCombat && !area.safe && mob) {
-      if (state.combatLv < (mob.reqCombatLv || 1)) {
-        state.running = false;
-        state.actionName = null;
-        addChat('World', `Stopped combat: ${mob.name} requires Combat Lv ${mob.reqCombatLv} (You: Lv ${state.combatLv}).`);
-        syncHud();
-      } else if (mob.respawnSec <= 0) {
-        tryAutoConsumeConsumables('combat');
-
-        if (!isNextToMob(mob)) {
-          if (!state.player.moving) {
-            walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
-          }
-        } else {
-          const { hitBonus, defenseBonus } = getGearStats();
-          const offenseLv = getActiveOffenseSkillLv();
-          const styleMult =
-            state.combatStyle === getCounterStyleFor(mob.style)
-              ? 1.25
-              : mob.style === getCounterStyleFor(state.combatStyle)
-                ? 0.85
-                : 1.0;
-
-          const dmg = Math.max(
-            4,
-            Math.round((8 + hitBonus * 1.15 + offenseLv * 0.75) * styleMult)
-          );
-          mob.hp = Math.max(0, mob.hp - dmg);
-          const projColor =
-            state.combatStyle === 'Magic'
-              ? '#c084fc'
-              : state.combatStyle === 'Range'
-                ? '#4ade80'
-                : '#f8fafc';
-          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, projColor);
-          spawnPopup(`-${dmg}`, projColor, mob.x, mob.y - 34);
-
-          if (mob.hp <= 0) {
-            const goldGain = (mob.goldBase || 10) + (mob.isRare ? 25 : 0);
-            const combatXpGain = (18 + mob.tier * 14) * (mob.isRare ? 1.5 : 1);
-            state.gold += goldGain;
-            awardCombatStyleXp(Math.round(combatXpGain));
-
-            const droppedMat = mob.lootItem || 'Rune Essence';
-            addGroundLoot(area.id, droppedMat, 1, mob.x, mob.y);
-
-            if (mob.rareDrop && Math.random() < 0.25) {
-              addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
-              addChat('World', `RARE DROP! ${mob.name} dropped ${mob.rareDrop}!`);
-            } else if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0 && Math.random() < 0.35) {
-              const gearDrop = mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
-              addGroundLoot(area.id, gearDrop, 1, mob.x, mob.y);
-              addChat('Near', `${mob.name} dropped ${gearDrop}!`);
-            }
-
-            if (state.actionName === 'Bounty Hunt') {
-              state.slayerTask.kills += 1;
-              awardSkillXp('Slayer', 16 + mob.tier * 6);
-              if (state.slayerTask.kills >= state.slayerTask.targetCount) {
-                state.slayerStreak += 1;
-                const streakBonus = Math.min(200, state.slayerStreak * 15);
-                const totalGold = state.slayerTask.bonusGold + streakBonus;
-                state.gold += totalGold;
-                awardSkillXp('Slayer', state.slayerTask.bonusXp);
-                addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
-                addChat(
-                  'World',
-                  `Slayer Contract Complete (Streak ${state.slayerStreak})! +${state.slayerTask.bonusXp} Slayer XP, +${totalGold}g, ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
-                );
-                assignNextSlayerTask();
-              }
-            }
-
-            mob.respawnSec = MOB_RESPAWN_SEC;
-            addChat('Near', `Defeated ${mob.name} (+${goldGain}g, +1 ${droppedMat}).`);
-          } else {
-            mob.attackCount = (mob.attackCount || 0) + 1;
-            const isTelegraphed = mob.attackCount % 4 === 0;
-            const rawMobHit = isTelegraphed ? Math.round((mob.atk || 6) * 1.65) : mob.atk || 6;
-            const mobStyleMult =
-              mob.style === getCounterStyleFor(state.combatStyle)
-                ? 1.2
-                : state.combatStyle === getCounterStyleFor(mob.style)
-                  ? 0.85
-                  : 1.0;
-            const defMitigation = Math.min(0.65, defenseBonus * 0.008);
-            const mobHit = Math.max(
-              1,
-              Math.round(rawMobHit * mobStyleMult * (1 - defMitigation))
-            );
-            state.hp = Math.max(1, state.hp - mobHit);
-            spawnPopup(
-              isTelegraphed ? `HEAVY -${mobHit}` : `-${mobHit}`,
-              isTelegraphed ? '#fb923c' : '#ef4444'
-            );
-            if (state.hp <= Math.max(12, Math.round(state.maxHp * 0.2))) {
-              addChat('Near', `Low HP (${state.hp}/${state.maxHp}) — eat food or retreat to Sunveil Town.`);
-            }
-          }
-        }
-      }
-    }
-
-    syncHud();
-  }
+function sendChatMessage() {
+  const txt = chatInput?.value.trim();
+  if (!txt) return;
+  addChat(chatChannel?.value || 'World', txt);
+  if (chatInput) chatInput.value = '';
 }
 
-function gameLoop(nowMs) {
-  stepSimulation(nowMs);
-  drawField(nowMs);
-  requestAnimationFrame(gameLoop);
-}
+chatSendBtn?.addEventListener('click', sendChatMessage);
+chatInput?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendChatMessage();
+});
 
-addChat('World', 'Welcome to Sunveil Continent! 3 Maps (T1–T8) with 10-Mob Packs, Skilling Camps & Skills up to Lv 120.');
-syncHud();
 openStartCharacterSetupIfNeeded();
-requestAnimationFrame(gameLoop);
+syncHud();

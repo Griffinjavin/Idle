@@ -294,6 +294,28 @@ const VERDANT_BRIDGE_CROSSINGS = [
   { id: 'bridge_12', x: 4420, y: 2980, angle: 0.34 }
 ];
 
+// Sampled river path points for shoreline & water rendering
+const VERDANT_RIVER_POINTS_PRIMARY = [
+  { x: 420, y: 1280 },
+  { x: 1120, y: 1580 },
+  { x: 1720, y: 1960 },
+  { x: 2060, y: 2450 },
+  { x: 2120, y: 2940 },
+  { x: 2160, y: 3560 },
+  { x: 2440, y: 4160 },
+  { x: 2740, y: 5040 }
+];
+
+const VERDANT_RIVER_POINTS_SECONDARY = [
+  { x: 2980, y: 420 },
+  { x: 3180, y: 1280 },
+  { x: 3420, y: 2180 },
+  { x: 3420, y: 3160 },
+  { x: 3480, y: 3940 },
+  { x: 3980, y: 4480 },
+  { x: 4980, y: 4760 }
+];
+
 // 8 mob pockets per tier across Verdant Frontier (24 pockets total, 10 mobs per pocket)
 const VERDANT_MOB_PACK_CENTERS = {
   1: [
@@ -356,6 +378,323 @@ const TIER_COLORS = [
   '#ef4444',
   '#d946ef'
 ];
+
+// ==========================================
+// 1. PROCEDURAL GROUND & 2.5D PROP RENDERER
+// ==========================================
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Generates a seamless 256x256 grass tile pattern with subtle tonal patches,
+ * blades, and small ground pebbles.
+ */
+function createGrassPattern(ctx, seed = 104729) {
+  const size = 256;
+  const tile = document.createElement('canvas');
+  tile.width = size;
+  tile.height = size;
+  const g = tile.getContext('2d');
+  const rng = mulberry32(seed);
+
+  // Base meadow tone
+  g.fillStyle = '#7cb342';
+  g.fillRect(0, 0, size, size);
+
+  // Soft tonal meadow patches (wrapped across edges for seamless tiling)
+  const patches = [
+    { color: 'rgba(104, 159, 56, 0.32)', r: 44 },
+    { color: 'rgba(156, 204, 101, 0.24)', r: 36 },
+    { color: 'rgba(85, 139, 47, 0.22)', r: 28 }
+  ];
+
+  for (let i = 0; i < 28; i++) {
+    const p = patches[i % patches.length];
+    const cx = rng() * size;
+    const cy = rng() * size;
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        const x = cx + ox;
+        const y = cy + oy;
+        if (x + p.r < 0 || x - p.r > size || y + p.r < 0 || y - p.r > size) continue;
+        const grad = g.createRadialGradient(x, y, 2, x, y, p.r);
+        grad.addColorStop(0, p.color);
+        grad.addColorStop(1, 'rgba(124, 179, 66, 0)');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(x, y, p.r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  }
+
+  // Grass tufts & tiny pebbles
+  for (let i = 0; i < 190; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    if (rng() < 0.78) {
+      g.strokeStyle = rng() < 0.5 ? '#558b2f' : '#8bc34a';
+      g.lineWidth = 1.25;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x - 2.5, y - 5);
+      g.moveTo(x, y);
+      g.lineTo(x + 2.5, y - 4.5);
+      g.stroke();
+    } else {
+      g.fillStyle = 'rgba(120, 110, 90, 0.45)';
+      g.beginPath();
+      g.ellipse(x, y, 2.2, 1.3, rng() * Math.PI, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  return ctx.createPattern(tile, 'repeat');
+}
+
+let cachedGrassPattern = null;
+function getProceduralGrassPattern(ctx) {
+  if (!cachedGrassPattern) {
+    cachedGrassPattern = createGrassPattern(ctx, 104729);
+  }
+  return cachedGrassPattern;
+}
+
+/**
+ * Draws riverbank shoreline rim, bank lip, and subtle water highlights along river path points.
+ * riverPoints: array of { x, y } in world coordinates.
+ */
+function drawRiverbankShoreline(ctx, riverPoints, riverWidth = 120) {
+  if (!riverPoints || riverPoints.length < 2) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const traceRiver = () => {
+    ctx.beginPath();
+    ctx.moveTo(riverPoints[0].x, riverPoints[0].y);
+    for (let i = 1; i < riverPoints.length; i++) {
+      ctx.lineTo(riverPoints[i].x, riverPoints[i].y);
+    }
+  };
+
+  // Sandy/muddy bank lip outside water
+  traceRiver();
+  ctx.strokeStyle = '#b89f6d';
+  ctx.lineWidth = riverWidth + 22;
+  ctx.stroke();
+
+  // Deep shoreline transition
+  traceRiver();
+  ctx.strokeStyle = '#8d774c';
+  ctx.lineWidth = riverWidth + 8;
+  ctx.stroke();
+
+  // Main river water body
+  traceRiver();
+  ctx.strokeStyle = '#1e88e5';
+  ctx.lineWidth = riverWidth;
+  ctx.stroke();
+
+  // Inner shallow water & shoreline highlight
+  traceRiver();
+  ctx.strokeStyle = 'rgba(129, 212, 250, 0.35)';
+  ctx.lineWidth = Math.max(12, riverWidth - 28);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Draws a 2.5D multi-layered scenery tree: contact shadow, trunk, shaded lower canopy,
+ * and sunlit upper crown with subtle rim highlight.
+ */
+function drawSceneryTree25D(ctx, x, y, scale = 1, variant = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // 1. Ground contact shadow (offset slightly right/down for 2.5D sun angle)
+  ctx.fillStyle = 'rgba(20, 35, 15, 0.30)';
+  ctx.beginPath();
+  ctx.ellipse(6, 5, 22, 10, 0.12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Trunk
+  ctx.fillStyle = '#5d4037';
+  ctx.fillRect(-4.5, -14, 9, 16);
+  ctx.fillStyle = '#795548';
+  ctx.fillRect(-4.5, -14, 3.5, 16);
+
+  // 3. Lower shaded canopy layer
+  const lowerFill = variant % 2 === 0 ? '#2e7d32' : '#256d29';
+  ctx.fillStyle = lowerFill;
+  ctx.beginPath();
+  ctx.arc(0, -24, 17, 0, Math.PI * 2);
+  ctx.arc(-10, -20, 12, 0, Math.PI * 2);
+  ctx.arc(10, -20, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4. Mid/upper sunlit canopy layer
+  const upperFill = variant % 2 === 0 ? '#43a047' : '#388e3c';
+  ctx.fillStyle = upperFill;
+  ctx.beginPath();
+  ctx.arc(-2, -30, 14, 0, Math.PI * 2);
+  ctx.arc(7, -27, 10.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 5. Top-left highlight cluster
+  ctx.fillStyle = 'rgba(165, 214, 167, 0.45)';
+  ctx.beginPath();
+  ctx.arc(-5, -34, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/**
+ * Draws a stone perimeter wall with caps, mortar joints, and a gate gap
+ * around the Player Spawn & Bank courtyard.
+ */
+function drawSpawnStoneEnclosure(ctx, rect, gateSide = 'right') {
+  const { x, y, w, h } = rect;
+  const wallThick = 14;
+  const gateSpan = 56;
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(188, 170, 130, 0.24)';
+  ctx.fillRect(x, y, w, h);
+
+  const drawWallSegment = (x1, y1, x2, y2) => {
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.lineWidth = wallThick + 4;
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(x1 + 2, y1 + 3);
+    ctx.lineTo(x2 + 2, y2 + 3);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#787c82';
+    ctx.lineWidth = wallThick;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#a3a8b0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 - 3);
+    ctx.lineTo(x2, y2 - 3);
+    ctx.stroke();
+
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.floor(len / 22));
+    ctx.strokeStyle = '#4b4e54';
+    ctx.lineWidth = 1.5;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const px = x1 + dx * t;
+      const py = y1 + dy * t;
+      ctx.beginPath();
+      ctx.moveTo(px - 3, py - 4);
+      ctx.lineTo(px + 3, py + 4);
+      ctx.stroke();
+    }
+  };
+
+  drawWallSegment(x, y, x + w, y);
+  drawWallSegment(x, y, x, y + h);
+
+  if (gateSide === 'bottom') {
+    const mid = x + w * 0.5;
+    drawWallSegment(x, y + h, mid - gateSpan * 0.5, y + h);
+    drawWallSegment(mid + gateSpan * 0.5, y + h, x + w, y + h);
+  } else {
+    drawWallSegment(x, y + h, x + w, y + h);
+  }
+
+  if (gateSide === 'right') {
+    const mid = y + h * 0.5;
+    drawWallSegment(x + w, y, x + w, mid - gateSpan * 0.5);
+    drawWallSegment(x + w, mid + gateSpan * 0.5, x + w, y + h);
+  } else {
+    drawWallSegment(x + w, y, x + w, y + h);
+  }
+
+  const corners = [
+    [x, y],
+    [x + w, y],
+    [x, y + h],
+    [x + w, y + h]
+  ];
+  for (const [cx, cy] of corners) {
+    ctx.fillStyle = '#5c6066';
+    ctx.fillRect(cx - 10, cy - 10, 20, 20);
+    ctx.strokeStyle = '#b8bec7';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 9, cy - 9, 18, 18);
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws a wooden plank bridge spanning from p1 -> p2 with deck width.
+ */
+function drawWoodenBridge(ctx, p1, p2, width = 44) {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 4) return;
+  const angle = Math.atan2(dy, dx);
+
+  ctx.save();
+  ctx.translate(p1.x, p1.y);
+  ctx.rotate(angle);
+
+  ctx.fillStyle = 'rgba(10, 25, 45, 0.35)';
+  ctx.fillRect(0, -width * 0.5 + 4, len, width);
+
+  ctx.fillStyle = '#4e342e';
+  ctx.fillRect(0, -width * 0.5 - 2, len, 5);
+  ctx.fillRect(0, width * 0.5 - 3, len, 5);
+
+  const plankStep = 9;
+  const plankCount = Math.floor(len / plankStep);
+  for (let i = 0; i < plankCount; i++) {
+    const px = i * plankStep + 1;
+    const pw = Math.min(plankStep - 2, len - px);
+    ctx.fillStyle = i % 2 === 0 ? '#8d6e63' : '#795548';
+    ctx.fillRect(px, -width * 0.5 + 2, pw, width - 4);
+
+    ctx.fillStyle = 'rgba(215, 204, 200, 0.25)';
+    ctx.fillRect(px, -width * 0.5 + 2, pw, 2);
+  }
+
+  const posts = [4, len - 6];
+  for (const postX of posts) {
+    for (const sideY of [-width * 0.5, width * 0.5]) {
+      ctx.fillStyle = '#3e2723';
+      ctx.fillRect(postX - 3, sideY - 3, 6, 6);
+      ctx.fillStyle = '#a1887f';
+      ctx.fillRect(postX - 2, sideY - 4, 3, 3);
+    }
+  }
+
+  ctx.restore();
+}
 
 const UNTRADEABLE_ITEMS = new Set(['Starter Ration']);
 const DISAPPEAR_ON_DROP_ITEMS = new Set(['Starter Ration']);
@@ -1080,7 +1419,6 @@ function clampToPlayableBounds(x, y, pad = 0) {
   let cx = Math.max(WORLD_MIN + pad, Math.min(WORLD_MAX - pad, x));
   let cy = Math.max(WORLD_MIN + pad, Math.min(WORLD_MAX - pad, y));
 
-  // Keep entities outside the spawn hub safe zone unless intentionally at the hub
   const dx = cx - SPAWN_X;
   const dy = cy - SPAWN_Y;
   const dist = Math.hypot(dx, dy);
@@ -1621,14 +1959,14 @@ function createFreshState() {
     runicChest: null,
     targetMobId: null,
     sceneryTrees: [
-      { x: 520, y: 4260, s: 1.05 },
-      { x: 1020, y: 4120, s: 0.95 },
-      { x: 560, y: 4820, s: 1.0 },
-      { x: 1180, y: 4780, s: 1.1 },
-      { x: 1880, y: 3920, s: 0.95 },
-      { x: 2680, y: 3180, s: 1.05 },
-      { x: 3420, y: 2140, s: 1.0 },
-      { x: 4280, y: 1180, s: 1.1 }
+      { x: 520, y: 4260, s: 1.05, v: 0 },
+      { x: 1020, y: 4120, s: 0.95, v: 1 },
+      { x: 560, y: 4820, s: 1.0, v: 1 },
+      { x: 1180, y: 4780, s: 1.1, v: 0 },
+      { x: 1880, y: 3920, s: 0.95, v: 0 },
+      { x: 2680, y: 3180, s: 1.05, v: 1 },
+      { x: 3420, y: 2140, s: 1.0, v: 0 },
+      { x: 4280, y: 1180, s: 1.1, v: 1 }
     ],
     groundDrops: [],
     targetNodeId: null,
@@ -3537,51 +3875,21 @@ function drawPillTag25D(ctx, x, y, text, textColor = '#f8fafc', bgColor = 'rgba(
 function drawRiverAndBridges25D(ctx, area) {
   if (area.id === 'sunveil_town') return;
 
-  ctx.save();
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
-  ctx.lineWidth = 110;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(420, 1280);
-  ctx.bezierCurveTo(1520, 1780, 2120, 2240, 2120, 2940);
-  ctx.bezierCurveTo(2120, 3580, 2560, 4080, 2740, 5040);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#3388c7';
-  ctx.lineWidth = 94;
-  ctx.beginPath();
-  ctx.moveTo(420, 1280);
-  ctx.bezierCurveTo(1520, 1780, 2120, 2240, 2120, 2940);
-  ctx.bezierCurveTo(2120, 3580, 2560, 4080, 2740, 5040);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#7cd0f8';
-  ctx.lineWidth = 28;
-  ctx.beginPath();
-  ctx.moveTo(420, 1280);
-  ctx.bezierCurveTo(1520, 1780, 2120, 2240, 2120, 2940);
-  ctx.bezierCurveTo(2120, 3580, 2560, 4080, 2740, 5040);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#3388c7';
-  ctx.lineWidth = 84;
-  ctx.beginPath();
-  ctx.moveTo(2980, 420);
-  ctx.bezierCurveTo(3240, 1420, 3460, 2280, 3420, 3160);
-  ctx.bezierCurveTo(3380, 3860, 3760, 4420, 4980, 4760);
-  ctx.stroke();
+  drawRiverbankShoreline(ctx, VERDANT_RIVER_POINTS_PRIMARY, 96);
+  drawRiverbankShoreline(ctx, VERDANT_RIVER_POINTS_SECONDARY, 84);
 
   for (const br of VERDANT_BRIDGE_CROSSINGS) {
-    ctx.save();
-    ctx.translate(br.x, br.y);
-    ctx.rotate(br.angle || 0);
-    ctx.fillStyle = '#8b5e34';
-    ctx.fillRect(-58, -28, 116, 56);
-    ctx.strokeStyle = '#4c2f14';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-58, -28, 116, 56);
-    ctx.restore();
+    const halfSpan = 58;
+    const ang = br.angle || 0;
+    const p1 = {
+      x: br.x - Math.cos(ang) * halfSpan,
+      y: br.y - Math.sin(ang) * halfSpan
+    };
+    const p2 = {
+      x: br.x + Math.cos(ang) * halfSpan,
+      y: br.y + Math.sin(ang) * halfSpan
+    };
+    drawWoodenBridge(ctx, p1, p2, 48);
   }
 
   if (area.id === 'map_1_verdant') {
@@ -3596,13 +3904,7 @@ function drawRiverAndBridges25D(ctx, area) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(217, 196, 158, 0.42)';
-    ctx.beginPath();
-    ctx.roundRect(-190, -145, 380, 290, 18);
-    ctx.fill();
-    ctx.strokeStyle = '#8b5e34';
-    ctx.lineWidth = 4;
-    ctx.stroke();
+    drawSpawnStoneEnclosure(ctx, { x: -190, y: -145, w: 380, h: 290 }, 'right');
 
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
@@ -3622,8 +3924,6 @@ function drawRiverAndBridges25D(ctx, area) {
     );
     ctx.restore();
   }
-
-  ctx.restore();
 }
 
 function drawTierSections25D(ctx, area) {
@@ -4222,288 +4522,130 @@ function drawPlayer25D(ctx, x, y, timeSec, isSwinging, isMoving, isCombat) {
     ctx.fill();
   }
 
-  ctx.fillStyle = '#b45309';
-  ctx.fillRect(-7, 1, 14, 3);
-
   if (offhandTier >= 2) {
-    const orbColor = TIER_COLORS[Math.max(0, Math.min(7, offhandTier - 1))];
-    ctx.fillStyle = orbColor;
+    const ohColor = TIER_COLORS[Math.max(0, Math.min(7, offhandTier - 1))];
+    ctx.fillStyle = ohColor;
     ctx.beginPath();
-    ctx.arc(-12, -5 + Math.sin(timeSec * 4.5) * 2, 3.4, 0, Math.PI * 2);
+    ctx.arc(-11, -1, 5.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   }
 
-  drawEquippedTool25D(ctx, swing, state.actionName, isCombat);
-
-  ctx.fillStyle = '#f1c27d';
+  ctx.fillStyle = '#f5cfa0';
   ctx.beginPath();
-  ctx.arc(0, -17, 7.2, 0, Math.PI * 2);
+  ctx.arc(0, -16, 7.2, 0, Math.PI * 2);
   ctx.fill();
 
   if (armorTier >= 4) {
     ctx.fillStyle = armorColor;
     ctx.beginPath();
-    ctx.arc(0, -18.5, 7.8, Math.PI, Math.PI * 2);
+    ctx.arc(0, -17, 7.6, Math.PI, 0);
     ctx.fill();
-    ctx.fillRect(-7.5, -19, 2.2, 5);
-    ctx.fillRect(5.3, -19, 2.2, 5);
-    if (armorTier >= 7) {
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.ellipse(0, -27, 2.5, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
   } else {
-    ctx.fillStyle = isFemale ? '#f472b6' : '#e5b84b';
+    ctx.fillStyle = isFemale ? '#78350f' : '#3b2f2f';
     ctx.beginPath();
-    ctx.arc(0, -19.2, 7.6, Math.PI, Math.PI * 2);
+    ctx.arc(0, -18, 7.2, Math.PI * 0.92, Math.PI * 2.08);
     ctx.fill();
-    if (isFemale) {
-      ctx.beginPath();
-      ctx.arc(-6, -15, 3.2, 0, Math.PI * 2);
-      ctx.arc(6, -15, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
 
   ctx.fillStyle = '#0f172a';
-  ctx.fillRect(-3.5, -17.5, 2, 2.5);
-  ctx.fillRect(1.5, -17.5, 2, 2.5);
+  ctx.fillRect(-3.2, -16, 2, 2.2);
+  ctx.fillRect(1.5, -16, 2, 2.2);
+
+  const activeAction =
+    state.actionName === 'Combat' || state.actionName === 'Bounty Hunt'
+      ? state.selectedActivity === 'Combat'
+        ? 'Woodcutting'
+        : state.selectedActivity
+      : state.actionName;
+  drawEquippedTool25D(ctx, swing, activeAction, isCombat);
+
+  drawPillTag25D(
+    ctx,
+    0,
+    -29,
+    `You • Lv${state.combatLv} (${state.combatStyle})`,
+    '#38bdf8'
+  );
 
   ctx.restore();
 }
 
-let isPanning = false;
-let panMoved = false;
-let panStartClientX = 0;
-let panStartClientY = 0;
-let panStartCamX = 0;
-let panStartCamY = 0;
+function drawProjectilesAndPopups25D(ctx) {
+  for (const p of state.projectiles) {
+    const t = Math.max(0, Math.min(1, 1 - p.life));
+    const px = p.x + (p.tx - p.x) * t;
+    const py = p.y + (p.ty - p.y) * t - Math.sin(t * Math.PI) * 14;
+    ctx.save();
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
-function getCamCenter() {
-  return {
-    cx: state.player.x + state.cameraPanX,
-    cy: state.player.y + state.cameraPanY
-  };
+  for (const pop of state.popups) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pop.alpha);
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.restore();
+  }
 }
 
-function screenToWorld(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const sx = clientX - rect.left;
-  const sy = clientY - rect.top;
-  const { cx, cy } = getCamCenter();
-  return {
-    wx: cx + (sx - rect.width * 0.5) / state.zoom,
-    wy: cy + (sy - rect.height * 0.46) / state.zoom
-  };
-}
-
-canvas?.addEventListener('pointerdown', (e) => {
-  isPanning = true;
-  panMoved = false;
-  panStartClientX = e.clientX;
-  panStartClientY = e.clientY;
-  panStartCamX = state.cameraPanX;
-  panStartCamY = state.cameraPanY;
-});
-
-canvas?.addEventListener('pointermove', (e) => {
-  if (!isPanning) return;
-  const dx = e.clientX - panStartClientX;
-  const dy = e.clientY - panStartClientY;
-  if (Math.hypot(dx, dy) > 6) {
-    panMoved = true;
-  }
-  if (panMoved) {
-    state.cameraPanX = Math.max(-MAX_CAMERA_PAN, Math.min(MAX_CAMERA_PAN, panStartCamX - dx / state.zoom));
-    state.cameraPanY = Math.max(-MAX_CAMERA_PAN, Math.min(MAX_CAMERA_PAN, panStartCamY - dy / state.zoom));
-  }
-});
-
-canvas?.addEventListener('pointerup', (e) => {
-  const wasDrag = panMoved;
-  isPanning = false;
-  panMoved = false;
-  if (wasDrag) return;
-
-  const { wx, wy } = screenToWorld(e.clientX, e.clientY);
-  const { area } = getCurrentArea();
-  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
-
-  if (area.safe || isInSpawnSafeZone(wx, wy)) {
-    const tappedBuilding = TOWN_LANDMARKS.find((b) => Math.hypot(b.x - wx, b.y - wy) <= 36);
-    if (tappedBuilding) {
-      walkNextTo(tappedBuilding, 36);
-      if (tappedBuilding.id === 'town_bank') {
-        openBankModal();
-      } else if (tappedBuilding.id === 'town_slayer') {
-        openSlayerMasterModal();
-      } else if (tappedBuilding.id === 'town_forge') {
-        state.activeTab = 'home';
-        navTabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === 'home'));
-        if (drawerTitle) drawerTitle.textContent = 'Home';
-        drawer?.classList.remove('hidden');
-        renderDrawerContent();
-      }
-      return;
-    }
-    if (Math.hypot(SPAWN_X - wx, SPAWN_Y - wy) <= 44) {
-      walkTo(SPAWN_X, SPAWN_Y);
-      openBankModal();
-      return;
-    }
-  }
-
-  if (
-    state.runicChest &&
-    state.runicChest.areaId === area.id &&
-    state.runicChest.available &&
-    Math.hypot(state.runicChest.x - wx, state.runicChest.y - wy) <= 32
-  ) {
-    state.runicChest.available = false;
-    state.runicChest.cooldownSec = 45;
-    const bonusGold = 35 + state.gear.weaponTier * 12;
-    const shards = 2 + Math.floor(state.gear.weaponTier / 3);
-    state.gold += bonusGold;
-    addItemToBag('Upgrade Shard', shards);
-    addItemToBag('Rune Essence', 4);
-    spawnPopup(`CHEST +${bonusGold}g +${shards}❖`, '#fde047', state.runicChest.x, state.runicChest.y - 24);
-    addChat('Near', `Opened Runic Chest: +${bonusGold}g, +${shards} Upgrade Shards, +4 Rune Essence!`);
-    saveProgress();
-    syncHud();
-    return;
-  }
-
-  const dropIdx = state.groundDrops.findIndex(
-    (d) => d.areaId === area.id && Math.hypot(d.x - wx, d.y - wy) <= 28
-  );
-  if (dropIdx >= 0) {
-    const picked = state.groundDrops[dropIdx];
-    state.groundDrops.splice(dropIdx, 1);
-    addItemToBag(picked.item, picked.qty);
-    spawnPopup(`+${picked.qty} ${picked.item}`, '#facc15', picked.x, picked.y - 16);
-    addChat('Near', `Picked up ${picked.qty}x ${picked.item}.`);
-    saveProgress();
-    syncHud();
-    return;
-  }
-
-  if (!area.safe) {
-    const allAreaNodes = NODE_DEFS.filter((n) => n.areaId === area.id);
-    const tappedNode = allAreaNodes.find((n) => Math.hypot(n.x - wx, n.y - wy) <= 34);
-    if (tappedNode) {
-      const nodeAction =
-        tappedNode.kind === 'tree'
-          ? 'Woodcutting'
-          : tappedNode.kind === 'fish'
-            ? 'Fishing'
-            : 'Mining';
-      const req = checkNodeRequirements(tappedNode, nodeAction);
-      if (!req.ok) {
-        addChat('World', `${tappedNode.label}: ${req.reason}`);
-        spawnPopup(req.reason, '#f87171', tappedNode.x, tappedNode.y - 26);
-        return;
-      }
-      if (nodeAction !== 'Fishing') {
-        const nState = getNodeState(tappedNode);
-        if (!nState.chargesLeft || nState.chargesLeft <= 0) {
-          nState.chargesLeft = rollDepletionCharges();
-        }
-      }
-      state.selectedActivity = nodeAction;
-      state.targetNodeId = tappedNode.id;
-      state.lockedTarget = true;
-      state.running = true;
-      state.actionName = nodeAction;
-      state.gatherProgressMs = 0;
-      state.combatAnchorX = null;
-      state.combatAnchorY = null;
-      updateActivityButtons();
-      if (!isNextToNode(tappedNode)) {
-        walkNextTo(tappedNode, STAND_NEXT_STOP_DIST);
-      }
-      saveProgress();
-      syncHud();
-      return;
-    }
-
-    if (!isSkillingOnly) {
-      const tappedMob = state.areaMobs.find(
-        (m) => m.respawnSec <= 0 && !isInSpawnSafeZone(m.x, m.y) && Math.hypot(m.x - wx, m.y - wy) <= 32
-      );
-      if (tappedMob) {
-        if (state.combatLv < (tappedMob.reqCombatLv || 1)) {
-          addChat(
-            'World',
-            `${tappedMob.name} (T${tappedMob.tier}) requires Combat Lv ${tappedMob.reqCombatLv} (You: Lv ${state.combatLv}).`
-          );
-          spawnPopup(`Need Combat Lv ${tappedMob.reqCombatLv}`, '#f87171', tappedMob.x, tappedMob.y - 28);
-          return;
-        }
-        state.selectedActivity = 'Combat';
-        state.targetMobId = tappedMob.id;
-        state.running = true;
-        state.actionName = 'Combat';
-        state.combatAnchorX = state.player.x;
-        state.combatAnchorY = state.player.y;
-        updateActivityButtons();
-        if (!isNextToMob(tappedMob)) {
-          walkNextTo(tappedMob, Math.max(28, getCombatRadius() - 20));
-        }
-        saveProgress();
-        syncHud();
-        return;
-      }
-    }
-  }
-
-  walkTo(wx, wy);
-  syncHud();
-});
-
-canvas?.addEventListener('pointercancel', () => {
-  isPanning = false;
-  panMoved = false;
-});
-
-let lastW = 0;
-let lastH = 0;
-let lastDpr = 0;
-
-function drawField(nowMs = performance.now()) {
+function drawField(timeSec) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  const rect = canvas.getBoundingClientRect();
-  const w = Math.max(1, Math.floor(rect.width));
-  const h = Math.max(1, Math.floor(rect.height));
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!ctx) return;
 
-  if (w !== lastW || h !== lastH || dpr !== lastDpr) {
-    lastW = w;
-    lastH = h;
-    lastDpr = dpr;
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
   }
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
   const { area } = getCurrentArea();
   const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
-  const timeSec = nowMs / 1000;
-  const { cx, cy } = getCamCenter();
-  const sectors = getSectorsForArea(area.id);
+  const activeAction =
+    state.actionName === 'Combat' || state.actionName === 'Bounty Hunt'
+      ? state.selectedActivity === 'Combat'
+        ? 'Woodcutting'
+        : state.selectedActivity
+      : state.actionName;
+  const activeNode = resolveActiveNode(area.id, activeAction);
+  const activeMob = getActiveMob();
 
-  // Outer void outside the 5400x5400 world border so zooming out shows full map boundaries
-  ctx.fillStyle = '#0b1118';
+  ctx.fillStyle = area.ground || '#0f172a';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.save();
-  ctx.translate(w * 0.5, h * 0.46);
-  ctx.scale(state.zoom, state.zoom);
-  ctx.translate(-cx, -cy);
+  const camX = state.player.x + state.cameraPanX;
+  const camY = state.player.y + state.cameraPanY;
+  const z = state.zoom || 0.56;
 
-  // Full 5400x5400 map ground fill & outer border (220..5180)
-  ctx.fillStyle = area.ground || '#141c24';
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(z, z);
+  ctx.translate(-camX, -camY);
+
+  // Outer world terrain fill
+  if (area.id === 'map_1_verdant') {
+    const grassPat = getProceduralGrassPattern(ctx);
+    ctx.fillStyle = grassPat || area.ground;
+  } else {
+    ctx.fillStyle = area.ground;
+  }
   ctx.fillRect(
     WORLD_BORDER_MIN,
     WORLD_BORDER_MIN,
@@ -4511,8 +4653,29 @@ function drawField(nowMs = performance.now()) {
     WORLD_BORDER_MAX - WORLD_BORDER_MIN
   );
 
-  ctx.strokeStyle = '#c89d54';
-  ctx.lineWidth = 5;
+  // Inner playable meadow / biome patch
+  ctx.fillStyle = area.turf;
+  ctx.fillRect(WORLD_MIN, WORLD_MIN, WORLD_MAX - WORLD_MIN, WORLD_MAX - WORLD_MIN);
+
+  // Subtle world navigation grid every 240 units inside playable bounds
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let gx = WORLD_MIN; gx <= WORLD_MAX; gx += 240) {
+    ctx.beginPath();
+    ctx.moveTo(gx, WORLD_MIN);
+    ctx.lineTo(gx, WORLD_MAX);
+    ctx.stroke();
+  }
+  for (let gy = WORLD_MIN; gy <= WORLD_MAX; gy += 240) {
+    ctx.beginPath();
+    ctx.moveTo(WORLD_MIN, gy);
+    ctx.lineTo(WORLD_MAX, gy);
+    ctx.stroke();
+  }
+
+  // Outer perimeter fence (220..5180)
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+  ctx.lineWidth = 4;
   ctx.strokeRect(
     WORLD_BORDER_MIN,
     WORLD_BORDER_MIN,
@@ -4520,116 +4683,86 @@ function drawField(nowMs = performance.now()) {
     WORLD_BORDER_MAX - WORLD_BORDER_MIN
   );
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.lineWidth = 1.5;
+  // Inner playable boundary (360..5040)
+  ctx.strokeStyle = area.accent || '#e5b84b';
+  ctx.lineWidth = 3;
   ctx.strokeRect(WORLD_MIN, WORLD_MIN, WORLD_MAX - WORLD_MIN, WORLD_MAX - WORLD_MIN);
 
-  // Subtle turf patches inside the world
-  for (let i = 0; i < 6; i++) {
-    const px = 880 + ((i * 780) % 3600);
-    const py = 920 + (((i * 640) + 420) % 3400);
-    ctx.fillStyle = area.turf || 'rgba(255, 255, 255, 0.04)';
-    ctx.beginPath();
-    ctx.ellipse(px, py, 240, 140, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Winding dirt trails linking the map
-  ctx.strokeStyle = area.path || 'rgba(180, 145, 95, 0.25)';
-  ctx.lineWidth = 28;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(SPAWN_X, SPAWN_Y);
-  ctx.bezierCurveTo(1520, 4180, 2240, 3680, 2580, 3120);
-  ctx.bezierCurveTo(2980, 2560, 3580, 1840, 4220, 1260);
-  ctx.stroke();
-
-  if (area.id !== 'sunveil_town') {
-    drawRiverAndBridges25D(ctx, area);
-  }
-
+  drawRiverAndBridges25D(ctx, area);
   drawTierSections25D(ctx, area);
   drawZoneLandmark25D(ctx, area.id, timeSec);
-  drawRunicChest25D(ctx, state.runicChest, timeSec);
+  drawGroundDrops25D(ctx, area.id);
 
-  const renderables = [];
+  const renderList = [];
 
-  for (const t of state.sceneryTrees) {
-    renderables.push({
-      sortY: t.y,
-      draw: () => drawTree25D(ctx, t.x, t.y, t.s, null, false)
+  if (area.id === 'map_1_verdant') {
+    state.sceneryTrees.forEach((tr, idx) => {
+      renderList.push({
+        y: tr.y,
+        draw: () => drawSceneryTree25D(ctx, tr.x, tr.y, tr.s || 1, tr.v ?? idx)
+      });
     });
   }
 
-  const areaNodes = NODE_DEFS.filter((n) => n.areaId === area.id);
-  for (const node of areaNodes) {
-    const isTarget = state.targetNodeId === node.id;
-    const nodeAction =
-      node.kind === 'tree'
-        ? 'Woodcutting'
-        : node.kind === 'fish'
-          ? 'Fishing'
-          : 'Mining';
-    if (node.kind === 'tree') {
-      renderables.push({
-        sortY: node.y,
-        draw: () => {
-          drawGatherProgressRing25D(ctx, node.x, node.y, node, nodeAction);
-          drawTree25D(ctx, node.x, node.y, 1.0, node, isTarget);
-        }
-      });
-    } else if (node.kind === 'fish') {
-      renderables.push({
-        sortY: node.y,
-        draw: () => {
-          drawGatherProgressRing25D(ctx, node.x, node.y, node, nodeAction);
-          drawFishSpot25D(ctx, node.x, node.y, timeSec, node, isTarget);
-        }
-      });
-    } else {
-      renderables.push({
-        sortY: node.y,
-        draw: () => {
-          drawGatherProgressRing25D(ctx, node.x, node.y, node, nodeAction);
-          drawRock25D(ctx, node.x, node.y, node, isTarget);
-        }
-      });
-    }
+  const areaTrees = NODE_DEFS.filter((n) => n.areaId === area.id && n.kind === 'tree');
+  for (const t of areaTrees) {
+    renderList.push({
+      y: t.y,
+      draw: () => {
+        drawGatherProgressRing25D(ctx, t.x, t.y, t, 'Woodcutting');
+        drawTree25D(ctx, t.x, t.y, 1, t, activeNode?.id === t.id);
+      }
+    });
   }
 
-  if (!isSkillingOnly && !area.safe && state.areaMobs.length > 0) {
-    const activeMob = getActiveMob();
-    for (let i = 0; i < state.areaMobs.length; i++) {
-      const m = state.areaMobs[i];
-      if (isInSpawnSafeZone(m.x, m.y)) continue;
-      const bob = m.respawnSec <= 0 ? Math.sin(timeSec * 3.2 + i) * 3 : 0;
-      const isTarget = Boolean(activeMob && activeMob.id === m.id);
-      renderables.push({
-        sortY: m.y,
-        draw: () => drawMob25D(ctx, m, bob, isTarget)
-      });
-    }
+  const areaRocks = NODE_DEFS.filter((n) => n.areaId === area.id && n.kind === 'rock');
+  for (const r of areaRocks) {
+    renderList.push({
+      y: r.y,
+      draw: () => {
+        drawGatherProgressRing25D(ctx, r.x, r.y, r, 'Mining');
+        drawRock25D(ctx, r.x, r.y, r, activeNode?.id === r.id);
+      }
+    });
   }
 
-  const isGatheringAction =
-    state.actionName === 'Mining' ||
-    state.actionName === 'Woodcutting' ||
-    state.actionName === 'Fishing';
-  const activeNode =
-    state.running && isGatheringAction
-      ? resolveActiveNode(area.id, state.actionName)
-      : null;
-  const activeMobForSwing =
-    state.running && isCombatModeActive() ? getActiveMob() : null;
-  const isSwinging = Boolean(
+  const areaFish = NODE_DEFS.filter((n) => n.areaId === area.id && n.kind === 'fish');
+  for (const f of areaFish) {
+    renderList.push({
+      y: f.y,
+      draw: () => {
+        drawGatherProgressRing25D(ctx, f.x, f.y, f, 'Fishing');
+        drawFishSpot25D(ctx, f.x, f.y, timeSec, f, activeNode?.id === f.id);
+      }
+    });
+  }
+
+  if (state.runicChest && state.runicChest.areaId === area.id) {
+    renderList.push({
+      y: state.runicChest.y,
+      draw: () => drawRunicChest25D(ctx, state.runicChest, timeSec)
+    });
+  }
+
+  if (!isSkillingOnly && state.areaMobs.length > 0) {
+    state.areaMobs.forEach((mob, idx) => {
+      const bob = mob.respawnSec > 0 ? 0 : Math.sin(timeSec * 3.4 + idx) * 2.5;
+      renderList.push({
+        y: mob.y,
+        draw: () => drawMob25D(ctx, mob, bob, activeMob?.id === mob.id)
+      });
+    });
+  }
+
+  const isCombat = isCombatModeActive();
+  const isSwinging =
     state.running &&
-      ((activeNode && isNextToNode(activeNode)) ||
-        (activeMobForSwing && activeMobForSwing.respawnSec <= 0 && isNextToMob(activeMobForSwing)))
-  );
+    Boolean(state.actionName) &&
+    !area.safe &&
+    !(isCombat && (!activeMob || activeMob.respawnSec > 0));
 
-  renderables.push({
-    sortY: state.player.y,
+  renderList.push({
+    y: state.player.y,
     draw: () =>
       drawPlayer25D(
         ctx,
@@ -4638,86 +4771,241 @@ function drawField(nowMs = performance.now()) {
         timeSec,
         isSwinging,
         state.player.moving,
-        isCombatModeActive()
+        isCombat
       )
   });
 
-  renderables.sort((a, b) => a.sortY - b.sortY);
-  for (const item of renderables) {
+  renderList.sort((a, b) => a.y - b.y);
+  for (const item of renderList) {
     item.draw();
   }
 
-  drawGroundDrops25D(ctx, area.id);
+  drawProjectilesAndPopups25D(ctx);
 
-  for (const proj of state.projectiles) {
-    const px = proj.x + (proj.tx - proj.x) * (1 - proj.life);
-    const py = proj.y + (proj.ty - proj.y) * (1 - proj.life);
-    ctx.fillStyle = proj.color;
-    ctx.beginPath();
-    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  for (const p of state.popups) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#071926';
-    ctx.fillText(p.text, p.x + 1, p.y + 1);
-    ctx.fillStyle = p.color;
-    ctx.fillText(p.text, p.x, p.y);
-    ctx.restore();
-  }
-
+  ctx.restore();
   ctx.restore();
 }
 
-function stepGameTick(dtSec) {
-  const dtMs = dtSec * 1000;
+function handleCanvasPointerDown(clientX, clientY) {
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  const camX = state.player.x + state.cameraPanX;
+  const camY = state.player.y + state.cameraPanY;
+  const z = state.zoom || 0.56;
+
+  const wx = (sx - w / 2) / z + camX;
+  const wy = (sy - h / 2) / z + camY;
+
   const { area } = getCurrentArea();
   const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
 
-  for (const nState of nodeRuntime.values()) {
-    if (nState.respawnSec > 0) {
-      nState.respawnSec = Math.max(0, Number((nState.respawnSec - dtSec).toFixed(1)));
-      if (nState.respawnSec === 0 && (!nState.chargesLeft || nState.chargesLeft <= 0)) {
-        nState.chargesLeft = rollDepletionCharges();
+  if (area.id === 'sunveil_town') {
+    for (const b of TOWN_LANDMARKS) {
+      if (Math.hypot(b.x - wx, b.y - wy) <= 36) {
+        if (b.id === 'town_bank') {
+          openBankModal();
+          return;
+        }
+        if (b.id === 'town_slayer') {
+          openSlayerMasterModal();
+          return;
+        }
+        if (b.id === 'town_forge') {
+          state.activeTab = 'home';
+          navTabs.forEach((t) => t.classList.toggle('active', t.dataset.tab === 'home'));
+          if (drawerTitle) drawerTitle.textContent = 'Forge, Hearth & Gear';
+          renderDrawerContent();
+          drawer?.classList.remove('hidden');
+          addChat('Near', 'Opened Forge & Hearth recipes and gear loadouts.');
+          return;
+        }
       }
     }
   }
 
-  if (state.buffs.accuracySec > 0) {
-    state.buffs.accuracySec = Math.max(0, Number((state.buffs.accuracySec - dtSec).toFixed(1)));
-  }
-  if (state.buffs.hasteSec > 0) {
-    state.buffs.hasteSec = Math.max(0, Number((state.buffs.hasteSec - dtSec).toFixed(1)));
-  }
-  if (state.specialCdSec > 0) {
-    state.specialCdSec = Math.max(0, Number((state.specialCdSec - dtSec).toFixed(1)));
-    updateAbilityButtons();
-  }
-  if (state.runicChest && state.runicChest.areaId === area.id && !state.runicChest.available) {
-    state.runicChest.cooldownSec = Math.max(0, Number((state.runicChest.cooldownSec - dtSec).toFixed(1)));
-    if (state.runicChest.cooldownSec <= 0) {
-      state.runicChest.available = true;
-      state.runicChest.cooldownSec = 45;
+  for (let i = state.groundDrops.length - 1; i >= 0; i--) {
+    const d = state.groundDrops[i];
+    if (d.areaId === area.id && Math.hypot(d.x - wx, d.y - wy) <= 28) {
+      addItemToBag(d.item, d.qty);
+      state.groundDrops.splice(i, 1);
+      saveProgress();
+      spawnPopup(`+${d.qty} ${d.item}`, '#38bdf8', d.x, d.y - 16);
+      addChat('Near', `Picked up ${d.qty}x ${d.item}.`);
+      syncHud();
+      return;
     }
   }
 
-  for (let i = state.groundDrops.length - 1; i >= 0; i--) {
-    state.groundDrops[i].ttlSec -= dtSec;
-    if (state.groundDrops[i].ttlSec <= 0) {
-      state.groundDrops.splice(i, 1);
+  if (state.runicChest && state.runicChest.areaId === area.id && state.runicChest.available) {
+    if (Math.hypot(state.runicChest.x - wx, state.runicChest.y - wy) <= 34) {
+      state.runicChest.available = false;
+      state.runicChest.cooldownSec = 45;
+      const bonusGold = 35 + state.combatLv * 2;
+      state.gold += bonusGold;
+      addItemToBag('Rune Essence', 3);
+      addItemToBag('Upgrade Shard', 2);
+      saveProgress();
+      spawnPopup(`Chest: +${bonusGold}g & Shards!`, '#facc15', state.runicChest.x, state.runicChest.y - 24);
+      addChat('World', `Opened Runic Chest: +${bonusGold}g, 3 Rune Essence & 2 Upgrade Shards!`);
+      syncHud();
+      return;
     }
   }
+
+  if (!area.safe && !isSkillingOnly && state.areaMobs.length > 0) {
+    const clickedMob = state.areaMobs.find(
+      (m) => m.respawnSec <= 0 && Math.hypot(m.x - wx, m.y - wy) <= 34
+    );
+    if (clickedMob) {
+      if (isInSpawnSafeZone(clickedMob.x, clickedMob.y) || isInSpawnSafeZone()) {
+        addChat('Near', 'Spawn Hub is a safe zone (260px). Step outside to engage mobs.');
+        return;
+      }
+      if (state.combatLv < (clickedMob.reqCombatLv || 1)) {
+        addChat(
+          'World',
+          `${clickedMob.name} requires Combat Lv ${clickedMob.reqCombatLv}+ (You: Lv ${state.combatLv}).`
+        );
+        return;
+      }
+      state.targetMobId = clickedMob.id;
+      state.lockedTarget = true;
+      state.selectedActivity = 'Combat';
+      state.running = true;
+      state.actionName = 'Combat';
+      state.gatherProgressMs = 0;
+      state.combatAnchorX = state.player.x;
+      state.combatAnchorY = state.player.y;
+      updateActivityButtons();
+      if (!isNextToMob(clickedMob)) {
+        walkNextTo(clickedMob, Math.max(24, getCombatRadius() - 12));
+      }
+      addChat('Near', `Engaging ${clickedMob.name} (${clickedMob.hp}/${clickedMob.maxHp} HP).`);
+      syncHud();
+      return;
+    }
+  }
+
+  if (!area.safe) {
+    const clickedNode = NODE_DEFS.find(
+      (n) => n.areaId === area.id && Math.hypot(n.x - wx, n.y - wy) <= 32
+    );
+    if (clickedNode) {
+      const actForNode =
+        clickedNode.kind === 'tree'
+          ? 'Woodcutting'
+          : clickedNode.kind === 'fish'
+            ? 'Fishing'
+            : 'Mining';
+      const req = checkNodeRequirements(clickedNode, actForNode);
+      if (!req.ok) {
+        addChat('World', `${clickedNode.label}: ${req.reason}`);
+        return;
+      }
+      state.targetNodeId = clickedNode.id;
+      state.lockedTarget = true;
+      state.selectedActivity = actForNode;
+      state.running = true;
+      state.actionName = actForNode;
+      state.gatherProgressMs = 0;
+      state.combatAnchorX = null;
+      state.combatAnchorY = null;
+      updateActivityButtons();
+      if (!isNextToNode(clickedNode)) {
+        walkNextTo(clickedNode, STAND_NEXT_STOP_DIST);
+      }
+      addChat('Near', `Targeting ${clickedNode.label}.`);
+      syncHud();
+      return;
+    }
+  }
+
+  state.combatAnchorX = null;
+  state.combatAnchorY = null;
+  walkTo(wx, wy);
+}
+
+let isDraggingPan = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragStartPanX = 0;
+let dragStartPanY = 0;
+let pointerMoved = false;
+let activePointerId = null;
+
+canvas?.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  activePointerId = e.pointerId;
+  pointerMoved = false;
+  isDraggingPan = true;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  dragStartPanX = state.cameraPanX;
+  dragStartPanY = state.cameraPanY;
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch {
+    // ignore capture errors
+  }
+});
+
+canvas?.addEventListener('pointermove', (e) => {
+  if (!isDraggingPan || e.pointerId !== activePointerId) return;
+  const dx = e.clientX - dragStartX;
+  const dy = e.clientY - dragStartY;
+  if (Math.hypot(dx, dy) > 7) {
+    pointerMoved = true;
+  }
+  if (pointerMoved) {
+    const z = state.zoom || 0.56;
+    state.cameraPanX = Math.max(
+      -MAX_CAMERA_PAN,
+      Math.min(MAX_CAMERA_PAN, dragStartPanX - dx / z)
+    );
+    state.cameraPanY = Math.max(
+      -MAX_CAMERA_PAN,
+      Math.min(MAX_CAMERA_PAN, dragStartPanY - dy / z)
+    );
+  }
+});
+
+function finishPointerInteraction(e) {
+  if (e.pointerId !== activePointerId) return;
+  const wasTap = isDraggingPan && !pointerMoved;
+  isDraggingPan = false;
+  activePointerId = null;
+  try {
+    canvas?.releasePointerCapture(e.pointerId);
+  } catch {
+    // ignore capture errors
+  }
+  if (wasTap) {
+    handleCanvasPointerDown(e.clientX, e.clientY);
+  }
+}
+
+canvas?.addEventListener('pointerup', finishPointerInteraction);
+canvas?.addEventListener('pointercancel', finishPointerInteraction);
+
+let lastFrameMs = performance.now();
+let secondAccumulator = 0;
+let saveAccumulator = 0;
+
+function stepSimulation(dtMs) {
+  const dtSec = Math.min(0.25, dtMs / 1000);
+  secondAccumulator += dtSec;
+  saveAccumulator += dtSec;
 
   if (state.player.moving) {
     const dx = state.player.targetX - state.player.x;
     const dy = state.player.targetY - state.player.y;
     const dist = Math.hypot(dx, dy);
     const step = PLAYER_SPEED * dtSec;
-    if (dist <= step || dist < 1) {
+    if (dist <= step) {
       state.player.x = state.player.targetX;
       state.player.y = state.player.targetY;
       state.player.moving = false;
@@ -4730,142 +5018,184 @@ function stepGameTick(dtSec) {
     state.player.y = clamped.y;
   }
 
-  if (!isSkillingOnly && !area.safe && state.areaMobs.length > 0) {
-    for (const m of state.areaMobs) {
-      if (m.respawnSec > 0) {
-        m.respawnSec = Math.max(0, Number((m.respawnSec - dtSec).toFixed(1)));
-        if (m.respawnSec === 0) {
-          m.hp = m.maxHp;
-        }
-      }
+  for (let i = state.groundDrops.length - 1; i >= 0; i--) {
+    state.groundDrops[i].ttlSec -= dtSec;
+    if (state.groundDrops[i].ttlSec <= 0) {
+      state.groundDrops.splice(i, 1);
     }
   }
 
-  if (state.running && state.actionName && !area.safe) {
-    const isGathering =
-      state.actionName === 'Mining' ||
-      state.actionName === 'Woodcutting' ||
-      state.actionName === 'Fishing';
-    if (isGathering) {
-      stepGatherLoop(dtMs);
-    } else if (isCombatModeActive()) {
-      state.gatherProgressMs = 0;
-      const mob = getActiveMob();
-      if (mob && mob.respawnSec <= 0) {
-        if (!isNextToMob(mob)) {
+  if (secondAccumulator >= 1) {
+    const wholeSecs = Math.floor(secondAccumulator);
+    secondAccumulator -= wholeSecs;
+
+    for (const [, nState] of nodeRuntime.entries()) {
+      if (nState.respawnSec > 0) {
+        nState.respawnSec = Math.max(0, nState.respawnSec - wholeSecs);
+        if (nState.respawnSec === 0) {
+          nState.chargesLeft = rollDepletionCharges();
+        }
+      }
+    }
+
+    if (state.runicChest && !state.runicChest.available && state.runicChest.cooldownSec > 0) {
+      state.runicChest.cooldownSec = Math.max(0, state.runicChest.cooldownSec - wholeSecs);
+      if (state.runicChest.cooldownSec === 0) {
+        state.runicChest.available = true;
+      }
+    }
+
+    if (state.specialCdSec > 0) {
+      state.specialCdSec = Math.max(0, state.specialCdSec - wholeSecs);
+      updateAbilityButtons();
+    }
+    if (state.buffs.accuracySec > 0) {
+      state.buffs.accuracySec = Math.max(0, state.buffs.accuracySec - wholeSecs);
+    }
+    if (state.buffs.hasteSec > 0) {
+      state.buffs.hasteSec = Math.max(0, state.buffs.hasteSec - wholeSecs);
+    }
+    if (state.prayerActive && (state.bag['Rune Essence'] || 0) > 0) {
+      state.bag['Rune Essence'] = Math.max(0, (state.bag['Rune Essence'] || 0) - wholeSecs);
+      if ((state.bag['Rune Essence'] || 0) === 0) {
+        state.prayerActive = false;
+        updateAbilityButtons();
+        addChat('Near', 'Runic Prayer ended (out of Rune Essence).');
+      }
+    }
+
+    const { area } = getCurrentArea();
+    const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+    if (!area.safe && !isSkillingOnly && state.areaMobs.length > 0) {
+      for (const m of state.areaMobs) {
+        if (m.respawnSec > 0) {
+          m.respawnSec = Math.max(0, m.respawnSec - wholeSecs);
+          if (m.respawnSec === 0) {
+            m.hp = m.maxHp;
+            m.attackCount = 0;
+          }
+        }
+      }
+
+      const activeMob = getActiveMob();
+      const inCombatMode = isCombatModeActive();
+      if (state.running && inCombatMode && activeMob && activeMob.respawnSec <= 0) {
+        tryAutoConsumeConsumables('combat');
+
+        if (!isNextToMob(activeMob)) {
           if (!state.player.moving) {
-            walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+            walkNextTo(activeMob, Math.max(24, getCombatRadius() - 12));
           }
         } else {
-          tryAutoConsumeConsumables('combat');
           const { hitBonus, defenseBonus } = getGearStats();
           const offenseLv = getActiveOffenseSkillLv();
-          const styleMult = state.combatStyle === 'Range' ? 1.06 : state.combatStyle === 'Magic' ? 1.08 : 1.0;
-          const dmg = Math.max(
-            4,
-            Math.round((8 + hitBonus * 0.72 + offenseLv * 0.65 + Math.random() * 6) * styleMult)
-          );
-          mob.hp -= dmg;
-          mob.attackCount = (mob.attackCount || 0) + 1;
-
+          const dmg = Math.max(6, Math.round(6 + hitBonus * 0.65 + offenseLv * 0.45));
+          activeMob.hp = Math.max(0, activeMob.hp - dmg);
           const projColor =
             state.combatStyle === 'Magic'
               ? '#c084fc'
               : state.combatStyle === 'Range'
                 ? '#4ade80'
-                : '#facc15';
-          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, projColor);
-          spawnPopup(`-${dmg}`, projColor, mob.x, mob.y - 34);
+                : '#f87171';
+          spawnProjectile(state.player.x, state.player.y - 8, activeMob.x, activeMob.y, projColor);
+          spawnPopup(`-${dmg}`, projColor, activeMob.x, activeMob.y - 34);
 
-          if (mob.hp <= 0) {
-            mob.hp = 0;
-            mob.respawnSec = MOB_RESPAWN_SEC;
-            const goldGain = (mob.goldBase || 10) + Math.floor(Math.random() * 6);
-            const xpGain = 22 + (mob.tier - 1) * 10 + (mob.isRare ? 18 : 0);
+          if (activeMob.hp <= 0) {
+            const goldGain = activeMob.goldBase + (activeMob.isRare ? 25 : 0);
+            const combatXpGain = 24 + (activeMob.tier - 1) * 14 + (activeMob.isRare ? 20 : 0);
             state.gold += goldGain;
-            awardCombatStyleXp(xpGain);
-
-            addGroundLoot(area.id, mob.lootItem, 1, mob.x, mob.y);
-            if (mob.rareDrop && Math.random() < 0.25) {
-              addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
-              spawnPopup(`RARE ${mob.rareDrop}!`, '#e879f9', mob.x, mob.y - 52);
-              addChat('World', `Rare drop from ${mob.name}: ${mob.rareDrop}!`);
-            } else if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0 && Math.random() < 0.22) {
-              const gDrop = mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
-              addGroundLoot(area.id, gDrop, 1, mob.x, mob.y);
-              spawnPopup(`GEAR +${gDrop}!`, '#38bdf8', mob.x, mob.y - 46);
-            } else {
-              spawnPopup(`+${goldGain}g +${mob.lootItem}`, '#38b26f', mob.x, mob.y - 42);
+            addGroundLoot(area.id, activeMob.lootItem, 1, activeMob.x, activeMob.y);
+            if (activeMob.rareDrop) {
+              addGroundLoot(area.id, activeMob.rareDrop, 1, activeMob.x, activeMob.y);
+              addChat('World', `RARE DROP! ${activeMob.name} dropped ${activeMob.rareDrop}!`);
             }
+            if (activeMob.gearDrops && activeMob.gearDrops.length > 0 && Math.random() < 0.25) {
+              const gDrop =
+                activeMob.gearDrops[Math.floor(Math.random() * activeMob.gearDrops.length)];
+              addGroundLoot(area.id, gDrop, 1, activeMob.x, activeMob.y);
+              spawnPopup(`GEAR DROP: ${gDrop}!`, '#facc15', activeMob.x, activeMob.y - 46);
+              addChat('World', `${activeMob.name} dropped gear: ${gDrop}!`);
+            }
+            awardCombatStyleXp(combatXpGain);
 
-            if (state.slayerTask && state.slayerTask.kills < state.slayerTask.targetCount) {
+            if (state.actionName === 'Bounty Hunt') {
               state.slayerTask.kills += 1;
-              awardSkillXp('Slayer', 12);
+              awardSkillXp('Slayer', 16);
               if (state.slayerTask.kills >= state.slayerTask.targetCount) {
                 state.slayerStreak += 1;
-                const streakBonus = state.slayerStreak * 15;
-                const totalGold = state.slayerTask.bonusGold + streakBonus;
-                state.gold += totalGold;
+                const streakBonusGold = state.slayerStreak * 15;
+                const totalTaskGold = state.slayerTask.bonusGold + streakBonusGold;
+                state.gold += totalTaskGold;
+                addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
                 awardSkillXp('Slayer', state.slayerTask.bonusXp);
-                if (state.slayerTask.bonusItem) {
-                  addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty || 1);
-                }
                 addChat(
                   'World',
-                  `Slayer Contract Complete (Streak ${state.slayerStreak})! +${state.slayerTask.bonusXp} Slayer XP, +${totalGold}g & ${state.slayerTask.bonusQty || 1}x ${state.slayerTask.bonusItem || 'Upgrade Shard'}!`
+                  `Slayer Contract Complete (Streak ${state.slayerStreak})! +${state.slayerTask.bonusXp} Slayer XP, +${totalTaskGold}g & ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
                 );
                 assignNextSlayerTask();
               }
             }
-          } else if (mob.attackCount % 2 === 0) {
-            const incoming = Math.max(1, (mob.atk || 6) - Math.floor(defenseBonus * 0.35));
-            state.hp = Math.max(15, state.hp - incoming);
-            spawnPopup(`-${incoming} HP`, '#f87171', state.player.x, state.player.y - 44);
+
+            activeMob.respawnSec = MOB_RESPAWN_SEC;
+            activeMob.attackCount = 0;
+            spawnPopup(`+${goldGain}g & ${activeMob.lootItem}`, '#38b26f', activeMob.x, activeMob.y - 24);
+          } else {
+            activeMob.attackCount = (activeMob.attackCount || 0) + 1;
+            const enrageMult = activeMob.attackCount % 4 === 0 ? 1.45 : 1;
+            const mobHit = Math.max(
+              1,
+              Math.round((activeMob.atk * enrageMult) - defenseBonus * 0.35)
+            );
+            state.hp = Math.max(10, state.hp - mobHit);
+            if (enrageMult > 1) {
+              spawnPopup(`POWER STRIKE -${mobHit}`, '#fb7185');
+            }
           }
         }
       }
     }
-  } else {
-    state.gatherProgressMs = 0;
-  }
 
-  for (let i = state.projectiles.length - 1; i >= 0; i--) {
-    state.projectiles[i].life -= dtSec * 4.5;
-    if (state.projectiles[i].life <= 0) state.projectiles.splice(i, 1);
-  }
-
-  for (let i = state.popups.length - 1; i >= 0; i--) {
-    state.popups[i].y -= 24 * dtSec;
-    state.popups[i].alpha -= dtSec * 0.95;
-    if (state.popups[i].alpha <= 0) state.popups.splice(i, 1);
-  }
-}
-
-let lastLoopMs = performance.now();
-let hudAccumulatorMs = 0;
-
-function gameLoop(nowMs) {
-  const dtSec = Math.min(0.25, Math.max(0.001, (nowMs - lastLoopMs) / 1000));
-  lastLoopMs = nowMs;
-
-  stepGameTick(dtSec);
-  drawField(nowMs);
-
-  hudAccumulatorMs += dtSec * 1000;
-  if (hudAccumulatorMs >= 160) {
-    hudAccumulatorMs = 0;
     syncHud();
   }
 
+  stepGatherLoop(dtMs);
+
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    state.projectiles[i].life -= dtSec * 3.5;
+    if (state.projectiles[i].life <= 0) {
+      state.projectiles.splice(i, 1);
+    }
+  }
+
+  for (let i = state.popups.length - 1; i >= 0; i--) {
+    state.popups[i].y -= 22 * dtSec;
+    state.popups[i].alpha -= dtSec * 0.85;
+    if (state.popups[i].alpha <= 0) {
+      state.popups.splice(i, 1);
+    }
+  }
+
+  if (saveAccumulator >= 5) {
+    saveAccumulator = 0;
+    saveProgress();
+  }
+}
+
+function gameLoop(nowMs) {
+  const dtMs = nowMs - lastFrameMs;
+  lastFrameMs = nowMs;
+  stepSimulation(dtMs);
+  drawField(nowMs / 1000);
   requestAnimationFrame(gameLoop);
 }
 
 primaryBtn?.addEventListener('click', () => {
   const { area } = getCurrentArea();
   if (area.safe) {
-    addChat('World', 'Safe in Sunveil Town. Open Map to travel to Map 1, Map 2, or Map 3.');
+    addChat('World', 'Safe zone in Sunveil Town. Open Map to travel to one of the 3 Tier Maps.');
     return;
   }
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
   if (state.running) {
     state.running = false;
     state.actionName = null;
@@ -4873,160 +5203,146 @@ primaryBtn?.addEventListener('click', () => {
     state.combatAnchorX = null;
     state.combatAnchorY = null;
     saveProgress();
-    addChat('Near', 'Stopped current action.');
+    addChat('Near', 'Stopped current activity.');
     syncHud();
     return;
   }
 
-  const chosenAct =
-    SKILLING_AREA_IDS.has(area.id) && state.selectedActivity === 'Combat'
+  const chosen =
+    isSkillingOnly && state.selectedActivity === 'Combat'
       ? 'Woodcutting'
       : state.selectedActivity;
+  state.selectedActivity = chosen;
+  state.running = true;
+  state.actionName = chosen;
+  state.lockedTarget = true;
+  state.gatherProgressMs = 0;
 
-  if (chosenAct === 'Combat') {
+  if (chosen === 'Combat') {
     if (isInSpawnSafeZone()) {
-      addChat('Near', `Step outside the ${SPAWN_SAFE_RADIUS}px Spawn Hub safe zone to fight mobs.`);
+      state.running = false;
+      state.actionName = null;
+      addChat('Near', 'Step outside the Spawn Hub safe zone (260px) or tap a mob pocket to fight.');
+      syncHud();
       return;
     }
-    const mob = getActiveMob();
-    if (!mob) {
-      addChat('Near', 'No mobs found here.');
-      return;
-    }
-    if (state.combatLv < (mob.reqCombatLv || 1)) {
-      addChat(
-        'World',
-        `${mob.name} requires Combat Lv ${mob.reqCombatLv} (You: Lv ${state.combatLv}).`
-      );
-      return;
-    }
-    state.running = true;
-    state.actionName = 'Combat';
     state.combatAnchorX = state.player.x;
     state.combatAnchorY = state.player.y;
-    if (!isNextToMob(mob)) {
-      walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+    const mob = getActiveMob();
+    if (mob && !isNextToMob(mob)) {
+      walkNextTo(mob, Math.max(24, getCombatRadius() - 12));
     }
-    saveProgress();
-    addChat('Near', `Started ${state.combatStyle} combat against ${mob.name}.`);
-    syncHud();
-    return;
-  }
-
-  const node = resolveActiveNode(area.id, chosenAct);
-  if (!node) {
-    addChat('Near', `No ${chosenAct} nodes in ${area.name}.`);
-    return;
-  }
-  const req = checkNodeRequirements(node, chosenAct);
-  if (!req.ok) {
-    addChat('World', `${node.label}: ${req.reason}`);
-    return;
-  }
-  if (chosenAct !== 'Fishing') {
-    const nState = getNodeState(node);
-    if (!nState.chargesLeft || nState.chargesLeft <= 0) {
-      nState.chargesLeft = rollDepletionCharges();
+    addChat('Near', `Started ${chosen} (${state.combatStyle}) — holding spot within ${COMBAT_LEASH_RADIUS}px leash.`);
+  } else {
+    state.combatAnchorX = null;
+    state.combatAnchorY = null;
+    const node = resolveActiveNode(area.id, chosen);
+    if (node && !isNextToNode(node)) {
+      walkNextTo(node, STAND_NEXT_STOP_DIST);
     }
+    addChat('Near', `Started ${chosen} on ${node ? node.label : 'local resource'}.`);
   }
-  state.running = true;
-  state.actionName = chosenAct;
-  state.gatherProgressMs = 0;
-  state.combatAnchorX = null;
-  state.combatAnchorY = null;
-  if (!isNextToNode(node)) {
-    walkNextTo(node, STAND_NEXT_STOP_DIST);
-  }
+  updateActivityButtons();
   saveProgress();
-  addChat('Near', `Started ${chosenAct} at ${node.label}.`);
   syncHud();
 });
 
 bountyBtn?.addEventListener('click', () => {
   const { area } = getCurrentArea();
-  if (area.safe) {
-    addChat('World', 'Open Map to travel to the Slayer contract map first.');
+  if (area.safe || SKILLING_AREA_IDS.has(area.id)) {
+    travelToArea(state.slayerTask.areaId || 'map_1_verdant');
     return;
   }
   if (isInSpawnSafeZone()) {
-    addChat('Near', `Step outside the ${SPAWN_SAFE_RADIUS}px Spawn Hub safe zone to hunt Slayer targets.`);
+    addChat('Near', 'Step outside the Spawn Hub safe zone (260px) to hunt Slayer targets.');
     return;
   }
   state.selectedActivity = 'Combat';
   state.running = true;
   state.actionName = 'Bounty Hunt';
+  state.lockedTarget = true;
+  state.gatherProgressMs = 0;
   state.combatAnchorX = state.player.x;
   state.combatAnchorY = state.player.y;
   updateActivityButtons();
   const mob = getActiveMob();
   if (mob && !isNextToMob(mob)) {
-    walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+    walkNextTo(mob, Math.max(24, getCombatRadius() - 12));
   }
   saveProgress();
   addChat(
     'Near',
-    `Slayer Hunt active: ${state.slayerTask.label} (${state.slayerTask.kills}/${state.slayerTask.targetCount}).`
+    `Hunting Slayer Contract: ${state.slayerTask.label} (${state.slayerTask.kills}/${state.slayerTask.targetCount}).`
   );
   syncHud();
 });
 
 mapBtn?.addEventListener('click', () => {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
-  modalTitle.textContent = 'Sunveil Continent — 3 Maps (T1–T8)';
-  const { area: curArea } = getCurrentArea();
+  const { area } = getCurrentArea();
+  modalTitle.textContent = 'Sunveil Continent — 3 Maps (Tiers 1–8)';
+  const allSubAreas = ZONES.flatMap((z) => z.subAreas);
 
-  modalBody.innerHTML = ZONES.map(
-    (z) => `
-      <div style="margin-bottom:12px;">
-        <div style="font-weight:700;color:#e5b84b;margin-bottom:6px;">${z.name}</div>
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          ${z.subAreas
-            .map((a) => {
-              const isHere = a.id === curArea.id;
-              return `
-                <button data-travel="${a.id}" type="button" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 11px;border-radius:8px;border:1px solid ${isHere ? '#38b26f' : '#2c3b4e'};background:${isHere ? '#1a2e26' : '#16202c'};color:#f8fafc;font-weight:700;text-align:left;">
-                  <span>${a.name}</span>
-                  <span style="font-size:11px;color:${isHere ? '#38b26f' : '#94a3b8'};">${isHere ? 'Current' : a.tierRange || 'Travel'}</span>
-                </button>
-              `;
-            })
-            .join('')}
+  modalBody.innerHTML = allSubAreas
+    .map((a) => {
+      const isHere = a.id === area.id;
+      const desc =
+        a.id === 'sunveil_town'
+          ? 'Safe Hub • Bank, Slayer Master, Forge & Hearth'
+          : a.id === 'map_1_verdant'
+            ? 'Tiers 1–3 • 24 Mob Pockets (x10), 9 Skill Camps, 12 Bridges, Spawn & Bank Hub'
+            : a.id === 'map_2_highlands'
+              ? 'Tiers 4–6 • Mithril, Adamant & Runic Pockets & Mobs'
+              : 'Tiers 7–8 • Dragonic & Aetherite Pockets & Mobs';
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:#16202c;border:1px solid ${isHere ? '#38b26f' : '#2c3b4e'};margin-bottom:8px;">
+          <div>
+            <div style="font-weight:700;color:#f8fafc;">${a.name} <span style="color:#94a3b8;font-size:11px;">(${a.tierRange})</span></div>
+            <div style="font-size:11px;color:#94a3b8;">${desc}</div>
+          </div>
+          <button data-travel="${a.id}" type="button" style="padding:7px 11px;border:none;border-radius:7px;background:${isHere ? '#263244' : '#38b26f'};color:${isHere ? '#94a3b8' : '#071926'};font-weight:700;">
+            ${isHere ? 'Here' : 'Travel'}
+          </button>
         </div>
-      </div>
-    `
-  ).join('');
+      `;
+    })
+    .join('');
 
   modalBackdrop.classList.remove('hidden');
-
   modalBody.querySelectorAll('[data-travel]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetId = btn.dataset.travel;
       modalBackdrop.classList.add('hidden');
-      travelToArea(targetId);
+      if (targetId !== state.areaId) {
+        travelToArea(targetId);
+      }
     });
   });
 });
 
-navTabs.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const tab = btn.dataset.tab;
-    if (!tab || !drawer) return;
-
-    if (state.activeTab === tab && !drawer.classList.contains('hidden')) {
+navTabs.forEach((tabBtn) => {
+  tabBtn.addEventListener('click', () => {
+    const tabName = tabBtn.dataset.tab;
+    const isAlreadyOpen =
+      state.activeTab === tabName && drawer && !drawer.classList.contains('hidden');
+    if (isAlreadyOpen) {
       drawer.classList.add('hidden');
-      btn.classList.remove('active');
+      tabBtn.classList.remove('active');
       state.activeTab = null;
+      skillsContainerEl = null;
       return;
     }
-
-    navTabs.forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.activeTab = tab;
+    state.activeTab = tabName;
+    skillsContainerEl = null;
+    navTabs.forEach((b) => b.classList.toggle('active', b === tabBtn));
     if (drawerTitle) {
-      drawerTitle.textContent = tab.charAt(0).toUpperCase() + tab.slice(1);
+      drawerTitle.textContent =
+        tabName === 'home'
+          ? 'Home, Gear & Crafting'
+          : tabName.charAt(0).toUpperCase() + tabName.slice(1);
     }
-    drawer.classList.remove('hidden');
     renderDrawerContent();
+    drawer?.classList.remove('hidden');
   });
 });
 
@@ -5034,6 +5350,7 @@ closeDrawerBtn?.addEventListener('click', () => {
   drawer?.classList.add('hidden');
   navTabs.forEach((b) => b.classList.remove('active'));
   state.activeTab = null;
+  skillsContainerEl = null;
 });
 
 closeModalBtn?.addEventListener('click', () => {
@@ -5046,20 +5363,21 @@ modalBackdrop?.addEventListener('click', (e) => {
   }
 });
 
-function submitChat() {
+function submitChatMessage() {
   if (!chatInput) return;
   const msg = chatInput.value.trim();
   if (!msg) return;
   const ch = chatChannel?.value || 'Near';
-  addChat(ch, msg);
+  addChat(ch, `You: ${msg}`);
   chatInput.value = '';
 }
 
-chatSendBtn?.addEventListener('click', submitChat);
+chatSendBtn?.addEventListener('click', submitChatMessage);
 chatInput?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') submitChat();
+  if (e.key === 'Enter') submitChatMessage();
 });
 
+addChat('World', 'v49 Booted: map_1_verdant_frontier (5400x5400) • 24 Mob Pockets • 9 Skill Camps • 12 Bridges.');
 syncHud();
 openStartCharacterSetupIfNeeded();
 requestAnimationFrame(gameLoop);

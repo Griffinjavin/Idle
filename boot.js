@@ -216,8 +216,9 @@ const MAX_ZOOM = 1.65;
 const ZOOM_STEP = 0.15;
 const MAX_OFFLINE_SEC = 4 * 60 * 60;
 
-const DEFAULT_GATHER_SWING_MS = 3800;
-const NEXT_TO_GATHER_DIST = 86;
+const DEFAULT_GATHER_SWING_MS = 6500;
+const GATHER_RADIUS = 86;
+const NEXT_TO_GATHER_DIST = GATHER_RADIUS;
 const NEXT_TO_MELEE_DIST = 86;
 const NEXT_TO_RANGED_MAGIC_DIST = 250;
 const COMBAT_LEASH_RADIUS = 560;
@@ -1292,36 +1293,36 @@ function buildThreeMapSkillingNodes() {
   const nodesPerSubPocket = 8;
 
   const woodSpecs = [
-    { tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Pine Tree (T1)', item: 'Pine Logs', xp: 24, swingMs: 3600, catchChance: 0.78, color: '#15803d' },
-    { tier: 2, reqSkillLv: 15, reqToolTier: 1, label: 'Oak Tree (T2)', item: 'Oak Logs', xp: 36, swingMs: 3900, catchChance: 0.74, color: '#2e7d4b' },
-    { tier: 3, reqSkillLv: 30, reqToolTier: 1, label: 'Willow Tree (T3)', item: 'Willow Logs', xp: 54, swingMs: 4200, catchChance: 0.7, color: '#65a30d' },
-    { tier: 4, reqSkillLv: 45, reqToolTier: 1, label: 'Mithril Tree (T4)', item: 'Mithril Logs', xp: 76, swingMs: 4500, catchChance: 0.66, color: '#2563eb' },
-    { tier: 5, reqSkillLv: 65, reqToolTier: 1, label: 'Yew Tree (T5)', item: 'Yew Logs', xp: 102, swingMs: 4800, catchChance: 0.62, color: '#ca8a04' },
-    { tier: 6, reqSkillLv: 80, reqToolTier: 1, label: 'Runic Tree (T6)', item: 'Runic Logs', xp: 135, swingMs: 5100, catchChance: 0.58, color: '#6366f1' },
-    { tier: 7, reqSkillLv: 95, reqToolTier: 1, label: 'Dragonic Tree (T7)', item: 'Dragonic Logs', xp: 175, swingMs: 5400, catchChance: 0.55, color: '#ef4444' },
-    { tier: 8, reqSkillLv: 105, reqToolTier: 1, label: 'Ancient Tree (T8)', item: 'Ancient Logs', xp: 225, swingMs: 5700, catchChance: 0.52, color: '#d946ef' }
+    { tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Pine Tree (T1)', item: 'Pine Logs', xp: 24, swingMs: 6500, catchChance: 0.78, color: '#15803d' },
+    { tier: 2, reqSkillLv: 15, reqToolTier: 1, label: 'Oak Tree (T2)', item: 'Oak Logs', xp: 36, swingMs: 6500, catchChance: 0.74, color: '#2e7d4b' },
+    { tier: 3, reqSkillLv: 30, reqToolTier: 1, label: 'Willow Tree (T3)', item: 'Willow Logs', xp: 54, swingMs: 6500, catchChance: 0.7, color: '#65a30d' },
+    { tier: 4, reqSkillLv: 45, reqToolTier: 1, label: 'Mithril Tree (T4)', item: 'Mithril Logs', xp: 76, swingMs: 6500, catchChance: 0.66, color: '#2563eb' },
+    { tier: 5, reqSkillLv: 65, reqToolTier: 1, label: 'Yew Tree (T5)', item: 'Yew Logs', xp: 102, swingMs: 6500, catchChance: 0.62, color: '#ca8a04' },
+    { tier: 6, reqSkillLv: 80, reqToolTier: 1, label: 'Runic Tree (T6)', item: 'Runic Logs', xp: 135, swingMs: 6500, catchChance: 0.58, color: '#6366f1' },
+    { tier: 7, reqSkillLv: 95, reqToolTier: 1, label: 'Dragonic Tree (T7)', item: 'Dragonic Logs', xp: 175, swingMs: 6500, catchChance: 0.55, color: '#ef4444' },
+    { tier: 8, reqSkillLv: 105, reqToolTier: 1, label: 'Ancient Tree (T8)', item: 'Ancient Logs', xp: 225, swingMs: 6500, catchChance: 0.52, color: '#d946ef' }
   ];
 
   const rockSpecs = [
-    { tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Rune Essence Vein (T1)', item: 'Rune Essence', xp: 26, swingMs: 3600, catchChance: 0.78, color: '#38bdf8' },
-    { tier: 2, reqSkillLv: 15, reqToolTier: 1, label: 'Iron Outcrop (T2)', item: 'Iron Ore', xp: 40, swingMs: 3900, catchChance: 0.74, color: '#94a3b8' },
-    { tier: 3, reqSkillLv: 30, reqToolTier: 1, label: 'Steel Vein (T3)', item: 'Steel Ore', xp: 58, swingMs: 4200, catchChance: 0.7, color: '#64748b' },
-    { tier: 4, reqSkillLv: 45, reqToolTier: 1, label: 'Mithril Vein (T4)', item: 'Mithril Ore', xp: 80, swingMs: 4500, catchChance: 0.66, color: '#3b82f6' },
-    { tier: 5, reqSkillLv: 65, reqToolTier: 1, label: 'Adamant Vein (T5)', item: 'Adamant Ore', xp: 108, swingMs: 4800, catchChance: 0.62, color: '#10b981' },
-    { tier: 6, reqSkillLv: 80, reqToolTier: 1, label: 'Runic Vein (T6)', item: 'Runic Ore', xp: 142, swingMs: 5100, catchChance: 0.58, color: '#6366f1' },
-    { tier: 7, reqSkillLv: 95, reqToolTier: 1, label: 'Dragonic Vein (T7)', item: 'Dragonic Ore', xp: 185, swingMs: 5400, catchChance: 0.55, color: '#ef4444' },
-    { tier: 8, reqSkillLv: 105, reqToolTier: 1, label: 'Aetherite Vein (T8)', item: 'Aetherite Ore', xp: 240, swingMs: 5700, catchChance: 0.52, color: '#d946ef' }
+    { tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Rune Essence Vein (T1)', item: 'Rune Essence', xp: 26, swingMs: 6500, catchChance: 0.78, color: '#38bdf8' },
+    { tier: 2, reqSkillLv: 15, reqToolTier: 1, label: 'Iron Outcrop (T2)', item: 'Iron Ore', xp: 40, swingMs: 6500, catchChance: 0.74, color: '#94a3b8' },
+    { tier: 3, reqSkillLv: 30, reqToolTier: 1, label: 'Steel Vein (T3)', item: 'Steel Ore', xp: 58, swingMs: 6500, catchChance: 0.7, color: '#64748b' },
+    { tier: 4, reqSkillLv: 45, reqToolTier: 1, label: 'Mithril Vein (T4)', item: 'Mithril Ore', xp: 80, swingMs: 6500, catchChance: 0.66, color: '#3b82f6' },
+    { tier: 5, reqSkillLv: 65, reqToolTier: 1, label: 'Adamant Vein (T5)', item: 'Adamant Ore', xp: 108, swingMs: 6500, catchChance: 0.62, color: '#10b981' },
+    { tier: 6, reqSkillLv: 80, reqToolTier: 1, label: 'Runic Vein (T6)', item: 'Runic Ore', xp: 142, swingMs: 6500, catchChance: 0.58, color: '#6366f1' },
+    { tier: 7, reqSkillLv: 95, reqToolTier: 1, label: 'Dragonic Vein (T7)', item: 'Dragonic Ore', xp: 185, swingMs: 6500, catchChance: 0.55, color: '#ef4444' },
+    { tier: 8, reqSkillLv: 105, reqToolTier: 1, label: 'Aetherite Vein (T8)', item: 'Aetherite Ore', xp: 240, swingMs: 6500, catchChance: 0.52, color: '#d946ef' }
   ];
 
   const fishSpecs = [
-    { tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Trout Riffle (T1)', item: 'Creek Trout', xp: 25, swingMs: 3700, catchChance: 0.78, color: '#22d3ee' },
-    { tier: 2, reqSkillLv: 15, reqToolTier: 1, label: 'Bass Pool (T2)', item: 'Lake Bass', xp: 40, swingMs: 4000, catchChance: 0.74, color: '#38bdf8' },
-    { tier: 3, reqSkillLv: 30, reqToolTier: 1, label: 'Pike Shoal (T3)', item: 'Steel Pike', xp: 58, swingMs: 4300, catchChance: 0.7, color: '#94a3b8' },
-    { tier: 4, reqSkillLv: 45, reqToolTier: 1, label: 'Mithril Current (T4)', item: 'Mithril Ray', xp: 80, swingMs: 4600, catchChance: 0.66, color: '#3b82f6' },
-    { tier: 5, reqSkillLv: 65, reqToolTier: 1, label: 'Adamant Eddy (T5)', item: 'Adamant Snapper', xp: 108, swingMs: 4900, catchChance: 0.62, color: '#10b981' },
-    { tier: 6, reqSkillLv: 80, reqToolTier: 1, label: 'Abyssal Trench (T6)', item: 'Abyssal Eel', xp: 142, swingMs: 5200, catchChance: 0.58, color: '#818cf8' },
-    { tier: 7, reqSkillLv: 95, reqToolTier: 1, label: 'Dragonfin Deep (T7)', item: 'Dragonfin Tuna', xp: 185, swingMs: 5500, catchChance: 0.55, color: '#ef4444' },
-    { tier: 8, reqSkillLv: 105, reqToolTier: 1, label: 'Aetherite Rift (T8)', item: 'Aetherite Leviathan', xp: 240, swingMs: 5800, catchChance: 0.52, color: '#d946ef' }
+    { tier: 1, reqSkillLv: 1, reqToolTier: 1, label: 'Trout Riffle (T1)', item: 'Creek Trout', xp: 25, swingMs: 6500, catchChance: 0.78, color: '#22d3ee' },
+    { tier: 2, reqSkillLv: 15, reqToolTier: 1, label: 'Bass Pool (T2)', item: 'Lake Bass', xp: 40, swingMs: 6500, catchChance: 0.74, color: '#38bdf8' },
+    { tier: 3, reqSkillLv: 30, reqToolTier: 1, label: 'Pike Shoal (T3)', item: 'Steel Pike', xp: 58, swingMs: 6500, catchChance: 0.7, color: '#94a3b8' },
+    { tier: 4, reqSkillLv: 45, reqToolTier: 1, label: 'Mithril Current (T4)', item: 'Mithril Ray', xp: 80, swingMs: 6500, catchChance: 0.66, color: '#3b82f6' },
+    { tier: 5, reqSkillLv: 65, reqToolTier: 1, label: 'Adamant Eddy (T5)', item: 'Adamant Snapper', xp: 108, swingMs: 6500, catchChance: 0.62, color: '#10b981' },
+    { tier: 6, reqSkillLv: 80, reqToolTier: 1, label: 'Abyssal Trench (T6)', item: 'Abyssal Eel', xp: 142, swingMs: 6500, catchChance: 0.58, color: '#818cf8' },
+    { tier: 7, reqSkillLv: 95, reqToolTier: 1, label: 'Dragonfin Deep (T7)', item: 'Dragonfin Tuna', xp: 185, swingMs: 6500, catchChance: 0.55, color: '#ef4444' },
+    { tier: 8, reqSkillLv: 105, reqToolTier: 1, label: 'Aetherite Rift (T8)', item: 'Aetherite Leviathan', xp: 240, swingMs: 6500, catchChance: 0.52, color: '#d946ef' }
   ];
 
   const mapPrefixes = {
@@ -1722,6 +1723,16 @@ function distToPlayer(entity) {
   return Math.hypot(entity.x - state.player.x, entity.y - state.player.y);
 }
 
+function getInRadiusNodePool(action, radius = GATHER_RADIUS) {
+  const { area } = getCurrentArea();
+  const kind = action === 'Woodcutting' ? 'tree' : action === 'Fishing' ? 'fish' : 'rock';
+  const cap = kind === 'rock' ? 2 : kind === 'tree' ? 2 : 4;
+  return NODE_DEFS
+    .filter((n) => n.areaId === area.id && n.kind === kind && distToPlayer(n) <= radius)
+    .sort((a, b) => distToPlayer(a) - distToPlayer(b))
+    .slice(0, cap);
+}
+
 function isNextToNode(node) {
   if (!node) return false;
   return distToPlayer(node) <= NEXT_TO_GATHER_DIST;
@@ -1980,35 +1991,35 @@ function awardSkillXp(skillName, baseAmount) {
   }
 }
 
-function awardCombatStyleXp(baseXp) {
+function awardCombatStyleXp(baseXpGain) {
   if (state.combatStyle === 'Range') {
     if (state.combatXpFocus === 'Defense') {
-      awardSkillXp('Range', Math.round(baseXp * 0.6));
-      awardSkillXp('Defense', Math.round(baseXp * 0.4));
+      awardSkillXp('Range', Math.round(baseXpGain * 0.6));
+      awardSkillXp('Defense', Math.round(baseXpGain * 0.4));
     } else if (state.combatXpFocus === 'Shared') {
-      awardSkillXp('Range', Math.round(baseXp * 0.75));
-      awardSkillXp('Defense', Math.round(baseXp * 0.25));
+      awardSkillXp('Range', Math.round(baseXpGain * 0.75));
+      awardSkillXp('Defense', Math.round(baseXpGain * 0.25));
     } else {
-      awardSkillXp('Range', baseXp);
+      awardSkillXp('Range', baseXpGain);
     }
   } else if (state.combatStyle === 'Magic') {
     if (state.combatXpFocus === 'Defense') {
-      awardSkillXp('Magic', Math.round(baseXp * 0.6));
-      awardSkillXp('Defense', Math.round(baseXp * 0.4));
+      awardSkillXp('Magic', Math.round(baseXpGain * 0.6));
+      awardSkillXp('Defense', Math.round(baseXpGain * 0.4));
     } else if (state.combatXpFocus === 'Shared') {
-      awardSkillXp('Magic', Math.round(baseXp * 0.75));
-      awardSkillXp('Defense', Math.round(baseXp * 0.25));
+      awardSkillXp('Magic', Math.round(baseXpGain * 0.75));
+      awardSkillXp('Defense', Math.round(baseXpGain * 0.25));
     } else {
-      awardSkillXp('Magic', baseXp);
+      awardSkillXp('Magic', baseXpGain);
     }
   } else {
     if (state.combatXpFocus === 'Attack') {
-      awardSkillXp('Attack', baseXp);
+      awardSkillXp('Attack', baseXpGain);
     } else if (state.combatXpFocus === 'Defense') {
-      awardSkillXp('Defense', baseXp);
+      awardSkillXp('Defense', baseXpGain);
     } else {
-      awardSkillXp('Attack', Math.ceil(baseXp * 0.5));
-      awardSkillXp('Defense', Math.ceil(baseXp * 0.5));
+      awardSkillXp('Attack', Math.ceil(baseXpGain * 0.5));
+      awardSkillXp('Defense', Math.ceil(baseXpGain * 0.5));
     }
   }
   syncCombatLevel();
@@ -2167,7 +2178,7 @@ function loadProgress() {
     if (saved.gear) state.gear = { ...state.gear, ...saved.gear };
     if (saved.presets) state.presets = { ...state.presets, ...saved.presets };
     if (saved.bag) state.bag = { ...saved.bag };
-    if (saved.bank) state.bank = { ...state.bank };
+    if (saved.bank) state.bank = { ...saved.bank };
     if (typeof saved.targetNodeId === 'string') state.targetNodeId = saved.targetNodeId;
     if (typeof saved.targetMobId === 'string') state.targetMobId = saved.targetMobId;
     if (typeof saved.lockedTarget === 'boolean') state.lockedTarget = saved.lockedTarget;
@@ -2621,6 +2632,14 @@ function runProductionRecipe(recipeId, count = 1) {
 }
 
 function resolveActiveNode(areaId, action) {
+  const nearbyPool = getInRadiusNodePool(action);
+  if (nearbyPool.length > 0) {
+    const chosen = nearbyPool[0];
+    state.targetNodeId = chosen.id;
+    state.lockedTarget = true;
+    return chosen;
+  }
+
   const pool = getNodesForAreaAction(areaId, action);
   if (pool.length === 0) return null;
 
@@ -2740,7 +2759,7 @@ function stepGatherLoop(dtMs) {
   const swingMs = getNodeSwingMs(node, state.actionName);
   state.gatherProgressMs += dtMs;
   if (state.gatherProgressMs >= swingMs) {
-    state.gatherProgressMs -= swingMs;
+    state.gatherProgressMs = 0;
     completeGatherCycle(area, state.actionName, node);
   }
 }
@@ -2867,7 +2886,7 @@ function buildSkillsView() {
 }
 
 function updateSkillsViewInPlace() {
-  if (!drawerBody) return;
+  if (!drawerBody || state.activeTab !== 'skills' || drawer?.classList.contains('hidden')) return;
   const savedScroll = drawerBody.scrollTop;
 
   if (!skillsContainerEl || !drawerBody.contains(skillsContainerEl)) {
@@ -4560,229 +4579,177 @@ function stepSimulation(dtSec) {
       state.player.x += (dx / dist) * step;
       state.player.y += (dy / dist) * step;
     }
-    state.player.x = Math.max(WORLD_MIN, Math.min(WORLD_MAX, state.player.x));
-    state.player.y = Math.max(WORLD_MIN, Math.min(WORLD_MAX, state.player.y));
-  }
-
-  stepGatherLoop(safeDt * 1000);
-
-  for (let i = state.projectiles.length - 1; i >= 0; i--) {
-    state.projectiles[i].life -= safeDt * 4.5;
-    if (state.projectiles[i].life <= 0) state.projectiles.splice(i, 1);
   }
 
   for (let i = state.popups.length - 1; i >= 0; i--) {
     state.popups[i].y -= 24 * safeDt;
-    state.popups[i].alpha -= safeDt * 0.9;
+    state.popups[i].alpha -= 0.85 * safeDt;
     if (state.popups[i].alpha <= 0) state.popups.splice(i, 1);
   }
 
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    state.projectiles[i].life -= 4.5 * safeDt;
+    if (state.projectiles[i].life <= 0) state.projectiles.splice(i, 1);
+  }
+
+  stepGatherLoop(safeDt * 1000);
+
   secondAccumulator += safeDt;
-  if (secondAccumulator < 1) return;
-  const wholeSecs = Math.floor(secondAccumulator);
-  secondAccumulator -= wholeSecs;
+  while (secondAccumulator >= 1) {
+    secondAccumulator -= 1;
 
-  if (state.specialCdSec > 0) {
-    state.specialCdSec = Math.max(0, state.specialCdSec - wholeSecs);
-    updateAbilityButtons();
-  }
-  if (state.buffs.accuracySec > 0) {
-    state.buffs.accuracySec = Math.max(0, state.buffs.accuracySec - wholeSecs);
-  }
-  if (state.buffs.hasteSec > 0) {
-    state.buffs.hasteSec = Math.max(0, state.buffs.hasteSec - wholeSecs);
-  }
-
-  if (state.runicChest && state.runicChest.areaId === area.id && !state.runicChest.available) {
-    state.runicChest.cooldownSec = Math.max(0, state.runicChest.cooldownSec - wholeSecs);
-    if (state.runicChest.cooldownSec <= 0) {
-      state.runicChest.available = true;
-      state.runicChest.cooldownSec = 45;
+    if (state.specialCdSec > 0) {
+      state.specialCdSec = Math.max(0, state.specialCdSec - 1);
+      updateAbilityButtons();
     }
-  }
+    if (state.buffs.accuracySec > 0) state.buffs.accuracySec -= 1;
+    if (state.buffs.hasteSec > 0) state.buffs.hasteSec -= 1;
 
-  for (let i = state.groundDrops.length - 1; i >= 0; i--) {
-    state.groundDrops[i].ttlSec -= wholeSecs;
-    if (state.groundDrops[i].ttlSec <= 0) {
-      state.groundDrops.splice(i, 1);
-    }
-  }
-
-  for (const [, nState] of nodeRuntime.entries()) {
-    if (nState.respawnSec > 0) {
-      nState.respawnSec = Math.max(0, nState.respawnSec - wholeSecs);
-      if (nState.respawnSec === 0) {
-        nState.chargesLeft = rollDepletionCharges();
+    if (state.runicChest && !state.runicChest.available) {
+      state.runicChest.cooldownSec = Math.max(0, state.runicChest.cooldownSec - 1);
+      if (state.runicChest.cooldownSec <= 0) {
+        state.runicChest.available = true;
       }
     }
-  }
 
-  if (!isSkillingOnly) {
+    for (let i = state.groundDrops.length - 1; i >= 0; i--) {
+      state.groundDrops[i].ttlSec -= 1;
+      if (state.groundDrops[i].ttlSec <= 0) {
+        state.groundDrops.splice(i, 1);
+      }
+    }
+
+    for (const [, nState] of nodeRuntime.entries()) {
+      if (nState.respawnSec > 0) {
+        nState.respawnSec = Math.max(0, nState.respawnSec - 1);
+        if (nState.respawnSec === 0) {
+          nState.chargesLeft = rollDepletionCharges();
+        }
+      }
+    }
+
     for (const m of state.areaMobs) {
       if (m.respawnSec > 0) {
-        m.respawnSec = Math.max(0, m.respawnSec - wholeSecs);
+        m.respawnSec = Math.max(0, m.respawnSec - 1);
         if (m.respawnSec === 0) {
           m.hp = m.maxHp;
           m.attackCount = 0;
         }
       }
     }
-  }
 
-  const isCombat = isCombatModeActive();
-  const activeMob = getActiveMob();
-  if (state.running && isCombat && !area.safe && !isSkillingOnly && activeMob) {
-    if (state.combatLv < (activeMob.reqCombatLv || 1)) {
-      state.running = false;
-      state.actionName = null;
-      addChat(
-        'World',
-        `Requires Combat Lv ${activeMob.reqCombatLv} for ${activeMob.name} (You: Lv ${state.combatLv}).`
-      );
-      syncHud();
-      return;
-    }
+    const isCombat = isCombatModeActive();
+    if (state.running && isCombat && !area.safe && !isSkillingOnly) {
+      const mob = getActiveMob();
+      if (mob && mob.respawnSec <= 0) {
+        tryAutoConsumeConsumables('combat');
 
-    tryAutoConsumeConsumables('combat');
+        if (!isNextToMob(mob)) {
+          if (!state.player.moving) {
+            walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+          }
+        } else {
+          const { hitBonus, defenseBonus } = getGearStats();
+          const offenseLv = getActiveOffenseSkillLv();
+          const styleMult =
+            state.combatStyle === 'Range' ? 1.05 : state.combatStyle === 'Magic' ? 1.12 : 1.0;
+          const baseHit = Math.round((7 + hitBonus * 0.72 + offenseLv * 0.55) * styleMult);
+          const dmg = Math.max(4, baseHit + Math.floor(Math.random() * 6) - 2);
+          mob.hp = Math.max(0, mob.hp - dmg);
 
-    if (activeMob.respawnSec > 0) {
-      syncHud();
-      return;
-    }
+          const projColor =
+            state.combatStyle === 'Range'
+              ? '#4ade80'
+              : state.combatStyle === 'Magic'
+                ? '#c084fc'
+                : '#facc15';
+          spawnProjectile(state.player.x, state.player.y - 10, mob.x, mob.y, projColor);
+          spawnPopup(`-${dmg}`, projColor, mob.x, mob.y - 34);
 
-    if (!isNextToMob(activeMob)) {
-      if (!state.player.moving) {
-        walkNextTo(activeMob, Math.max(28, getCombatRadius() - 20));
-      }
-      syncHud();
-      return;
-    }
+          if (mob.hp <= 0) {
+            const goldGain = (mob.goldBase || 10) + Math.floor(Math.random() * 8);
+            state.gold += goldGain;
+            const lootQty = mob.isRare ? 2 : 1;
+            addGroundLoot(area.id, mob.lootItem, lootQty, mob.x, mob.y);
+            if (mob.rareDrop && Math.random() < 0.25) {
+              addGroundLoot(area.id, mob.rareDrop, 1, mob.x, mob.y);
+              spawnPopup(`RARE DROP: ${mob.rareDrop}!`, '#f472b6', mob.x, mob.y - 44);
+            } else if (Array.isArray(mob.gearDrops) && mob.gearDrops.length > 0 && Math.random() < 0.14) {
+              const gDrop = mob.gearDrops[Math.floor(Math.random() * mob.gearDrops.length)];
+              addGroundLoot(area.id, gDrop, 1, mob.x, mob.y);
+              spawnPopup(`GEAR DROP: ${gDrop}!`, '#facc15', mob.x, mob.y - 42);
+            }
+            const xpGain = 22 + mob.tier * 12 + (mob.isRare ? 18 : 0);
+            awardCombatStyleXp(xpGain);
 
-    const { hitBonus, defenseBonus } = getGearStats();
-    const offenseLv = getActiveOffenseSkillLv();
-    const styleMult =
-      state.combatStyle === 'Range'
-        ? 1.06
-        : state.combatStyle === 'Magic'
-          ? 1.1
-          : 1.0;
+            state.slayerStreak += 1;
+            if (state.slayerTask && state.slayerTask.kills < state.slayerTask.targetCount) {
+              state.slayerTask.kills += 1;
+              if (state.slayerTask.kills >= state.slayerTask.targetCount) {
+                const streakBonusGold = Math.min(250, state.slayerStreak * 5);
+                const totalTaskGold = state.slayerTask.bonusGold + streakBonusGold;
+                state.gold += totalTaskGold;
+                awardSkillXp('Slayer', state.slayerTask.bonusXp);
+                if (state.slayerTask.bonusItem) {
+                  addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty || 1);
+                }
+                addChat(
+                  'World',
+                  `Slayer Contract Complete (${state.slayerTask.label})! +${state.slayerTask.bonusXp} Slayer XP & +${totalTaskGold}g (Streak ${state.slayerStreak}).`
+                );
+                assignNextSlayerTask();
+              }
+            }
 
-    const dmg = Math.max(
-      14,
-      Math.round((14 + hitBonus * 1.2 + offenseLv * 0.9) * styleMult)
-    );
-    activeMob.hp = Math.max(0, activeMob.hp - dmg);
+            if (state.actionName === 'Bounty Hunt') {
+              awardSkillXp('Slayer', 12 + mob.tier * 4);
+            }
 
-    const projColor =
-      state.combatStyle === 'Magic'
-        ? '#c084fc'
-        : state.combatStyle === 'Range'
-          ? '#4ade80'
-          : '#f87171';
-    spawnProjectile(state.player.x, state.player.y - 8, activeMob.x, activeMob.y, projColor);
-    spawnPopup(`-${dmg}`, projColor, activeMob.x, activeMob.y - 34);
-
-    if (activeMob.hp <= 0) {
-      const goldDrop =
-        (activeMob.goldBase || 10) +
-        state.gear.weaponTier * 3 +
-        (activeMob.isRare ? 25 : 0);
-      state.gold += goldDrop;
-      addGroundLoot(area.id, activeMob.lootItem, 1, activeMob.x, activeMob.y);
-      spawnPopup(`+${goldDrop}g +1 ${activeMob.lootItem}`, '#facc15', activeMob.x, activeMob.y - 24);
-
-      if (activeMob.rareDrop && Math.random() < 0.25) {
-        addGroundLoot(area.id, activeMob.rareDrop, 1, activeMob.x, activeMob.y);
-        addChat('World', `RARE DROP: ${activeMob.name} dropped ${activeMob.rareDrop}!`);
-      } else if (Array.isArray(activeMob.gearDrops) && activeMob.gearDrops.length > 0 && Math.random() < 0.16) {
-        const pickedGear =
-          activeMob.gearDrops[Math.floor(Math.random() * activeMob.gearDrops.length)];
-        addGroundLoot(area.id, pickedGear, 1, activeMob.x, activeMob.y);
-        addChat('Near', `${activeMob.name} dropped ${pickedGear}!`);
-      }
-
-      const combatXpGain = Math.round(24 + activeMob.tier * 14 + (activeMob.isRare ? 25 : 0));
-      awardCombatStyleXp(combatXpGain);
-
-      if (
-        state.actionName === 'Bounty Hunt' ||
-        state.slayerTask.areaId === area.id
-      ) {
-        state.slayerTask.kills += 1;
-        awardSkillXp('Slayer', 12 + activeMob.tier * 4);
-        if (state.slayerTask.kills >= state.slayerTask.targetCount) {
-          state.slayerStreak += 1;
-          const streakBonusGold = state.slayerStreak * 15;
-          const totalTaskGold = state.slayerTask.bonusGold + streakBonusGold;
-          state.gold += totalTaskGold;
-          addItemToBag(state.slayerTask.bonusItem, state.slayerTask.bonusQty);
-          awardSkillXp('Slayer', state.slayerTask.bonusXp);
-          addChat(
-            'World',
-            `Slayer Contract Complete (Streak ${state.slayerStreak})! +${state.slayerTask.bonusXp} Slayer XP, +${totalTaskGold}g & ${state.slayerTask.bonusQty}x ${state.slayerTask.bonusItem}!`
-          );
-          assignNextSlayerTask();
+            spawnPopup(
+              `+${goldGain}g • +${lootQty} ${mob.lootItem}`,
+              '#38b26f',
+              mob.x,
+              mob.y - 24
+            );
+            mob.respawnSec = MOB_RESPAWN_SEC;
+          } else {
+            mob.attackCount = (mob.attackCount || 0) + 1;
+            if (mob.attackCount % 2 === 0) {
+              const rawMobHit = Math.max(
+                1,
+                Math.round(mob.atk * 0.45) - Math.floor(defenseBonus * 0.25)
+              );
+              const mobHit = Math.max(1, Math.min(18, rawMobHit));
+              state.hp = Math.max(10, state.hp - mobHit);
+              spawnPopup(`-${mobHit} HP`, '#f87171', state.player.x, state.player.y - 42);
+              if (state.hp <= Math.max(12, Math.round(state.maxHp * 0.15))) {
+                state.hp = Math.max(25, Math.round(state.maxHp * 0.5));
+                spawnPopup('Second Wind!', '#38bdf8');
+              }
+            }
+          }
         }
-      }
-
-      activeMob.respawnSec = MOB_RESPAWN_SEC;
-      const anchorX = state.combatAnchorX ?? state.player.x;
-      const anchorY = state.combatAnchorY ?? state.player.y;
-      const nextAlive = state.areaMobs
-        .filter(
-          (m) =>
-            m.id !== activeMob.id &&
-            m.respawnSec <= 0 &&
-            state.combatLv >= (m.reqCombatLv || 1) &&
-            Math.hypot(m.x - anchorX, m.y - anchorY) <= COMBAT_LEASH_RADIUS + getCombatRadius()
-        )
-        .sort((a, b) => distToPlayer(a) - distToPlayer(b));
-
-      if (nextAlive.length > 0) {
-        state.targetMobId = nextAlive[0].id;
-        if (!isNextToMob(nextAlive[0])) {
-          walkNextTo(nextAlive[0], Math.max(28, getCombatRadius() - 20));
-        }
-      }
-    } else {
-      activeMob.attackCount = (activeMob.attackCount || 0) + 1;
-      const isHeavyTelegraph = activeMob.attackCount % 4 === 0;
-      const rawMobAtk = isHeavyTelegraph ? Math.round(activeMob.atk * 1.45) : activeMob.atk;
-      const mobDmg = Math.max(1, rawMobAtk - Math.floor(defenseBonus * 0.35));
-      state.hp = Math.max(1, state.hp - mobDmg);
-      if (isHeavyTelegraph) {
-        spawnPopup(`HEAVY -${mobDmg}`, '#fb923c', state.player.x, state.player.y - 44);
-      } else {
-        spawnPopup(`-${mobDmg}`, '#fca5a5', state.player.x, state.player.y - 26);
-      }
-      if (state.hp <= Math.max(8, Math.round(state.maxHp * 0.12))) {
-        state.hp = state.maxHp;
-        state.running = false;
-        state.actionName = null;
-        resetPlayerToSpawn();
-        addChat('World', 'Low HP emergency retreat — restored at spawn.');
       }
     }
   }
-
-  syncHud();
 }
 
-let lastFrameMs = performance.now();
-function frameLoop(nowMs) {
-  const dtSec = (nowMs - lastFrameMs) / 1000;
-  lastFrameMs = nowMs;
+let lastLoopTime = performance.now();
+
+function gameLoop(now) {
+  const dtSec = (now - lastLoopTime) / 1000;
+  lastLoopTime = now;
   stepSimulation(dtSec);
-  drawField(nowMs);
-  requestAnimationFrame(frameLoop);
+  syncHud();
+  drawField(now);
+  requestAnimationFrame(gameLoop);
 }
 
 primaryBtn?.addEventListener('click', () => {
   const { area } = getCurrentArea();
-  if (area.safe) {
-    addChat('World', 'Sunveil Town is a safe hub. Open Map to travel to a Tier Map.');
-    return;
-  }
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+  if (area.safe) return;
+
   if (state.running) {
     state.running = false;
     state.actionName = null;
@@ -4790,70 +4757,77 @@ primaryBtn?.addEventListener('click', () => {
     state.combatAnchorX = null;
     state.combatAnchorY = null;
     saveProgress();
-    addChat('Near', 'Stopped active task.');
+    addChat('Near', 'Stopped current action.');
     syncHud();
     return;
   }
 
-  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
-  const chosenActivity =
-    isSkillingOnly && state.selectedActivity === 'Combat'
-      ? 'Woodcutting'
-      : state.selectedActivity;
+  let act = state.selectedActivity;
+  if (isSkillingOnly && act === 'Combat') {
+    act = 'Woodcutting';
+    state.selectedActivity = act;
+    updateActivityButtons();
+  }
 
-  if (chosenActivity === 'Combat') {
-    const mob = getActiveMob();
-    if (!mob) {
-      addChat('World', 'No monsters available in this area.');
+  if (act === 'Woodcutting' || act === 'Mining' || act === 'Fishing') {
+    const node = resolveActiveNode(area.id, act);
+    if (!node) {
+      addChat('Near', `No ${act} spots available in ${area.name}.`);
       return;
     }
-    if (state.combatLv < (mob.reqCombatLv || 1)) {
-      addChat(
-        'World',
-        `Requires Combat Lv ${mob.reqCombatLv} for ${mob.name} (You: Lv ${state.combatLv}).`
-      );
+    const req = checkNodeRequirements(node, act);
+    if (!req.ok) {
+      addChat('World', `${node.label}: ${req.reason}`);
+      spawnPopup(req.reason, '#f87171', node.x, node.y - 26);
       return;
     }
+    if (act !== 'Fishing') {
+      const nState = getNodeState(node);
+      if (!nState.chargesLeft || nState.chargesLeft <= 0) {
+        nState.chargesLeft = rollDepletionCharges();
+      }
+    }
+    state.lockedTarget = true;
     state.running = true;
-    state.actionName = 'Combat';
-    state.combatAnchorX = state.player.x;
-    state.combatAnchorY = state.player.y;
-    if (mob.respawnSec <= 0 && !isNextToMob(mob)) {
-      walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
+    state.actionName = act;
+    state.gatherProgressMs = 0;
+    state.combatAnchorX = null;
+    state.combatAnchorY = null;
+    if (!isNextToNode(node)) {
+      walkNextTo(node, STAND_NEXT_STOP_DIST);
     }
     saveProgress();
-    addChat('Near', `Started Combat (${state.combatStyle}) against ${mob.name}.`);
+    addChat('Near', `Started ${act} (${node.label}) in ${area.name}.`);
     syncHud();
     return;
   }
 
-  const targetNode = resolveActiveNode(area.id, chosenActivity);
-  if (!targetNode) {
-    addChat('World', `No ${chosenActivity} nodes in ${area.name}.`);
-    return;
-  }
-  const req = checkNodeRequirements(targetNode, chosenActivity);
-  if (!req.ok) {
-    addChat('World', `${targetNode.label}: ${req.reason}`);
+  const mob = getActiveMob();
+  if (mob && state.combatLv < (mob.reqCombatLv || 1)) {
+    addChat(
+      'World',
+      `${mob.name} requires Combat Lv ${mob.reqCombatLv} (You: Lv ${state.combatLv}).`
+    );
     return;
   }
   state.running = true;
-  state.actionName = chosenActivity;
+  state.actionName = 'Combat';
   state.gatherProgressMs = 0;
-  state.combatAnchorX = null;
-  state.combatAnchorY = null;
-  if (!isNextToNode(targetNode)) {
-    walkNextTo(targetNode, STAND_NEXT_STOP_DIST);
+  state.combatAnchorX = state.player.x;
+  state.combatAnchorY = state.player.y;
+  if (mob && !isNextToMob(mob)) {
+    walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
   }
   saveProgress();
-  addChat('Near', `Started ${chosenActivity} on ${targetNode.label}.`);
+  addChat('Near', `Started ${state.combatStyle} combat in ${area.name}.`);
   syncHud();
 });
 
 bountyBtn?.addEventListener('click', () => {
-  const taskAreaId = state.slayerTask?.areaId || 'map_1_verdant';
-  if (state.areaId !== taskAreaId) {
-    travelToArea(taskAreaId);
+  const { area } = getCurrentArea();
+  const isSkillingOnly = SKILLING_AREA_IDS.has(area.id);
+  if (area.safe || isSkillingOnly) {
+    travelToArea(state.slayerTask?.areaId || 'map_1_verdant');
   }
   state.selectedActivity = 'Combat';
   state.running = true;
@@ -4861,71 +4835,59 @@ bountyBtn?.addEventListener('click', () => {
   state.combatAnchorX = state.player.x;
   state.combatAnchorY = state.player.y;
   updateActivityButtons();
-  const mob = getActiveMob();
-  if (mob && mob.respawnSec <= 0 && !isNextToMob(mob)) {
-    walkNextTo(mob, Math.max(28, getCombatRadius() - 20));
-  }
   saveProgress();
-  addChat('Near', `Slayer Hunt active: ${state.slayerTask.label} (${state.slayerTask.kills}/${state.slayerTask.targetCount}).`);
+  addChat('World', `Hunting Slayer Contract: ${state.slayerTask.label} (${state.slayerTask.kills}/${state.slayerTask.targetCount}).`);
   syncHud();
 });
 
 mapBtn?.addEventListener('click', () => {
   if (!modalBackdrop || !modalTitle || !modalBody) return;
+  const { zone, area } = getCurrentArea();
   modalTitle.textContent = 'Sunveil Continent — 3 Maps (T1–T8)';
-  const { area: curArea } = getCurrentArea();
-  const maps = ZONES[0].subAreas;
-
-  modalBody.innerHTML = maps
-    .map((a) => {
-      const isCurrent = a.id === curArea.id;
-      const sectors = getSectorsForArea(a.id);
-      const minReq = sectors.length > 0 ? Math.min(...sectors.map((s) => s.reqCombatLv)) : 1;
-      const unlocked = state.combatLv >= minReq;
-      return `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:#16202c;border:1px solid ${isCurrent ? '#38b26f' : '#2c3b4e'};margin-bottom:8px;">
-          <div>
-            <div style="font-weight:700;color:#f8fafc;">${a.name} ${isCurrent ? '(Current)' : ''}</div>
-            <div class="sub-text">${a.tierRange} • Req Combat Lv ${minReq} ${unlocked ? '• Unlocked' : '• High Tier'}</div>
-          </div>
-          <button data-travel="${a.id}" type="button" style="padding:7px 11px;border:none;border-radius:7px;background:${isCurrent ? '#2c3b4e' : '#38b26f'};color:${isCurrent ? '#94a3b8' : '#071926'};font-weight:700;">
-            ${isCurrent ? 'Here' : 'Travel'}
-          </button>
+  modalBody.innerHTML = `
+    <p class="sub-text">Current: <strong>${zone.name}</strong> — ${area.name}</p>
+    ${ZONES.map((z) => `
+      <div style="margin-top:10px;">
+        <div style="font-weight:700;color:#e5b84b;margin-bottom:6px;">${z.name}</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          ${z.subAreas.map((a) => {
+            const active = a.id === state.areaId;
+            return `
+              <button data-area="${a.id}" type="button" style="text-align:left;padding:9px;border-radius:8px;border:1px solid ${active ? '#e5b84b' : '#2c3b4e'};background:${active ? '#233042' : '#16202c'};color:#f1f5f9;">
+                <div style="font-weight:700;font-size:12px;">${a.name}</div>
+                <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${a.tierRange || (a.safe ? 'Safe Hub' : 'Combat')}</div>
+              </button>
+            `;
+          }).join('')}
         </div>
-      `;
-    })
-    .join('');
-
+      </div>
+    `).join('')}
+  `;
   modalBackdrop.classList.remove('hidden');
 
-  modalBody.querySelectorAll('[data-travel]').forEach((btn) => {
+  modalBody.querySelectorAll('[data-area]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const targetId = btn.dataset.travel;
+      travelToArea(btn.dataset.area);
       modalBackdrop.classList.add('hidden');
-      if (targetId !== state.areaId) {
-        travelToArea(targetId);
-      }
     });
   });
 });
 
-navTabs.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const tab = btn.dataset.tab;
-    if (!tab || !drawer) return;
-
-    if (state.activeTab === tab && !drawer.classList.contains('hidden')) {
+navTabs.forEach((tabBtn) => {
+  tabBtn.addEventListener('click', () => {
+    const tab = tabBtn.dataset.tab;
+    const isSameOpen = state.activeTab === tab && drawer && !drawer.classList.contains('hidden');
+    navTabs.forEach((b) => b.classList.remove('active'));
+    if (isSameOpen) {
       drawer.classList.add('hidden');
-      btn.classList.remove('active');
       state.activeTab = null;
+      skillsContainerEl = null;
       return;
     }
-
-    navTabs.forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
     state.activeTab = tab;
-    if (drawerTitle) drawerTitle.textContent = btn.textContent.trim();
-    drawer.classList.remove('hidden');
+    tabBtn.classList.add('active');
+    if (drawerTitle) drawerTitle.textContent = tabBtn.textContent.trim();
+    drawer?.classList.remove('hidden');
     renderDrawerContent();
   });
 });
@@ -4934,6 +4896,7 @@ closeDrawerBtn?.addEventListener('click', () => {
   drawer?.classList.add('hidden');
   navTabs.forEach((b) => b.classList.remove('active'));
   state.activeTab = null;
+  skillsContainerEl = null;
 });
 
 closeModalBtn?.addEventListener('click', () => {
@@ -4941,12 +4904,10 @@ closeModalBtn?.addEventListener('click', () => {
 });
 
 modalBackdrop?.addEventListener('click', (e) => {
-  if (e.target === modalBackdrop) {
-    modalBackdrop.classList.add('hidden');
-  }
+  if (e.target === modalBackdrop) modalBackdrop.classList.add('hidden');
 });
 
-function submitChat() {
+function sendChatMessage() {
   if (!chatInput) return;
   const text = chatInput.value.trim();
   if (!text) return;
@@ -4955,19 +4916,14 @@ function submitChat() {
   chatInput.value = '';
 }
 
-chatSendBtn?.addEventListener('click', submitChat);
+chatSendBtn?.addEventListener('click', sendChatMessage);
 chatInput?.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    submitChat();
-  }
+  if (e.key === 'Enter') sendChatMessage();
 });
 
-window.addEventListener('beforeunload', () => {
-  saveProgress();
-});
+window.addEventListener('beforeunload', saveProgress);
 
 syncHud();
 drawField(performance.now());
-requestAnimationFrame(frameLoop);
+requestAnimationFrame(gameLoop);
 openStartCharacterSetupIfNeeded();
